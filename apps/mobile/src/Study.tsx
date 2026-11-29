@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AccessibilityInfo, Animated, Easing, PanResponder, View } from "react-native";
+import { AccessibilityInfo, Animated, Easing, PanResponder, useWindowDimensions, View } from "react-native";
 import {
   checkpointLesson, completeLesson, getLessonAttempt, getLessonWords, getProgress,
   saveLessonAnswer, startLesson, type LessonAttempt,
@@ -11,12 +11,15 @@ import { listeningIndices, matchingIndices, shuffleExercise } from "../../web/sr
 import { sentenceAfterWord } from "../../web/src/components/learn-ui/lesson/sentence-plan";
 import { getSentenceExercises, type SentenceExercise } from "@/lib/api/sentences";
 import { MatchingRound } from "./MatchingRound";
+import { ReviewScreen } from "./ReviewScreen";
 import { SentenceRound } from "./SentenceRound";
+import { ListeningPrompt } from "./ListeningPrompt";
+import { StudyFeedback } from "./StudyFeedback";
 import { useFeedback } from "./feedback";
 import { Audio, Button, Card, Copy, grow, Heading, Icon, Label, Loading, PageHeading, Press, Problem, Progress, row, Teacher, usePalette, WordText } from "./ui";
 
-type Choice = { id: string; meaning: string; amharic: string | null };
-type Feedback = { correct: boolean; word: string; meaning: string; amharic: string | null };
+export type Choice = { id: string; meaning: string; amharic: string | null };
+type Feedback = { correct: boolean; word: string; meaning: string; amharic: string | null; turn: number; listening?: boolean };
 
 function choicesFor(target: Choice, pool: Choice[]) {
   const used = new Set([target.meaning.toLowerCase()]);
@@ -40,51 +43,77 @@ function Word({ text, audio, pronunciation, showAudio = true }: { text: string; 
   </View>;
 }
 
-function StudyCard({ children, transitionKey, direction, previous, next }: {
+export function StudyCard({ children, transitionKey, direction, previous, next }: {
   children: React.ReactNode; transitionKey: string; direction: number; previous?: () => void; next?: () => void;
 }) {
+  const { height } = useWindowDimensions();
   const position = useRef(new Animated.Value(0)).current;
   const opacity = useRef(new Animated.Value(1)).current;
+  const leaving = useRef(new Animated.Value(0)).current;
+  const leavingOpacity = useRef(new Animated.Value(1)).current;
   const previousKey = useRef(transitionKey);
+  const previousContent = useRef(children);
+  const [ghost, setGhost] = useState<React.ReactNode>();
+  const [width, setWidth] = useState(360);
   const reduced = useRef(true);
   useEffect(() => {
     let mounted = true;
-    const update = (value: boolean) => { reduced.current = value; if (value) { position.setValue(0); opacity.setValue(1); } };
+    const update = (value: boolean) => { reduced.current = value; if (value) {
+      position.setValue(0); opacity.setValue(1); leaving.setValue(0); leavingOpacity.setValue(0); setGhost(undefined);
+    } };
     const sub = AccessibilityInfo.addEventListener("reduceMotionChanged", update);
     void AccessibilityInfo.isReduceMotionEnabled().then((value) => {
       if (!mounted) return;
       update(value);
     });
-    return () => { mounted = false; sub.remove(); position.stopAnimation(); opacity.stopAnimation(); };
-  }, [position, opacity]);
+    return () => { mounted = false; sub.remove(); position.stopAnimation(); opacity.stopAnimation();
+      leaving.stopAnimation(); leavingOpacity.stopAnimation(); };
+  }, [position, opacity, leaving, leavingOpacity]);
   useEffect(() => {
-    if (previousKey.current === transitionKey) return;
+    if (previousKey.current === transitionKey) { previousContent.current = children; return; }
     previousKey.current = transitionKey;
-    if (reduced.current) { position.setValue(0); opacity.setValue(1); return; }
-    position.setValue(direction * 90);
+    const old = previousContent.current;
+    previousContent.current = children;
+    if (reduced.current) { position.setValue(0); opacity.setValue(1); setGhost(undefined); return; }
+    const distance = Math.min(width * 0.8, 440);
+    setGhost(old);
+    position.setValue(direction * distance);
     opacity.setValue(0);
+    leaving.setValue(0);
+    leavingOpacity.setValue(1);
     Animated.parallel([
       Animated.timing(position, { toValue: 0, duration: 440, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-      Animated.timing(opacity, { toValue: 1, duration: 350, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-    ]).start();
-  }, [transitionKey, direction, position, opacity]);
+      Animated.timing(opacity, { toValue: 1, duration: 440, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      Animated.timing(leaving, { toValue: -direction * distance, duration: 320, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      Animated.timing(leavingOpacity, { toValue: 0, duration: 320, useNativeDriver: true }),
+    ]).start(() => setGhost(undefined));
+  }, [transitionKey, direction, children, width, position, opacity, leaving, leavingOpacity]);
   const pan = PanResponder.create({
     onMoveShouldSetPanResponder: (_, gesture) => !!(previous || next) && Math.abs(gesture.dx) > 12 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.4,
     onPanResponderMove: (_, gesture) => { if (!reduced.current) position.setValue(Math.max(-150, Math.min(150, gesture.dx * 0.8))); },
     onPanResponderRelease: (_, gesture) => {
       if (!reduced.current) Animated.timing(position, { toValue: 0, duration: 160, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-      if (gesture.dx < -55) next?.();
-      if (gesture.dx > 55) previous?.();
+      const velocity = Math.abs(gesture.vx);
+      if (gesture.dx < -64 || (gesture.dx < -22 && velocity > 0.55)) next?.();
+      if (gesture.dx > 64 || (gesture.dx > 22 && velocity > 0.55)) previous?.();
     },
     onPanResponderTerminate: () => position.setValue(0),
   });
-  return <Animated.View {...pan.panHandlers} style={{ opacity, transform: [{ translateX: position },
-    { rotate: position.interpolate({ inputRange: [-260, 0, 260], outputRange: ["-2deg", "0deg", "2deg"] }) }] }}>
-    <Card style={{ minHeight: 380, justifyContent: "center", paddingHorizontal: 20, gap: 20, borderRadius: 16 }}>{children}</Card>
-  </Animated.View>;
+  const cardStyle = { minHeight: Math.max(290, Math.min(360, height * 0.38)), justifyContent: "center", paddingHorizontal: 20, gap: 20, borderRadius: 16 } as const;
+  return <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)} style={{ marginVertical: 4 }}>
+    {ghost && <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, right: 0, left: 0,
+      opacity: leavingOpacity, transform: [{ translateX: leaving },
+        { rotate: leaving.interpolate({ inputRange: [-440, 0, 440], outputRange: ["-3deg", "0deg", "3deg"] }) }] }}>
+      <Card style={cardStyle}>{ghost}</Card>
+    </Animated.View>}
+    <Animated.View {...pan.panHandlers} style={{ opacity, transform: [{ translateX: position },
+      { rotate: position.interpolate({ inputRange: [-440, 0, 440], outputRange: ["-2deg", "0deg", "2deg"] }) }] }}>
+      <Card style={cardStyle}>{children}</Card>
+    </Animated.View>
+  </View>;
 }
 
-function Meanings({ meaning, amharic }: Pick<Choice, "meaning" | "amharic">) {
+export function Meanings({ meaning, amharic }: Pick<Choice, "meaning" | "amharic">) {
   const color = usePalette();
   return <View style={{ flexDirection: "row", gap: 16, alignItems: "flex-start", marginTop: 10 }}>
     <View style={grow}><Label muted size={12}>Amharic</Label><WordText size={18}>{amharic ?? "Translation unavailable"}</WordText></View>
@@ -94,40 +123,38 @@ function Meanings({ meaning, amharic }: Pick<Choice, "meaning" | "amharic">) {
   </View>;
 }
 
-function Status({ feedback }: { feedback: Feedback }) {
-  const color = usePalette();
-  return <View accessibilityLiveRegion="polite"><Card style={{ backgroundColor: feedback.correct ? color.tint : color.errorBg }}>
-    <View style={row}><Teacher size={33} /><View style={grow}>
-      <Label strong style={{ color: feedback.correct ? color.success : color.error }}>
-        {feedback.correct ? "That’s right." : `${feedback.word} means ${feedback.meaning}.`}
-      </Label>
-      {!feedback.correct && feedback.amharic && <WordText size={13}>{feedback.amharic}</WordText>}
-    </View></View>
-  </Card></View>;
+function Status({ feedback, language }: { feedback: Feedback; language: Course["language"] }) {
+  return <StudyFeedback language={language} listening={feedback.listening}
+    event={{ id: `${feedback.word}-${feedback.turn}`, outcome: feedback.correct ? "correct" : "incorrect", turn: feedback.turn }}>
+    <Label size={13}>{feedback.meaning} — {feedback.word}</Label>
+    <WordText size={13}>{feedback.amharic ?? "Translation unavailable"}</WordText>
+  </StudyFeedback>;
 }
 
-function Choices({ options, pending, choose, mode = "word", answered = false, correctId, selectedId }: {
+export function Choices({ options, pending, choose, mode = "word", answered = false, correctId, selectedId }: {
   options: (Choice & { text?: string })[]; pending: boolean; choose: (option: Choice) => void;
   mode?: "word" | "meaning"; answered?: boolean; correctId?: string; selectedId?: string;
 }) {
   const color = usePalette();
-  return <View style={{ gap: 8 }}>
-    <Heading>{mode === "meaning" ? "Choose the meaning you heard" : "Choose the matching word"}</Heading>
+  return <View style={{ gap: 10 }}>
     {options.map((option, index) => <Press key={option.id} onPress={() => choose(option)} disabled={pending} dimDisabled={!answered}
       label={mode === "meaning" ? `${option.meaning}, ${option.amharic ?? "Amharic translation unavailable"}` : option.text ?? option.id}
       style={[row, { minHeight: 58, borderWidth: 1, borderColor: answered && option.id === correctId ? color.success : answered && option.id === selectedId ? color.error : color.line,
         borderRadius: 8, backgroundColor: answered && option.id === correctId ? color.tint : answered && option.id === selectedId ? color.errorBg : color.panel, padding: 12 }]}>
       <Label muted size={12}>{String.fromCharCode(65 + index)}</Label>
-      <View style={grow}>{mode === "meaning" ? <><Label strong>{option.meaning}</Label><WordText size={13}>{option.amharic ?? "Translation unavailable"}</WordText></> : <WordText size={19}>{option.text ?? option.id}</WordText>}</View>
+      <View style={grow}>{mode === "meaning" ? <><Label strong size={15}>{option.meaning}</Label><WordText size={12}>{option.amharic ?? "Translation unavailable"}</WordText></> : <WordText size={16}>{option.text ?? option.id}</WordText>}</View>
       {answered && option.id === correctId && <Icon name="check" size={17} tint={color.success} />}
       {answered && option.id === selectedId && selectedId !== correctId && <Icon name="close" size={17} tint={color.error} />}
     </Press>)}
   </View>;
 }
 
-function StudyHeader({ title, detail, value, total }: { title: string; detail?: string; value: number; total: number }) {
+export function StudyHeader({ title, detail, value, total }: { title: string; detail?: string; value: number; total: number }) {
   return <View style={{ gap: 8 }}>
-    <View style={row}><View style={grow}><PageHeading title={title} detail={detail} /></View><Label muted size={13} strong>{value}/{total}</Label></View>
+    <View style={[row, { justifyContent: "space-between" }]}>
+      <Label size={16}>{title}</Label><Label muted size={12}>{value} of {total}</Label>
+    </View>
+    {detail && <Label muted size={11}>{detail}</Label>}
     <Progress label={title + " progress"} value={value} total={total} />
   </View>;
 }
@@ -144,6 +171,7 @@ export function Lesson({ token, language, lessonId, back, onStepChange }: Course
   const [feedback, setFeedback] = useState<Feedback>();
   const [wordLimit, setWordLimit] = useState(10);
   const [cardIndex, setCardIndex] = useState<number>();
+  const [cardsComplete, setCardsComplete] = useState(false);
   const [motion, setMotion] = useState(0);
   const [heldIndex, setHeldIndex] = useState<number>();
   const [selectedId, setSelectedId] = useState<string>();
@@ -169,10 +197,40 @@ export function Lesson({ token, language, lessonId, back, onStepChange }: Course
       }
     },
   });
-  if (finished) return <Card style={{ backgroundColor: color.tint, alignItems: "flex-start" }}>
-    <Teacher /><PageHeading title="Session saved" detail={`${finished.correct_count} of ${finished.answers.length} correct.`} />
-    <Button title="Back to Learn" onPress={back} primary icon="arrow" style={{ alignSelf: "stretch" }} />
-  </Card>;
+  if (finished) {
+    const total = finished.answers.length;
+    const missed = finished.answers.filter((answer) => !answer.is_correct).map((answer) => {
+      const entry = lesson.data?.words.find((word) => word.id === answer.question_id);
+      return entry && { id: entry.id, text: entry.text,
+        meaning: entry.translations.find((translation) => translation.language_code === "en")?.meaning ?? entry.meaning ?? "",
+        amharic: entry.translations.find((translation) => translation.language_code === "am")?.meaning ?? null };
+    }).filter((entry) => !!entry);
+    const remaining = lesson.data?.words.filter((word) =>
+      !(progress.data?.practiced_word_ids_by_lesson[lessonId] ?? []).includes(word.id)).length ?? 0;
+    return <View style={{ padding: 20, gap: 18, borderRadius: 8, backgroundColor: color.tint }}>
+      <View style={[row, { borderBottomWidth: 1, borderColor: color.line, paddingBottom: 14 }]}>
+        <Teacher size={32} /><Label muted size={12}>This practice is saved. Keep going when you’re ready.</Label>
+      </View>
+      <Heading>{finished.correct_count === total ? "Every word remembered." : "A little more familiar."}</Heading>
+      <Label muted size={13}>{finished.correct_count === total ? "You recalled every word in this practice." :
+        "Keep coming back. Familiarity grows with practice."}</Label>
+      <View style={[row, { borderTopWidth: 1, borderBottomWidth: 1, borderColor: color.line, paddingVertical: 14 }]}>
+        {([["Correct", `${finished.correct_count}/${total}`],
+          ["Accuracy", `${total ? Math.round(finished.correct_count / total * 100) : 0}%`],
+          ["To revisit", String(missed.length)]] as const).map(([label, value]) =>
+          <View key={label} style={grow}><Label muted size={11}>{label}</Label><Label size={21}>{value}</Label></View>)}
+      </View>
+      {!!missed.length && <View style={{ gap: 7 }}><Label strong size={13}>Words to revisit</Label>
+        {missed.map((entry) => <View key={entry.id} style={[row, { justifyContent: "space-between", borderBottomWidth: 1,
+          borderColor: color.line, paddingVertical: 8 }]}><WordText size={13}>{entry.text}</WordText>
+          <View style={{ alignItems: "flex-end" }}><Label muted size={12}>{entry.meaning}</Label>
+            <WordText size={11}>{entry.amharic ?? "Translation unavailable"}</WordText></View></View>)}
+      </View>}
+      {remaining > 0 && <Button title={`Continue lesson (${remaining} left)`} kind="gold" icon="arrow"
+        onPress={() => { setFinished(undefined); setCardIndex(undefined); setCardsComplete(false); }} />}
+      <Button title="Back to learning" onPress={back} />
+    </View>;
+  }
   if (lesson.isPending || progress.isPending || attemptQuery.isPending) return <Loading label="Loading lesson" />;
   const error = lesson.error ?? progress.error ?? attemptQuery.error;
   if (error) return <Problem error={error} retry={() => { void lesson.refetch(); void progress.refetch(); void attemptQuery.refetch(); }} />;
@@ -190,23 +248,36 @@ export function Lesson({ token, language, lessonId, back, onStepChange }: Course
     if (!attempt || save.isPending) return;
     save.mutate(() => checkpointLesson(token, attempt.id, stage, index), { onSuccess: () => {
       setMotion(index < (cardIndex ?? attempt.question_index) && stage === "vocabulary" ? -1 : 1);
-      if (stage === "vocabulary") setCardIndex(index);
+      if (stage === "vocabulary") { setCardIndex(index); if (index >= session.length) setCardsComplete(true); }
       if (stage === "practice") onStepChange();
     } });
   };
-  if (!attempt) return <Card style={{ backgroundColor: color.tint }}>
-    <Teacher /><PageHeading title={title} detail="Meet the words, hear how they sound, then put your memory to work." />
-    <Heading>Words in this session</Heading>
-    <Copy>{words.length} {words.length === 1 ? "word" : "words"} available</Copy>
-    <View style={row}>{Array.from(new Set([5, 10, 15, 20, Math.min(words.length, 20)])).filter((limit) => limit > 0 && limit <= words.length).sort((a,b) => a-b).map((limit) =>
-      <Button key={limit} title={String(limit)} kind={size === limit ? "gold" : undefined}
-        onPress={() => setWordLimit(limit)} style={{ flex: 1 }} />)}</View>
-    {save.error && <Problem error={save.error} />}
-    <Button title="Start learning" kind="gold" icon="arrow" busy={save.isPending} onPress={() => save.mutate(() => startLesson(token, lessonId, {
-      difficulty: data.lesson.difficulty ?? "beginner", category_key: data.lesson.category,
-      category_label: title, question_count: size,
-    }), { onSuccess: onStepChange })} />
-  </Card>;
+  if (!attempt) return <View style={{ padding: 20, gap: 24, borderRadius: 8, backgroundColor: color.tint }}>
+    <View style={{ gap: 12 }}><Teacher size={72} /><Heading>{title}</Heading>
+      <Label muted size={13}>Meet the words, hear how they sound, then put your memory to work.</Label></View>
+    <View style={{ gap: 12 }}>
+      <View><Label strong size={13}>Words in this session</Label>
+        <Label muted size={12}>{words.length} {words.length === 1 ? "word" : "words"} available</Label></View>
+      <View style={[row, { flexWrap: "wrap", gap: 8 }]}>
+        {Array.from(new Set([5, 10, 15, 20, Math.min(words.length, 20)]))
+          .filter((limit) => limit > 0 && limit <= words.length).sort((a,b) => a-b).map((limit) =>
+            <Press key={limit} label={`${limit} words`} selected={size === limit} onPress={() => setWordLimit(limit)}
+              style={{ width: "48%", minHeight: 52, borderWidth: size === limit ? 2 : 1,
+                borderColor: size === limit ? color.gold : color.line, borderRadius: 6,
+                backgroundColor: color.paper, alignItems: "center", justifyContent: "center" }}>
+              <View style={row}><Label size={20}>{limit}</Label><Label size={12}>{limit === 1 ? "word" : "words"}</Label></View>
+            </Press>)}
+      </View>
+    </View>
+    <View style={{ gap: 10 }}>
+      {save.error && <Problem error={save.error} />}
+      <Button title="Start learning" kind="gold" icon="arrow" busy={save.isPending}
+        onPress={() => save.mutate(() => startLesson(token, lessonId, {
+          difficulty: data.lesson.difficulty ?? "beginner", category_key: data.lesson.category,
+          category_label: title, question_count: size,
+        }), { onSuccess: onStepChange })} />
+    </View>
+  </View>;
 
   const choice = (word: typeof words[number]): Choice & { text: string } => ({
     id: word.id,
@@ -215,6 +286,22 @@ export function Lesson({ token, language, lessonId, back, onStepChange }: Course
     amharic: word.translations.find((entry) => entry.language_code === "am")?.meaning ?? null,
   });
   const practice = attempt.stage === "practice";
+  if (!practice && (cardsComplete || (cardIndex === undefined && attempt.question_index >= session.length))) {
+    return <View style={{ padding: 20, gap: 24, borderRadius: 8, backgroundColor: color.tint }}>
+      <View style={{ gap: 14 }}><Teacher size={72} />
+        <Heading>Words met. Time to practise.</Heading>
+        <Label muted size={13}>You explored {session.length} {session.length === 1 ? "word" : "words"} in {title}. Now see what you remember.</Label></View>
+      <View style={{ gap: 10 }}>
+        <Button title="Continue to practice" kind="gold" icon="arrow" busy={save.isPending}
+          onPress={() => move("practice", 0)} />
+        <Button title="Look through the cards again" onPress={() => { setCardsComplete(false); setCardIndex(0); }} />
+        <Press label="Back to lessons" onPress={back} style={{ minHeight: 44, justifyContent: "center", alignItems: "center" }}>
+          <Label muted size={12}>Back to lessons</Label>
+        </Press>
+        {save.error && <Problem error={save.error} />}
+      </View>
+    </View>;
+  }
   const nextUnanswered = session.findIndex((word) => !answered.has(word.id));
   const index = practice ? heldIndex ?? nextUnanswered : Math.min(cardIndex ?? attempt.question_index, session.length - 1);
   const round = matchingIndices(session.map((item) => ({ id: item.id, word: item.text, meaning: choice(item).meaning })), "practice");
@@ -223,14 +310,19 @@ export function Lesson({ token, language, lessonId, back, onStepChange }: Course
     && readInstead !== session[index]?.id;
   const word = session[index];
   if (showSentence && nextSentence) return <SentenceRound key={nextSentence.id} token={token} language={language} exercise={nextSentence}
-    onContinue={() => { setShowSentence(false); setNextSentence(undefined); setHeldIndex(undefined); setSelectedId(undefined); setFeedback(undefined); onStepChange(); }} />;
+    onContinue={() => {
+      setShowSentence(false); setNextSentence(undefined);
+      if (index === session.length - 1) save.mutate(() => completeLesson(token, attempt.id), { onSuccess: onStepChange });
+      else { setHeldIndex(undefined); setSelectedId(undefined); setFeedback(undefined); onStepChange(); }
+    }} />;
   if (inRound) {
     const roundWords = round.map((position) => session[position]);
     const initialAnswers = Object.fromEntries(attempt.answers.filter((answer) => roundWords.some((item) => item.id === answer.question_id)).map((answer) => [answer.question_id, answer.is_correct]));
     return <>
       <StudyHeader title="Match the pairs" detail={title} value={attempt.answers.length} total={session.length} />
       <MatchingRound key={attempt.id + round.map((position) => session[position].id).join("|")} words={roundWords.map((item) => ({ ...choice(item), text: item.text }))}
-        initialAnswers={initialAnswers}
+        initialAnswers={initialAnswers} language={language} completing={save.isPending}
+        continueLabel={round[round.length - 1] === session.length - 1 ? "See my results" : "Continue practice"}
         onAnswer={async (wordId, selectedWordId) => {
           setMatchingStarted(true);
           await save.mutateAsync(() => saveLessonAnswer(token, attempt.id, {
@@ -238,12 +330,17 @@ export function Lesson({ token, language, lessonId, back, onStepChange }: Course
             question_index: session.findIndex((item) => item.id === wordId), question_type: "matching",
           }));
           onStepChange();
-        }} onComplete={() => { setMatchingDismissed(true); setMatchingStarted(false); onStepChange(); }} />
+        }} onComplete={() => {
+          if (round[round.length - 1] === session.length - 1) {
+            save.mutate(() => completeLesson(token, attempt.id), { onSuccess: onStepChange });
+          } else { setMatchingDismissed(true); setMatchingStarted(false); onStepChange(); }
+        }} />
+      {save.error && <Problem error={save.error} />}
     </>;
   }
   if (!word) return <>
     <StudyHeader title="Practise" detail={title} value={session.length} total={session.length} />
-    {feedback && <Status feedback={feedback} />}
+    {feedback && <Status feedback={feedback} language={language} />}
     <Card>
       <Heading>Finish this session</Heading>
       {save.error && <Problem error={save.error} />}
@@ -252,15 +349,17 @@ export function Lesson({ token, language, lessonId, back, onStepChange }: Course
   </>;
   const target = choice(word);
   const previous = index > 0 && !save.isPending ? () => move("vocabulary", index - 1) : undefined;
-  const next = !save.isPending ? () => index < session.length - 1 ? move("vocabulary", index + 1) : move("practice", 0) : undefined;
-  return <>
-    <StudyHeader title={practice ? "Practise" : "Flashcards"} detail={title} value={index + 1} total={session.length} />
+  const next = !save.isPending ? () => index < session.length - 1 ? move("vocabulary", index + 1) : move("vocabulary", session.length) : undefined;
+  return <View style={{ gap: 16 }}>
+    <StudyHeader title={practice ? listening ? "Listening challenge" : "Find the matching word" : "Your vocabulary"}
+      detail={practice ? undefined : title} value={index + 1} total={session.length} />
     {practice ? <>
-      {feedback && <Status feedback={feedback} />}
-      {listening ? <Card style={{ backgroundColor: color.tint }}><Heading>Listening challenge</Heading>
-        {word.audio?.available && word.audio.url ? <Audio key={word.id} url={word.audio.url} label={word.text} /> : <Copy>No approved recording yet.</Copy>}
-        <Button kind="quiet" title="Read the word instead" onPress={() => setReadInstead(word.id)} />
-      </Card> : <Card style={{ backgroundColor: color.tint }}><Heading>Find the matching word</Heading><Meanings {...target} /></Card>}
+      {feedback && <Status feedback={feedback} language={language} />}
+      {listening && !answered.has(word.id) && word.audio?.url
+        ? <ListeningPrompt key={word.id} audioUrl={word.audio.url} language={language} onRead={() => setReadInstead(word.id)} />
+        : !listening ? <View style={{ padding: 20, backgroundColor: color.tint, borderRadius: 8, marginVertical: 8 }}>
+          <Meanings {...target} />
+        </View> : null}
     </> : <StudyCard transitionKey={word.id} direction={motion} previous={previous} next={index < session.length - 1 ? next : undefined}>
       <Word text={word.text} pronunciation={word.transliteration} showAudio={false} />
       <Meanings {...target} />
@@ -276,7 +375,8 @@ export function Lesson({ token, language, lessonId, back, onStepChange }: Course
         choose={(option) => save.mutate(() => saveLessonAnswer(token, attempt.id, {
           question_id: word.id, word_id: word.id, selected_word_id: option.id, question_index: index,
         }), { onSuccess: () => {
-          setHeldIndex(index); setSelectedId(option.id); setFeedback({ correct: option.id === word.id, word: word.text, ...target });
+          setHeldIndex(index); setSelectedId(option.id); setFeedback({ correct: option.id === word.id, word: word.text, ...target,
+            turn: attempt.answers.length + 1, listening });
           void playFeedback(option.id === word.id ? "correct" : "retry"); onStepChange();
           if (option.id === word.id) {
             setSentenceLoading(true);
@@ -286,18 +386,20 @@ export function Lesson({ token, language, lessonId, back, onStepChange }: Course
             }).catch(() => undefined).finally(() => setSentenceLoading(false));
           }
         } })} />
-      {answered.has(word.id) && <Button title={sentenceLoading ? "Checking sentence practice" : "Continue"} kind="gold" icon="arrow"
-        busy={sentenceLoading} onPress={() => {
+      <Button title={sentenceLoading ? "Checking sentence practice" : answered.has(word.id) && index === session.length - 1 ? "See my results" : "Continue"}
+        kind="gold" icon="arrow" busy={save.isPending}
+        disabled={sentenceLoading || !answered.has(word.id)} onPress={() => {
           if (nextSentence) { setShowSentence(true); setReadInstead(undefined); onStepChange(); return; }
-          setHeldIndex(undefined); setSelectedId(undefined); setFeedback(undefined); setReadInstead(undefined); onStepChange();
-        }} />}
+          if (index === session.length - 1) save.mutate(() => completeLesson(token, attempt.id), { onSuccess: onStepChange });
+          else { setHeldIndex(undefined); setSelectedId(undefined); setFeedback(undefined); setReadInstead(undefined); onStepChange(); }
+        }} />
     </> :
       <View style={row}>
         <Button title="Previous" icon="back" style={grow} disabled={!previous} onPress={() => previous?.()} />
-        <Button title={index < session.length - 1 ? "Next word" : "Start practice"} kind="gold" icon="arrow"
+        <Button title={index < session.length - 1 ? "Next word" : "Finish cards"} kind="gold" icon="arrow"
           style={{ flex: 1.35 }} busy={save.isPending} disabled={!next} onPress={() => next?.()} />
       </View>}
-  </>;
+  </View>;
 }
 
 export function Review({ token, language, goLearn, goDictionary, onStepChange, startImmediately = false, onAutoStartHandled }: Course & {
@@ -312,7 +414,6 @@ export function Review({ token, language, goLearn, goDictionary, onStepChange, s
   const [session, setSession] = useState<ReviewSession>();
   const [dismissed, setDismissed] = useState<string>();
   const [feedback, setFeedback] = useState<Feedback>();
-  const [showAll, setShowAll] = useState(false);
   const [heldWordId, setHeldWordId] = useState<string>();
   const [selectedId, setSelectedId] = useState<string>();
   const [matchingStarted, setMatchingStarted] = useState(false);
@@ -343,8 +444,6 @@ export function Review({ token, language, goLearn, goDictionary, onStepChange, s
   const listening = !!active && wordIndex >= 0 && listeningIndices(active.words.map((item) => ({ id: item.id, word: item.text, meaning: item.meaning, audioUrl: item.audio_url })), "quiz").includes(wordIndex)
     && readInstead !== word?.id;
   const queue = overview.data?.queue ?? [];
-  const history = overview.data?.history ?? [];
-  const due = spaced.data?.due_count ?? 0;
   useEffect(() => {
     if (active && spaced.data?.active_session?.id === active.id) setReviewMode("spaced");
   }, [active?.id, spaced.data?.active_session?.id]);
@@ -353,10 +452,30 @@ export function Review({ token, language, goLearn, goDictionary, onStepChange, s
     onAutoStartHandled();
     if (!active && queue.length) { setReviewMode("manual"); save.mutate(() => startReview(token, "manual", language)); }
   }, [startImmediately, overview.isPending, spaced.isPending, active?.id, queue.length]);
-  if (active?.status === "completed") return <Card style={{ backgroundColor: color.tint }}>
-    <Teacher /><PageHeading title={isQuiz ? "Quiz saved" : "Review saved"} detail={`${active.correct_count} of ${active.total_count} correct.`} />
-    <Button title="Back to review" primary onPress={() => { setDismissed(active.id); setFeedback(undefined); setSession(undefined); setReviewMode(undefined); onStepChange(); }} />
-  </Card>;
+  if (active?.status === "completed") {
+    const missed = active.words.filter((item) => active.answers.some((answer) => answer.word_id === item.id && !answer.is_correct));
+    return <View style={{ padding: 20, gap: 15, borderRadius: 8, backgroundColor: color.tint }}>
+      <View style={[row, { borderBottomWidth: 1, borderColor: color.line, paddingBottom: 14 }]}>
+        <Teacher size={32} /><Label muted size={12}>Your {isQuiz ? "quiz" : "review"} is saved.</Label>
+      </View>
+      <Heading>{isQuiz ? "Quiz complete." : active.correct_count === active.total_count ? "Every word remembered." : "A little more familiar."}</Heading>
+      <Label muted size={13}>{missed.length ? "Words you missed will return for another look." : "You remembered every word."}</Label>
+      <View style={[row, { borderTopWidth: 1, borderBottomWidth: 1, borderColor: color.line, paddingVertical: 14 }]}>
+        {([["Correct", `${active.correct_count}/${active.total_count}`],
+          ["Accuracy", `${Math.round(active.correct_count / active.total_count * 100)}%`],
+          ["To revisit", String(missed.length)]] as const).map(([label, value]) =>
+          <View key={label} style={grow}><Label muted size={11}>{label}</Label><Label size={21}>{value}</Label></View>)}
+      </View>
+      {!!missed.length && <View style={{ gap: 7 }}><Label strong size={13}>Words to revisit</Label>
+        {missed.map((item) => <View key={item.id} style={[row, { justifyContent: "space-between", borderBottomWidth: 1,
+          borderColor: color.line, paddingVertical: 8 }]}><WordText size={13}>{item.text}</WordText>
+          <View style={{ alignItems: "flex-end" }}><Label muted size={12}>{item.meaning}</Label>
+            <WordText size={11}>{item.amharic ?? "Translation unavailable"}</WordText></View></View>)}
+      </View>}
+      <Button title="Back to review" onPress={() => { setDismissed(active.id); setFeedback(undefined);
+        setSession(undefined); setReviewMode(undefined); onStepChange(); }} />
+    </View>;
+  }
   if (active && inRound) {
     const roundWords = round.map((position) => active.words[position]);
     const initialAnswers = Object.fromEntries(active.answers.filter((answer) => roundWords.some((item) => item.id === answer.word_id)).map((answer) => [answer.word_id, answer.is_correct]));
@@ -364,71 +483,56 @@ export function Review({ token, language, goLearn, goDictionary, onStepChange, s
       <StudyHeader title="Match the pairs" value={active.answers.length} total={active.total_count} />
       <MatchingRound key={active.id + round.map((position) => active.words[position].id).join("|")}
         words={roundWords.map((item) => ({ id: item.id, text: item.text, meaning: item.meaning, amharic: item.amharic }))}
-        initialAnswers={initialAnswers}
+        initialAnswers={initialAnswers} language={language} completing={save.isPending}
+        continueLabel={round[round.length - 1] === active.words.length - 1 ? isQuiz ? "Finish quiz" : "Finish review" : "Continue practice"}
         onAnswer={async (wordId, selectedWordId) => {
           setMatchingStarted(true);
           await save.mutateAsync(() => saveReviewAnswer(token, active.id, wordId, selectedWordId));
-        }} onComplete={() => { setMatchingDismissed(true); setMatchingStarted(false); onStepChange(); }} />
+        }} onComplete={() => {
+          if (round[round.length - 1] === active.words.length - 1) save.mutate(() => completeReview(token, active.id));
+          else { setMatchingDismissed(true); setMatchingStarted(false); onStepChange(); }
+        }} />
+      {save.error && <Problem error={save.error} />}
     </>;
   }
   if (active) return <>
-    <StudyHeader title={isQuiz ? "Quiz" : "Review"} value={Math.min(active.answers.length + 1, active.total_count)} total={active.total_count} />
-    {feedback && <Status feedback={feedback} />}
+    <StudyHeader title={listening ? "Listening challenge" : "Choose the right word"}
+      value={Math.min(active.answers.length + 1, active.total_count)} total={active.total_count} />
+    {feedback && <Status feedback={feedback} language={language} />}
     {save.error && <Problem error={save.error} />}
     {word ? <>
-      {listening ? <Card style={{ backgroundColor: color.tint }}><Heading>Listening challenge</Heading>
-        {word.audio_url ? <Audio key={word.id} url={word.audio_url} label={word.text} /> : <Copy>No approved recording yet.</Copy>}
-        <Button kind="quiet" title="Read the word instead" onPress={() => setReadInstead(word.id)} />
-      </Card> : <Card style={{ backgroundColor: color.tint }}><Heading>Choose the right word</Heading><Meanings meaning={word.meaning} amharic={word.amharic} /></Card>}
+      {listening && !active.answers.some((answer) => answer.word_id === word.id) && word.audio_url
+        ? <ListeningPrompt key={word.id} audioUrl={word.audio_url} language={language} onRead={() => setReadInstead(word.id)} />
+        : !listening ? <View style={{ padding: 20, backgroundColor: color.tint, borderRadius: 8, marginVertical: 8 }}>
+          <Meanings meaning={word.meaning} amharic={word.amharic} />
+        </View> : null}
       <Choices options={shuffleExercise(choicesFor(word, active.choice_words.length ? active.choice_words : active.words), word.id + "-options")}
         mode={listening ? "meaning" : "word"} pending={save.isPending || active.answers.some((answer) => answer.word_id === word.id)}
         answered={active.answers.some((answer) => answer.word_id === word.id)} correctId={word.id} selectedId={selectedId}
         choose={(option) => save.mutate(() => saveReviewAnswer(token, active.id, word.id, option.id), {
-          onSuccess: () => { setHeldWordId(word.id); setSelectedId(option.id); setFeedback({ correct: option.id === word.id, word: word.text, meaning: word.meaning, amharic: word.amharic }); void playFeedback(option.id === word.id ? "correct" : "retry"); },
+          onSuccess: () => { setHeldWordId(word.id); setSelectedId(option.id); setFeedback({ correct: option.id === word.id,
+            word: word.text, meaning: word.meaning, amharic: word.amharic, turn: active.answers.length + 1, listening });
+            void playFeedback(option.id === word.id ? "correct" : "retry"); },
         })} />
-      {active.answers.some((answer) => answer.word_id === word.id) && <Button title="Continue" kind="gold" icon="arrow"
-        onPress={() => { setHeldWordId(undefined); setSelectedId(undefined); setFeedback(undefined); setReadInstead(undefined); onStepChange(); }} />}
+      {active.answers.some((answer) => answer.word_id === word.id) && <Button
+        title={active.answers.length === active.total_count ? isQuiz ? "Finish quiz" : "Finish review" : "Continue"}
+        kind="gold" icon="arrow" busy={save.isPending}
+        onPress={() => {
+          if (active.answers.length === active.total_count) save.mutate(() => completeReview(token, active.id));
+          else { setHeldWordId(undefined); setSelectedId(undefined); setFeedback(undefined); setReadInstead(undefined); onStepChange(); }
+        }} />}
     </> : <Button title={isQuiz ? "Finish quiz" : "Finish review"} kind="gold" icon="check" busy={save.isPending} onPress={() => save.mutate(() => completeReview(token, active.id))} />}
   </>;
-  return <>
+  if (overview.isPending || spaced.isPending) return <><PageHeading title="Review" detail="Bring familiar words back to mind." /><Loading label="Loading reviews and quizzes" /></>;
+  if (overview.error || spaced.error || !overview.data || !spaced.data) return <>
     <PageHeading title="Review" detail="Bring familiar words back to mind." />
-    {(overview.isPending || spaced.isPending) && <Loading label="Loading reviews and quizzes" />}
-    {(overview.error || spaced.error) && <Problem error={overview.error ?? spaced.error} retry={() => { void overview.refetch(); void spaced.refetch(); }} />}
+    <Problem error={overview.error ?? spaced.error} retry={() => { void overview.refetch(); void spaced.refetch(); }} />
+  </>;
+  return <>
     {save.error && <Problem error={save.error} />}
-    {!!overview.data && <>
-      <Card style={{ backgroundColor: color.tint }}>
-        <View style={row}><Teacher size={55} /><View style={grow}>
-          <Heading>{queue.length ? `${queue.length} ${queue.length === 1 ? "word" : "words"} to revisit` : "Your review queue is clear"}</Heading>
-          <Label muted size={13}>{queue.length ? "Practise words you’ve set aside for another look." : "Words you mark for review will appear here."}</Label>
-        </View></View>
-        {queue.length ? <Button kind="gold" title="Start review" icon="arrow" busy={save.isPending}
-          onPress={() => { setReviewMode("manual"); save.mutate(() => startReview(token, "manual", language)); }} /> :
-          <Button title="Explore lessons" icon="arrow" onPress={goLearn} />}
-      </Card>
-    </>}
-    {!!spaced.data && <Card>
-      <Heading>Quiz</Heading>
-      <Copy>{due ? `${due} ${due === 1 ? "word is" : "words are"} due for practice.` : "No quiz due today."}</Copy>
-      {due > 0 && <Button primary title="Start quiz" icon="arrow" busy={save.isPending} onPress={() => { setReviewMode("spaced"); save.mutate(() => startReview(token, "spaced", language)); }} />}
-      {!due && spaced.data.next_review_at && <Label muted size={13}>Next quiz: {new Date(spaced.data.next_review_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</Label>}
-    </Card>}
-    {!!overview.data && <>
-      <Card>
-        <Heading>Words to revisit</Heading>
-        {queue.length ? queue.slice(0, showAll ? undefined : 6).map((word) => <View key={word.id}
-          style={[row, { borderTopWidth: 1, borderColor: color.line, paddingTop: 8 }]}>
-          <View style={grow}><WordText size={20}>{word.text}</WordText><Label muted size={13}>{word.meaning}{word.amharic && ` · ${word.amharic}`}</Label></View>
-          {word.audio_url && <Audio url={word.audio_url} compact label={word.text} />}
-        </View>) : <Button kind="quiet" title="Find a word" icon="arrow" onPress={goDictionary} style={{ alignSelf: "flex-start", paddingHorizontal: 0 }} />}
-        {queue.length > 6 && <Button title={showAll ? "Show fewer words" : `Show all ${queue.length} words`} onPress={() => setShowAll(!showAll)} />}
-      </Card>
-      <Card>
-        <Heading>Recent practice</Heading>
-        {history.length ? history.slice(0, 5).map((item) => <View key={item.id} style={[row, { borderTopWidth: 1, borderColor: color.line, paddingTop: 10 }]}>
-          <Label style={grow} muted size={13}>{new Date(item.completed_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</Label>
-          <Label strong size={14}>{item.correct_count}/{item.total_count} correct</Label>
-        </View>) : <Copy>Finish a review to see your results here.</Copy>}
-      </Card>
-    </>}
+    <ReviewScreen overview={overview.data} spaced={spaced.data} starting={save.isPending}
+      onStartReview={() => { setReviewMode("manual"); save.mutate(() => startReview(token, "manual", language)); }}
+      onStartQuiz={() => { setReviewMode("spaced"); save.mutate(() => startReview(token, "spaced", language)); }}
+      goLearn={goLearn} goDictionary={goDictionary} />
   </>;
 }

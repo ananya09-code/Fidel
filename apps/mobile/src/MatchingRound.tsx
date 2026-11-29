@@ -1,16 +1,22 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
+import type { LearningLanguage } from "@/lib/languages";
 import { shuffleExercise } from "../../web/src/components/learn-ui/lesson/exercise-plan";
+import type { EncouragementEvent } from "../../web/src/components/learn-ui/lesson/encouragement";
 import { useFeedback } from "./feedback";
-import { Button, Card, Copy, grow, Heading, Label, Press, Problem, row, Teacher, usePalette, WordText } from "./ui";
+import { StudyFeedback } from "./StudyFeedback";
+import { Button, Card, Copy, grow, Icon, Label, Press, Problem, row, usePalette, WordText } from "./ui";
 
 export type MatchingWord = { id: string; text: string; meaning: string; amharic: string | null };
 
-export function MatchingRound({ words, initialAnswers, onAnswer, onComplete }: {
+export function MatchingRound({ words, initialAnswers, onAnswer, onComplete, language, continueLabel = "Continue practice", completing = false }: {
   words: MatchingWord[];
   initialAnswers: Record<string, boolean>;
   onAnswer: (wordId: string, selectedWordId: string) => Promise<void>;
   onComplete: () => void;
+  language: LearningLanguage;
+  continueLabel?: string;
+  completing?: boolean;
 }) {
   const color = usePalette();
   const playFeedback = useFeedback();
@@ -27,7 +33,13 @@ export function MatchingRound({ words, initialAnswers, onAnswer, onComplete }: {
   const [saving, setSaving] = useState(false);
   const busy = useRef(false);
   const [error, setError] = useState<Error>();
-  const [message, setMessage] = useState("Tap one word and one meaning to make a pair.");
+  const [reaction, setReaction] = useState<EncouragementEvent>({ id: "matching-ready", outcome: "ready", turn: 0 });
+  const [lastWord, setLastWord] = useState<MatchingWord>();
+  const [wrong, setWrong] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const run = useRef(0);
+  const turn = useRef(0);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
   async function choose(side: "word" | "meaning", id: string) {
     if (busy.current || saving || matched.has(id)) return;
@@ -45,22 +57,34 @@ export function MatchingRound({ words, initialAnswers, onAnswer, onComplete }: {
         setResults((previous) => ({ ...previous, [wordId]: wordId === meaningId }));
       }
       if (wordId === meaningId) {
-        void playFeedback("correct");
+        void playFeedback(matched.size + 1 === words.length ? "complete" : "correct");
         setMatched((previous) => new Set([...previous, wordId]));
-        setMessage(results[wordId] === false ? "Pair found. The first miss stays in your review history." : "That’s a pair.");
+        setLastWord(words.find((word) => word.id === wordId));
+        const recovered = results[wordId] === false;
+        run.current = recovered ? 0 : run.current + 1;
+        turn.current++;
+        setReaction({ id: `${wordId}-${turn.current}`, outcome: matched.size + 1 === words.length
+          ? "complete" : recovered ? "recovered" : "correct", turn: turn.current, streak: run.current });
+        setSelectedWord(undefined);
+        setSelectedMeaning(undefined);
+        busy.current = false;
       } else {
         void playFeedback("retry");
-        setMessage("Try another meaning. Your first answer is saved for review.");
+        run.current = 0;
+        turn.current++;
+        setLastWord(undefined);
+        setReaction({ id: `${wordId}-${turn.current}`, outcome: "retry", turn: turn.current });
+        setWrong(true);
+        timer.current = setTimeout(() => {
+          setWrong(false); setSelectedWord(undefined); setSelectedMeaning(undefined); busy.current = false;
+        }, 650);
       }
-      setSelectedWord(undefined);
-      setSelectedMeaning(undefined);
     } catch (failure) {
       setError(failure instanceof Error ? failure : new Error("Your pair could not be saved."));
-      setMessage("Your pair could not be saved. Try again.");
       setSelectedWord(undefined);
       setSelectedMeaning(undefined);
-    } finally {
       busy.current = false;
+    } finally {
       setSaving(false);
     }
   }
@@ -68,23 +92,35 @@ export function MatchingRound({ words, initialAnswers, onAnswer, onComplete }: {
   function tile(word: MatchingWord, side: "word" | "meaning") {
     const selected = side === "word" ? selectedWord === word.id : selectedMeaning === word.id;
     const done = matched.has(word.id);
-    return <Press key={`${side}-${word.id}`} onPress={() => void choose(side, word.id)} disabled={saving || done}
+    return <Press key={`${side}-${word.id}`} onPress={() => void choose(side, word.id)} disabled={saving || wrong || done}
       selected={selected} label={side === "word" ? word.text : `${word.meaning}, ${word.amharic ?? "Amharic translation unavailable"}`}
-      style={{ minHeight: 70, padding: 9, borderWidth: selected ? 2 : 1, borderColor: selected ? color.gold : color.line,
-        borderRadius: 8, backgroundColor: done ? color.tint : color.panel, justifyContent: "center", opacity: done ? 0.55 : 1 }}>
-      {side === "word" ? <WordText size={18}>{word.text}</WordText> : <View><Label size={14} strong>{word.meaning}</Label><WordText size={12}>{word.amharic ?? "Translation unavailable"}</WordText></View>}
+      style={[row, { minHeight: 76, padding: 12, borderWidth: 1, borderBottomWidth: 3,
+        borderColor: selected ? wrong ? color.error : color.gold : done ? color.success : color.line,
+        borderRadius: 9, backgroundColor: selected && wrong ? color.errorBg : done ? color.tint : color.panel,
+        justifyContent: "space-between", opacity: done ? 0.65 : 1 }]}>
+      <View style={grow}>{side === "word" ? <WordText size={16}>{word.text}</WordText> :
+        <View><Label size={15} strong>{word.meaning}</Label><WordText size={12}>{word.amharic ?? "Translation unavailable"}</WordText></View>}</View>
+      {done && <Icon name={results[word.id] ? "check" : "close"} size={15} tint={results[word.id] ? color.success : color.error} />}
     </Press>;
   }
 
-  return <Card style={{ gap: 14 }}>
-    <View style={row}><Teacher size={36} /><View style={grow}><Heading>Match the pairs</Heading><Copy>{message}</Copy></View></View>
-    <Label muted size={13}>{matched.size} / {words.length} pairs</Label>
+  return <View style={{ gap: 17 }}>
+    {saving ? <Label muted size={13}>Saving your answer…</Label> :
+      <StudyFeedback key={reaction.id} event={reaction} language={language}>
+        {lastWord && <><Label size={13}>{lastWord.text} — {lastWord.meaning}</Label>
+          <WordText size={12}>{lastWord.amharic ?? "Translation unavailable"}</WordText></>}
+      </StudyFeedback>}
+    <View style={[row, { justifyContent: "space-between", alignItems: "flex-start" }]}>
+      <Copy>Tap one on each side to make a pair.</Copy>
+      <Label muted size={12}>{matched.size} / {words.length} pairs</Label>
+    </View>
     <View style={[row, { alignItems: "flex-start" }]}>
       <View style={[grow, { gap: 7 }]}><Label muted size={12}>Words</Label>{left.map((word) => tile(word, "word"))}</View>
       <View style={[grow, { gap: 7 }]}><Label muted size={12}>English · Amharic</Label>{right.map((word) => tile(word, "meaning"))}</View>
     </View>
     {error && <Problem error={error} />}
     <Label muted size={12}>First answers count. Missed words stay in review.</Label>
-    <Button title="Continue practice" kind="gold" icon="arrow" disabled={matched.size !== words.length || saving} onPress={onComplete} />
-  </Card>;
+    <Button title={continueLabel} kind="gold" icon="arrow" busy={completing}
+      disabled={matched.size !== words.length || saving} onPress={onComplete} />
+  </View>;
 }

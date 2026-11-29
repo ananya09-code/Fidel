@@ -1,23 +1,25 @@
-import { ClerkProvider, useAuth } from "@clerk/expo";
-import { useHostedAuth } from "@clerk/expo/hosted-auth";
+import { ClerkProvider, useAuth, useUser } from "@clerk/expo";
 import { tokenCache } from "@clerk/expo/token-cache";
-import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Application from "expo-application";
-import { makeRedirectUri } from "expo-auth-session";
 import Constants, { ExecutionEnvironment } from "expo-constants";
 import { useFonts } from "expo-font";
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
-import { BackHandler, Image, Linking, Platform, ScrollView, StatusBar, StyleSheet, useColorScheme, View } from "react-native";
+import { BackHandler, ScrollView, StatusBar, StyleSheet, useColorScheme, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
-import { getPreferences } from "@/lib/api/preferences";
-import { learningLanguages } from "@/lib/languages";
+import { getPreferences, updatePreferences } from "@/lib/api/preferences";
+import { TOUR_VERSION, UPDATE_VERSION } from "@/lib/first-run";
 import type { ApiToken } from "./api";
+import { AccountHeader } from "./AccountHeader";
 import { Dictionary } from "./Dictionary";
 import { Home, Learn } from "./LearnerScreens";
 import { Profile, Settings, SignOut } from "./AccountScreens";
 import { Lesson, Review } from "./Study";
 import { Quest } from "./Quest";
 import { HomePreview } from "./HomePreview";
+import { AuthView } from "./AuthScreen";
+import { OnboardingScreen } from "./OnboardingScreen";
+import { MobileGuide, type GuideMode } from "./MobileGuide";
 import { FeedbackContext } from "./feedback";
 import { Button, Copy, grow, Icon, IconButton, type IconName, Label, Loading, palettes, Press, Problem, row, Teacher, Theme, Title, usePalette, WordText } from "./ui";
 
@@ -32,17 +34,10 @@ const expoGo = applicationId
   ? applicationId.toLowerCase() === "host.exp.exponent"
   : Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
 
-function signInCallback() {
-  if (expoGo) return makeRedirectUri({ path: "hosted-auth-callback", isTripleSlashed: true });
-  if (!applicationId) throw new Error("Fidel could not read the installed application ID.");
-  return Platform.OS === "android"
-    ? `clerk://${applicationId}.hosted-callback`
-    : `${applicationId}://callback`;
-}
-
 const fonts = {
   Manrope: require("../assets/fonts/Manrope-Regular.ttf"),
   ManropeBold: require("../assets/fonts/Manrope-Bold.ttf"),
+  AuthSerif: require("../assets/fonts/AuthSerif.ttf"),
   Ethiopic: require("../assets/fonts/noto-serif-ethiopic.ttf"),
 };
 
@@ -52,13 +47,28 @@ export default function App() {
   return <SafeAreaProvider>
     <Theme.Provider value={systemDark ? palettes.dark : palettes.light}>
       {!ready && !fontError ? <Frame><Loading /></Frame> :
-        __DEV__ && expoGo ? <HomePreview /> :
-        publicKey ? <ClerkProvider publishableKey={publicKey} tokenCache={tokenCache}><Session /></ClerkProvider> :
+        publicKey ? <ClerkProvider publishableKey={publicKey} tokenCache={tokenCache}>
+          {__DEV__ && expoGo ? <ExpoPreview /> : <Session />}</ClerkProvider> :
           <Frame><ScrollView contentContainerStyle={styles.body}>
             <Teacher /><Title>Fidel</Title><Problem error={new Error("Set up the mobile Clerk publishable key to sign in.")} />
           </ScrollView></Frame>}
     </Theme.Provider>
   </SafeAreaProvider>;
+}
+
+function ExpoPreview() {
+  const [screen, setScreen] = useState<"auth" | "onboarding" | "home">("auth");
+  const [previewAppearance, setPreviewAppearance] = useState<"light" | "dark" | "system">("light");
+  const systemDark = useColorScheme() === "dark";
+  const previewDark = previewAppearance === "dark" || (previewAppearance === "system" && systemDark);
+  return <Theme.Provider value={screen === "onboarding" && previewDark ? palettes.dark : palettes.light}><Frame>{screen === "auth"
+    ? <AuthView preview onPreviewEnter={() => setScreen("onboarding")} />
+    : screen === "onboarding"
+      ? <ScrollView style={{ backgroundColor: palettes.light.paper }} contentContainerStyle={{ flexGrow: 1 }}>
+          <OnboardingScreen preview onDone={() => setScreen("home")}
+            onAppearancePreview={setPreviewAppearance} />
+        </ScrollView>
+      : <HomePreview />}</Frame></Theme.Provider>;
 }
 
 function Frame({ children }: { children: ReactNode }) {
@@ -72,64 +82,8 @@ function Frame({ children }: { children: ReactNode }) {
 function Session() {
   const auth = useAuth();
   if (!auth.isLoaded) return <Frame><Loading /></Frame>;
-  if (!auth.isSignedIn) return <Frame><SignIn /></Frame>;
+  if (!auth.isSignedIn) return <Theme.Provider value={palettes.light}><Frame><AuthView /></Frame></Theme.Provider>;
   return <Account key={auth.userId} token={auth.getToken} onSignOut={() => auth.signOut()} />;
-}
-
-function SignIn() {
-  const { startHostedAuth } = useHostedAuth();
-  const color = usePalette();
-  const [pending, setPending] = useState<"sign-in" | "sign-up">();
-  const [error, setError] = useState<unknown>();
-  async function open(mode: "sign-in" | "sign-up") {
-    setPending(mode);
-    setError(undefined);
-    try {
-      await startHostedAuth({ mode, redirectUrl: signInCallback() });
-    } catch (cause) {
-      const errors = cause && typeof cause === "object" && "errors" in cause ? cause.errors : null;
-      const codes = Array.isArray(errors) ? errors.map((entry) => entry?.code) : [];
-      const redirectRejected = codes.some((code) => typeof code === "string" && /redirect|callback/.test(code)) ||
-        (codes.includes("resource_missmatch") && cause instanceof Error && /redirect|callback/i.test(cause.message));
-      if (codes.includes("native_api_disabled")) {
-        setError(new Error("Mobile sign-in hasn’t been enabled for Fidel in Clerk yet."));
-      } else if (redirectRejected) {
-        setError(new Error(expoGo
-          ? "Fidel’s production sign-in requires an Android build registered with Clerk."
-          : "This Android build’s sign-in callback hasn’t been registered with Clerk."));
-      } else {
-        setError(new Error("Sign-in couldn’t open. Please try again."));
-      }
-    } finally {
-      setPending(undefined);
-    }
-  }
-  return <ScrollView contentContainerStyle={[styles.body, { gap: 22 }]} style={{ backgroundColor: color.paper }}>
-    <View style={row}><Teacher size={36} /><Title>Fidel</Title></View>
-    <View style={{ borderWidth: 1, borderColor: color.line, backgroundColor: color.tint, borderRadius: 12, overflow: "hidden" }}>
-      <View style={{ height: 218, flexDirection: "row" }}>
-        <View style={[grow, { justifyContent: "space-between", padding: 13 }]}>
-          <Title>Some words feel like home.</Title>
-          <View>
-            <WordText size={24}>ሰላም</WordText>
-            <Label muted size={12}>Selam · Hello · Amharic</Label>
-          </View>
-        </View>
-        <Image accessible accessibilityLabel="A woman wearing a white netela with woven borders" source={require("../assets/ui/auth-portrait.jpg")}
-          resizeMode="cover" style={{ width: "47%", height: "100%" }} />
-      </View>
-      <Press label="Photo by HagosBeyene · CC BY-SA 4.0 (adapted)" onPress={() => { void Linking.openURL("https://commons.wikimedia.org/wiki/File:Traditional_Habesha_clothes.jpg").catch(() => undefined); }}
-        style={{ minHeight: 44, justifyContent: "center", padding: 8 }}>
-        <Label muted size={12} style={{ textAlign: "center" }}>Photo by HagosBeyene · CC BY-SA 4.0 (adapted)</Label>
-      </Press>
-    </View>
-    <View style={{ gap: 5 }}><Title>Welcome to Fidel</Title><Copy>Learn Amharic, Afaan Oromoo, and Tigrinya one word at a time.</Copy></View>
-    <View style={{ gap: 8 }}>
-      <Button primary title="Sign in" icon="arrow" disabled={!!pending} busy={pending === "sign-in"} onPress={() => void open("sign-in")} />
-      <Button title="Create an account" disabled={!!pending} busy={pending === "sign-up"} onPress={() => void open("sign-up")} />
-    </View>
-    {!!error && <Problem error={error} />}
-  </ScrollView>;
 }
 
 function Account({ token, onSignOut }: { token: ApiToken; onSignOut: () => Promise<void> }) {
@@ -139,24 +93,63 @@ function Account({ token, onSignOut }: { token: ApiToken; onSignOut: () => Promi
 
 function Learner({ token, onSignOut }: { token: ApiToken; onSignOut: () => Promise<void> }) {
   const system = useColorScheme();
+  const { user } = useUser();
+  const queryClient = useQueryClient();
   const prefs = useQuery({ queryKey: ["preferences"], queryFn: ({ signal }) => getPreferences(token, signal) });
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const [tab, setTab] = useState<Tab>("Home");
   const [lesson, setLesson] = useState<string>();
   const [quest, setQuest] = useState(false);
   const [settings, setSettings] = useState(false);
+  const [showOnboardingSummary, setShowOnboardingSummary] = useState(false);
   const [appearanceDraft, setAppearanceDraft] = useState<"light" | "dark" | "system">();
   const [topic, setTopic] = useState<string>();
   const [startReviewFromDictionary, setStartReviewFromDictionary] = useState(false);
+  const [guideMode, setGuideMode] = useState<GuideMode | null>(null);
+  const [guideStep, setGuideStep] = useState(0);
+  const [guideBusy, setGuideBusy] = useState(false);
+  const [guideError, setGuideError] = useState<string>();
+  const autoOpened = useRef(false);
+  const ready = prefs.data?.onboarding_completed;
   const appearance = appearanceDraft ?? prefs.data?.appearance;
-  const dark = appearance === "dark" || ((appearance === "system" || !appearance) && system === "dark");
+  const dark = appearance === "dark" || ((ready || appearanceDraft === "system") && (appearance === "system" || !appearance) && system === "dark");
   const color = dark ? palettes.dark : palettes.light;
   const language = prefs.data?.learning_language;
-  const ready = prefs.data?.onboarding_completed;
+  const inOnboarding = (!!prefs.data && !ready) || showOnboardingSummary;
   const openLesson = (id: string) => { setLesson(id); setTab("Learn"); };
   const openDictionary = (category?: string) => { setTopic(category); setTab("Dictionary"); };
   const back = () => { if (lesson) setLesson(undefined); else if (quest) setQuest(false); else { setSettings(false); setAppearanceDraft(undefined); } };
   const scrollTop = () => scroll.current?.scrollTo({ y: 0, animated: false });
+  const openGuide = (mode: GuideMode) => {
+    setLesson(undefined); setQuest(false); setSettings(false); setAppearanceDraft(undefined);
+    setGuideError(undefined); setGuideStep(0); setTab("Home"); setGuideMode(mode);
+  };
+  const visitGuide = (index: number) => {
+    setGuideStep(index); setGuideError(undefined); setLesson(undefined); setSettings(false);
+    const destination = ["Home", "Learn", "Dictionary", "Review", "Quest"][index];
+    setQuest(destination === "Quest");
+    if (destination === "Quest") setTab("Learn");
+    else if (destination) setTab(destination as Tab);
+  };
+  const closeGuide = async () => {
+    if (!guideMode || guideBusy) return;
+    setGuideBusy(true); setGuideError(undefined);
+    try {
+      const updated = await updatePreferences(token, guideMode === "tour"
+        ? { tour_completed_version: TOUR_VERSION, last_seen_update: UPDATE_VERSION }
+        : { last_seen_update: UPDATE_VERSION });
+      queryClient.setQueryData(["preferences"], updated);
+      setGuideMode(null);
+    } catch (error) {
+      setGuideError(error instanceof Error ? error.message : "Couldn’t save your guide progress. Try again.");
+    } finally { setGuideBusy(false); }
+  };
+  useEffect(() => {
+    if (autoOpened.current || !ready || inOnboarding || !prefs.data || tab !== "Home" || settings || lesson || quest) return;
+    autoOpened.current = true;
+    if (prefs.data.tour_completed_version < TOUR_VERSION) openGuide("tour");
+    else if (prefs.data.last_seen_update !== UPDATE_VERSION) openGuide("updates");
+  }, [ready, inOnboarding, prefs.data, tab, settings, lesson, quest]);
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
       if (lesson) { setLesson(undefined); return true; }
@@ -168,27 +161,37 @@ function Learner({ token, onSignOut }: { token: ApiToken; onSignOut: () => Promi
     return () => sub.remove();
   }, [lesson, quest, settings, tab]);
   return <Theme.Provider value={color}><FeedbackContext.Provider value={prefs.data ?? { sound_enabled: false, sound_volume: 75, haptics_enabled: false }}><Frame>
-    <View style={[styles.header, { borderColor: color.line }]}>
+    {!inOnboarding && <View style={[styles.header, { borderColor: color.line, backgroundColor: color.tint }]}>
       <View style={styles.shellWidth}>
-        <View style={[row, { minHeight: 52 }]}>
-          {lesson || settings || quest ? <>
-            <IconButton name="back" label={lesson || quest ? "Back to Learn" : "Close settings"} onPress={back} />
-            <Label strong size={16} style={grow}>{lesson ? "Lesson" : quest ? "Fidel Quest" : "Settings"}</Label>
-          </> : <>
-            <Teacher size={28} />
-            <Label strong size={19} style={grow}>Fidel</Label>
-            {!!ready && language && <Label muted size={12}>{learningLanguages[language].name}</Label>}
-            {!!ready && <IconButton name="settings" label="Open settings" onPress={() => setSettings(true)} />}
-          </>}
+        <View style={[row, { minHeight: 56 }]}>
+          <AccountHeader displayName={user?.fullName || user?.username || "Fidel learner"}
+            email={user?.primaryEmailAddress?.emailAddress} imageUrl={user?.hasImage ? user.imageUrl : undefined}
+            onHome={() => { setSettings(false); setAppearanceDraft(undefined); setTab("Home"); }}
+            onProfile={ready ? () => { setSettings(false); setAppearanceDraft(undefined); setTab("Profile"); } : undefined}
+            onSettings={ready ? () => { if (settings) scrollTop(); else setSettings(true); } : undefined}
+            onTour={ready ? () => openGuide("tour") : undefined}
+            onUpdates={ready ? () => openGuide("updates") : undefined} onSignOut={onSignOut} />
         </View>
       </View>
-    </View>
-    <ScrollView ref={scroll} key={lesson ?? (settings ? "Settings" : quest ? "Quest" : `${tab}-${topic ?? ""}`)} style={{ backgroundColor: color.paper }}
-      contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+    </View>}
+    <ScrollView ref={scroll} key={inOnboarding ? "Onboarding" : lesson ?? (settings ? "Settings" : quest ? "Quest" : `${tab}-${topic ?? ""}`)} style={{ backgroundColor: color.paper }}
+      contentContainerStyle={inOnboarding ? { flexGrow: 1 } : styles.body} keyboardShouldPersistTaps="handled">
+      {(lesson || quest) && <Press label={lesson ? "Exit session" : "Back to Learn"} onPress={back} style={[row, { minHeight: 44 }]}>
+        <Icon name="back" size={17} /><Label size={13}>{lesson ? "Exit session" : "Back to Learn"}</Label>
+      </Press>}
       {prefs.isPending ? <Loading label="Loading your setup" /> : prefs.error || !prefs.data || !language ?
         <><Title>We couldn’t load your setup</Title><Problem error={prefs.error} retry={() => void prefs.refetch()} /><SignOut onSignOut={onSignOut} /></> :
-        !ready ? <Settings token={token} prefs={prefs.data} onboarding onSignOut={onSignOut} onStepChange={scrollTop}
-          onAppearancePreview={setAppearanceDraft} /> :
+        inOnboarding ? <OnboardingScreen token={token} prefs={prefs.data} onStepChange={scrollTop}
+          onAppearancePreview={setAppearanceDraft} onSaved={(saved) => {
+            setShowOnboardingSummary(true);
+            queryClient.setQueryData(["preferences"], saved);
+            void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+          }} onDone={() => setShowOnboardingSummary(false)} onSkipTour={async () => {
+            const saved = await updatePreferences(token, {
+              tour_completed_version: TOUR_VERSION, last_seen_update: UPDATE_VERSION,
+            });
+            queryClient.setQueryData(["preferences"], saved);
+          }} /> :
         lesson ? <Lesson key={lesson} token={token} language={language} lessonId={lesson} back={back} onStepChange={scrollTop} /> :
         settings ? <Settings token={token} prefs={prefs.data} onSignOut={onSignOut} onStepChange={scrollTop}
           onAppearancePreview={setAppearanceDraft} /> :
@@ -201,9 +204,9 @@ function Learner({ token, onSignOut }: { token: ApiToken; onSignOut: () => Promi
           onStepChange={scrollTop} startImmediately={startReviewFromDictionary} onAutoStartHandled={() => setStartReviewFromDictionary(false)} /> :
         tab === "Dictionary" ? <Dictionary key={language} token={token} language={language} initialTopic={topic}
           goReview={() => { setStartReviewFromDictionary(true); setTab("Review"); }} /> :
-        <Profile key={language} token={token} language={language} openSettings={() => setSettings(true)} goLearn={() => setTab("Learn")} />}
+        <Profile key={language} token={token} language={language} goLearn={() => setTab("Learn")} />}
     </ScrollView>
-    {!!ready && !lesson && !settings && !quest && <View style={{ borderTopWidth: 1, borderColor: color.line }}>
+    {!!ready && !inOnboarding && !lesson && !settings && !quest && <View style={{ borderTopWidth: 1, borderColor: color.line }}>
       <View accessibilityRole="tablist" style={[styles.shellWidth, styles.tabs]}>
         {tabs.map(([name, icon]) => <Press tab selected={name === tab} label={name} key={name} style={styles.tab} onPress={() => {
           if (name === tab) { scrollTop(); return; }
@@ -217,6 +220,9 @@ function Learner({ token, onSignOut }: { token: ApiToken; onSignOut: () => Promi
         </Press>)}
       </View>
     </View>}
+    {!!ready && !inOnboarding && language && prefs.data && <MobileGuide mode={guideMode} step={guideStep} language={language}
+      dailyGoal={prefs.data.daily_goal_words} busy={guideBusy} error={guideError}
+      onVisit={visitGuide} onClose={() => { void closeGuide(); }} />}
   </Frame></FeedbackContext.Provider></Theme.Provider>;
 }
 

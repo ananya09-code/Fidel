@@ -134,7 +134,6 @@ function StreakWeave() {
 
 export function HomeScreen({ data, language, word, topics, quiz, quest, openLesson, goLearn, goReview, goProfile, openDictionary, goQuest }: Props) {
   const color = usePalette();
-  const accent = color.dark ? "#ef965a" : "#c65b1d";
   const streakSurface = color.dark ? "#10291e" : "#ffffff";
   const streakInk = color.dark ? "#e8f0e7" : color.ink;
   const streakMuted = color.dark ? "#bfd2c1" : color.muted;
@@ -227,20 +226,41 @@ export function HomeScreen({ data, language, word, topics, quiz, quest, openLess
         onPress={() => current ? openLesson(current.lesson_key) : goLearn()} style={{ width: "100%", minHeight: 50 }} />
     </View>
 
-    <View style={panel}>
-      <View style={[row, { justifyContent: "space-between" }]}>{heading("Word of the day")}
-        <Label muted size={12}>{learningLanguages[language].name}</Label></View>
+    <View style={{ padding: 18, borderWidth: 1, borderColor: color.line, borderRadius: 14,
+      backgroundColor: color.panel, gap: 16 }}>
+      <View style={[row, { justifyContent: "space-between", alignItems: "flex-start" }]}>
+        <View style={{ gap: 3 }}>{heading("Word of the day")}
+          <Label muted size={11}>{learningLanguages[language].name}</Label></View>
+        <Teacher size={42} />
+      </View>
       {word.pending ? <Loading label="Loading word of the day" /> : word.error ? <Problem error={word.error} retry={word.retry} /> : word.data ? <>
-        <View style={[row, { alignItems: "center", minHeight: 77 }]}><View style={{ flex: 1 }}><WordText size={32}>{word.data.text}</WordText>
-          {word.data.transliteration && <Label muted size={13}>{word.data.transliteration}</Label>}</View><Teacher size={58} /></View>
-        {showMeanings && <View style={{ gap: 9, paddingVertical: 6 }}>
-          <View style={row}><Label muted size={12} style={{ width: 60 }}>English</Label><Label size={14} style={{ flex: 1 }}>{word.data.translations.find((item) => item.language_code === "en")?.meaning ?? word.data.meaning ?? "Translation unavailable"}</Label></View>
-          <View style={row}><Label muted size={12} style={{ width: 60 }}>Amharic</Label><WordText size={14} style={{ flex: 1 }}>{word.data.translations.find((item) => item.language_code === "am")?.meaning ?? "Translation unavailable"}</WordText></View>
-        </View>}
-        <View style={[row, { justifyContent: "space-between" }]}>
-          {word.data.audio.url ? <Audio url={word.data.audio.url} label={word.data.text} /> : <Label muted size={12}>Audio is not available yet.</Label>}
-          <Press label={showMeanings ? "Hide meanings" : "Show meanings"} onPress={() => setShowMeanings(!showMeanings)} style={{ minHeight: 44, justifyContent: "center" }}>
-            <Label size={13} style={{ textDecorationLine: "underline", textDecorationColor: accent }}>{showMeanings ? "Try to recall" : "Show meanings"}</Label>
+        <View style={{ borderLeftWidth: 3, borderColor: color.gold, paddingLeft: 15, gap: 3, minHeight: 70, justifyContent: "center" }}>
+          <WordText size={34}>{word.data.text}</WordText>
+          {word.data.transliteration && <Label muted size={12}>{word.data.transliteration}</Label>}
+          <View style={[row, { gap: 7 }]}>
+            <View style={{ width: 6, height: 6, backgroundColor: color.gold, transform: [{ rotate: "45deg" }] }} />
+            <Label muted size={11}>{topicName(word.data.category)}</Label>
+          </View>
+        </View>
+        <View accessibilityLiveRegion="polite" style={{ minHeight: 87, backgroundColor: color.tint, borderRadius: 8,
+          padding: 14, justifyContent: "center" }}>
+          {showMeanings ? <View style={[row, { alignItems: "flex-start", gap: 12 }]}>
+            <View style={{ flex: 1, minWidth: 0, gap: 4 }}><Label muted size={11}>English</Label>
+              <Label size={14}>{word.data.translations.find((item) => item.language_code === "en")?.meaning ?? word.data.meaning ?? "Translation unavailable"}</Label></View>
+            <View style={{ flex: 1, minWidth: 0, gap: 4, borderLeftWidth: 1, borderColor: color.line, paddingLeft: 12 }}>
+              <Label muted size={11}>Amharic</Label>
+              <WordText size={14}>{word.data.translations.find((item) => item.language_code === "am")?.meaning ?? "Translation unavailable"}</WordText>
+            </View>
+          </View> : <View style={{ gap: 3 }}><Label strong>What does it mean?</Label>
+            <Label muted size={12}>Say it before you reveal.</Label></View>}
+        </View>
+        <View style={[row, { justifyContent: "space-between", borderTopWidth: 1, borderColor: color.line, paddingTop: 9, gap: 12 }]}>
+          {word.data.audio.available && word.data.audio.url ? <Audio key={word.data.id} url={word.data.audio.url} label={word.data.text} />
+            : <Label muted size={11} style={{ flex: 1 }}>No approved recording yet.</Label>}
+          <Press label={showMeanings ? "Try to recall" : "Reveal meaning"} selected={!showMeanings}
+            onPress={() => setShowMeanings(!showMeanings)} style={{ minHeight: 44, justifyContent: "center" }}>
+            <Label size={13} style={{ textDecorationLine: "underline", textDecorationColor: color.gold }}>
+              {showMeanings ? "Try to recall" : "Reveal meaning"}</Label>
           </Press>
         </View>
       </> : <Label muted>No daily word available yet.</Label>}

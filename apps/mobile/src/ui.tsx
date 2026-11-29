@@ -145,7 +145,7 @@ export function Audio({ url, compact = false, label }: { url: string; compact?: 
   const player = useAudioPlayer(url);
   const status = useAudioPlayerStatus(player);
   const [error, setError] = useState(false);
-  const title = status.playing ? "Pause audio" : "Listen";
+  const title = status.playing ? "Pause" : status.currentTime > 0 && !status.didJustFinish ? "Resume" : "Listen";
   const icon = status.playing ? "pause" : "volume";
   async function toggle() {
     try {

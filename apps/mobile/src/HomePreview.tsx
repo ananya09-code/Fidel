@@ -1,15 +1,22 @@
 import { useState } from "react";
-import { Alert, ScrollView, Text, TextInput, View } from "react-native";
+import { Alert, ScrollView, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { DashboardSummary } from "@/lib/api/dashboard";
 import type { DictionaryWord } from "@/lib/api/words";
 import type { LearningPathResponse, ProgressSummary } from "@/lib/api/learning";
 import type { QuestOverview } from "@/lib/api/quests";
+import type { ReviewOverview, SpacedReviewOverview } from "@/lib/api/reviews";
 import { HomeScreen } from "./HomeScreen";
 import { LearnScreen } from "./LearnScreen";
+import { DictionaryPreview } from "./DictionaryPreview";
+import { ReviewScreen } from "./ReviewScreen";
+import { StudyPreview } from "./StudyPreview";
 import { QuestVillageScreen } from "./QuestVillageScreen";
+import { ProfileView, SettingsPreview } from "./AccountScreens";
+import { AccountHeader } from "./AccountHeader";
+import { MobileGuide, type GuideMode } from "./MobileGuide";
 import { Character } from "./Character";
-import { Button, Icon, Label, palettes, Press, Progress, row, Teacher, Theme, WordText } from "./ui";
+import { Button, Icon, Label, palettes, Press, Progress, row, Theme, WordText } from "./ui";
 
 const today = new Date();
 const date = (offset: number) => { const day = new Date(today); day.setDate(day.getDate() + offset); return day.toISOString().slice(0, 10); };
@@ -20,6 +27,11 @@ const data: DashboardSummary = {
   weekly_activity: Array.from({ length: 7 }, (_, index) => ({ date: date(index - 6), minutes: index === 6 ? 4 : 0, events: index === 6 ? 1 : 0 })),
   recent_activity: [{ kind: "lesson", title: "Greetings", occurred_at: today.toISOString(), correct_count: 3, total_count: 3 }],
 };
+const sampleActivity = {
+  timezone: "UTC", start_date: date(-364), end_date: date(0),
+  days: Array.from({ length: 365 }, (_, index) => ({ date: date(index - 364),
+    answers: index === 364 ? 3 : index % 9 === 0 ? 4 : index % 13 === 0 ? 2 : 0 })),
+};
 const word: DictionaryWord = {
   id: "preview-word", language_code: "om", text: "baga gammaddan", transliteration: null,
   content_type: "phrase", category: "greetings", difficulty: "beginner", meaning: "congratulations",
@@ -28,7 +40,7 @@ const word: DictionaryWord = {
     { language_code: "am", meaning: "እንኳን ደስ አላችሁ", context_note: null },
   ], audio: { available: false, url: null, speaker_id: null, speed: null },
 };
-const previewOnly = () => Alert.alert("Home preview", "This is sample data for checking the design. Sign in to use saved lessons and words.");
+const previewOnly = () => Alert.alert("Fidel preview", "This is sample data for checking the design. Sign in to use saved lessons and words.");
 const previewPath: LearningPathResponse = {
   language_code: "om", total_words: 68, levels: [
     { id: "beginner", title: "Beginner", subtitle: "Everyday words", order: 0, total_words: 49, lessons: [
@@ -48,6 +60,18 @@ const previewPath: LearningPathResponse = {
 const previewProgress: ProgressSummary = {
   lessons_completed: 1, questions_answered: 5, correct_answers: 5, completed_lesson_keys: ["greetings"],
   practiced_word_ids_by_lesson: {}, in_progress: [],
+};
+const previewReviews: ReviewOverview = {
+  queue: [
+    { id: "00000000-0000-4000-8000-000000000101", text: "Akkam", meaning: "hello", amharic: "ሰላም", category: "greetings", audio_url: null },
+    { id: "00000000-0000-4000-8000-000000000102", text: "galatoomi", meaning: "thank you", amharic: "አመሰግናለሁ", category: "greetings", audio_url: null },
+    { id: "00000000-0000-4000-8000-000000000103", text: "bishaan", meaning: "water", amharic: "ውሃ", category: "everyday", audio_url: null },
+  ],
+  active_session: null,
+  history: [{ id: "00000000-0000-4000-8000-000000000201", total_count: 5, correct_count: 4, completed_at: date(-2) + "T12:00:00Z" }],
+};
+const previewSpaced: SpacedReviewOverview = {
+  due_count: 2, scheduled_count: 3, next_review_at: null, active_session: null, interval_days: [3, 14, 30, 90, 180, 365],
 };
 const previewQuests: QuestOverview = {
   language_code: "om",
@@ -69,25 +93,53 @@ const previewQuests: QuestOverview = {
 };
 
 export function HomePreview() {
-  const color = palettes.light;
-  const [page, setPage] = useState<"Home" | "Learn" | "Quest">("Home");
+  const [previewAppearance, setPreviewAppearance] = useState<"light" | "dark" | "system">("light");
+  const color = previewAppearance === "dark" ? palettes.dark : palettes.light;
+  const [page, setPage] = useState<"Home" | "Learn" | "Review" | "Dictionary" | "Profile" | "Settings" | "Quest" | "Study">("Home");
+  const [reviewEmpty, setReviewEmpty] = useState(false);
+  const [dictionaryTopic, setDictionaryTopic] = useState<string>();
   const [conversation, setConversation] = useState(false);
   const [questStep, setQuestStep] = useState(0);
   const [previewName, setPreviewName] = useState("");
-  const tab = page === "Quest" ? "Learn" : page;
+  const [guideMode, setGuideMode] = useState<GuideMode | null>(null);
+  const [guideStep, setGuideStep] = useState(0);
+  const openGuide = (mode: GuideMode) => {
+    setGuideStep(0); setPage("Home"); setConversation(false); setGuideMode(mode);
+  };
+  const visitGuide = (step: number) => {
+    setGuideStep(step); setConversation(false);
+    setPage((["Home", "Learn", "Dictionary", "Review", "Quest"] as const)[step]);
+  };
+  const tab = page === "Quest" || page === "Study" ? "Learn" : page === "Settings" ? "Profile" : page;
   return <Theme.Provider value={color}><SafeAreaView style={{ flex: 1, backgroundColor: color.tint }}>
     <View style={{ paddingHorizontal: 18, minHeight: 58, borderBottomWidth: 1, borderColor: color.line, justifyContent: "center" }}>
-      <View style={[row, { justifyContent: "space-between" }]}><View style={row}><Teacher size={35} />
-        <Text style={{ color: color.ink, fontFamily: "Manrope", fontSize: 23 }}>Fidel<Text style={{ color: "#c65b1d" }}>.</Text></Text></View>
-        <Label size={12} muted>{page} preview</Label></View>
+      <AccountHeader displayName="Fidel learner" email="preview@example.com"
+        onHome={() => setPage("Home")} onProfile={() => setPage("Profile")}
+        onSettings={() => setPage("Settings")} onTour={() => openGuide("tour")}
+        onUpdates={() => openGuide("updates")} onSignOut={previewOnly} />
     </View>
-    <ScrollView key={`${page}-${conversation}`} style={{ backgroundColor: color.paper }} contentContainerStyle={{ padding: 18, paddingBottom: 40 }}>
+    <ScrollView key={`${page}-${conversation}`} style={{ backgroundColor: color.paper }}
+      contentContainerStyle={{ padding: 18, paddingBottom: page === "Study" ? 18 : 40 }}>
       <View style={{ marginBottom: 18 }}><Label size={12} muted>Sample data · design preview</Label></View>
+      {page === "Review" && <Press label={reviewEmpty ? "Show review words" : "Show empty review state"}
+        onPress={() => setReviewEmpty(!reviewEmpty)} style={{ alignSelf: "flex-start", minHeight: 44, justifyContent: "center", marginBottom: 12 }}>
+        <Label size={12} style={{ textDecorationLine: "underline" }}>{reviewEmpty ? "Show review words" : "Show empty state"}</Label>
+      </Press>}
       {page === "Home" ? <HomeScreen data={data} language="om" word={{ data: word }} quiz={{ data: { due_count: 0 } }}
         topics={{ data: [{ name: "adjectives", word_count: 1 }, { name: "animals", word_count: 4 }, { name: "body", word_count: 17 }, { name: "common_expressions", word_count: 23 }, { name: "food", word_count: 8 }] }}
         quest={{ id: "intro", title: "Meet your guide", locked: false, missingWords: 0, name: "Hawwii" }}
-        openLesson={previewOnly} goLearn={() => setPage("Learn")} goReview={previewOnly} goProfile={previewOnly} openDictionary={previewOnly} goQuest={() => { setConversation(false); setPage("Quest"); }} /> :
-        page === "Learn" ? <LearnScreen path={previewPath} progress={previewProgress} openLesson={previewOnly} goReview={previewOnly} goQuest={() => { setConversation(false); setPage("Quest"); }} /> :
+        openLesson={() => setPage("Study")} goLearn={() => setPage("Learn")} goReview={() => setPage("Review")} goProfile={previewOnly}
+        openDictionary={(topic) => { setDictionaryTopic(topic); setPage("Dictionary"); }} goQuest={() => { setConversation(false); setPage("Quest"); }} /> :
+        page === "Learn" ? <LearnScreen path={previewPath} progress={previewProgress} openLesson={() => setPage("Study")} goReview={() => setPage("Review")} goQuest={() => { setConversation(false); setPage("Quest"); }} /> :
+        page === "Study" ? <StudyPreview onBack={() => setPage("Learn")} /> :
+        page === "Review" ? <ReviewScreen overview={reviewEmpty ? { ...previewReviews, queue: [] } : previewReviews}
+          spaced={reviewEmpty ? { ...previewSpaced, due_count: 0, next_review_at: date(3) + "T12:00:00Z" } : previewSpaced}
+          starting={false} onStartReview={previewOnly} onStartQuiz={previewOnly} goLearn={() => setPage("Learn")}
+          goDictionary={() => { setDictionaryTopic(undefined); setPage("Dictionary"); }} /> :
+        page === "Dictionary" ? <DictionaryPreview initialTopic={dictionaryTopic} goReview={() => setPage("Review")} /> :
+        page === "Profile" ? <ProfileView name="Fidel learner" joinedLabel="Joined November 2026" language="om"
+          data={data} activity={sampleActivity} goLearn={() => setPage("Learn")} /> :
+        page === "Settings" ? <SettingsPreview onAppearancePreview={setPreviewAppearance} /> :
         <View style={{ gap: 16 }}><Press label={conversation ? "Back to village" : "Back to Learn"} onPress={() => conversation ? setConversation(false) : setPage("Learn")}>
           <Label muted size={13}>← Back to {conversation ? "village" : "Learn"}</Label></Press>
           {conversation ? <View style={{ gap: 16 }}>
@@ -111,14 +163,19 @@ export function HomePreview() {
                 <Press label="Akkam, hello" onPress={() => setQuestStep(2)} style={{ padding: 13, borderWidth: 1, borderColor: color.line, borderRadius: 8, backgroundColor: color.panel }}>
                   <WordText size={19}>Akkam</WordText><Label muted size={12}>hello · ሰላም</Label></Press></View> :
               <View style={{ gap: 10 }}><Label strong>Sample conversation finished.</Label><Button kind="gold" title="Back to village" onPress={() => setConversation(false)} /></View>}
-          </View> : <QuestVillageScreen overview={previewQuests} language="om" onEnter={() => { setQuestStep(0); setPreviewName(""); setConversation(true); }} goDictionary={previewOnly} />}
+          </View> : <QuestVillageScreen overview={previewQuests} language="om" onEnter={() => { setQuestStep(0); setPreviewName(""); setConversation(true); }}
+            goDictionary={() => { setDictionaryTopic(undefined); setPage("Dictionary"); }} />}
         </View>}
     </ScrollView>
     <View style={[row, { borderTopWidth: 1, borderColor: color.line, paddingHorizontal: 8, paddingTop: 5 }]}>
-      {(["Home", "Learn", "Review", "Dictionary", "Profile"] as const).map((name, index) => <Press key={name} label={name} onPress={name === "Home" || name === "Learn" ? () => { setConversation(false); setPage(name); } : previewOnly} style={{ flex: 1, minHeight: 62, alignItems: "center", justifyContent: "center", gap: 2 }}>
+      {(["Home", "Learn", "Review", "Dictionary", "Profile"] as const).map((name, index) => <Press key={name} label={name}
+        onPress={() => { setConversation(false); if (name === "Dictionary") setDictionaryTopic(undefined); setPage(name); }}
+        style={{ flex: 1, minHeight: 62, alignItems: "center", justifyContent: "center", gap: 2 }}>
         <View style={{ borderRadius: 20, backgroundColor: name === tab ? color.line : "transparent", minWidth: 43, height: 29, alignItems: "center", justifyContent: "center" }}><Icon name={(["home", "learn", "review", "search", "profile"] as const)[index]} size={20} /></View>
         <Label size={11} strong={name === tab} muted={name !== tab}>{name}</Label>
       </Press>)}
     </View>
+    <MobileGuide mode={guideMode} step={guideStep} language="om" dailyGoal={5}
+      onVisit={visitGuide} onClose={() => setGuideMode(null)} />
   </SafeAreaView></Theme.Provider>;
 }

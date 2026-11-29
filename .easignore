@@ -29,6 +29,7 @@
 /apps/web/src/components/learn-ui/lesson/*
 !/apps/web/src/components/learn-ui/lesson/exercise-plan.ts
 !/apps/web/src/components/learn-ui/lesson/sentence-plan.ts
+!/apps/web/src/components/learn-ui/lesson/encouragement.ts
 
 **/node_modules/
 **/.expo/
