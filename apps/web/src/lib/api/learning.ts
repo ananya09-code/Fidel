@@ -1,3 +1,4 @@
+import { trackLearning } from "@/lib/analytics";
 import { z } from "zod";
 
 import { authenticatedRequest, type ApiToken, apiFetch } from "@/lib/api";
@@ -38,6 +39,10 @@ export const lessonWordsSchema = z.object({
     total: z.number().int().nonnegative(), has_more: z.boolean(),
   }),
 });
+const practiceChoicesSchema = z.object({ words: z.array(z.object({
+  id: z.string().uuid(), word: z.string(), transliteration: z.string().nullable(),
+  meaning: z.string(), amharic: z.string().nullable(),
+})) });
 const savedAnswerSchema = z.object({ question_id: z.string(), is_correct: z.boolean() });
 export const lessonAttemptSchema = z.object({
   id: z.string().uuid(), lesson_key: z.string(), difficulty: z.string(),
@@ -88,6 +93,12 @@ export async function getLessonWords(lessonKey: string, languageCode: string, si
   }
   return { ...result, pagination: { ...page.pagination, offset: 0, limit: result.words.length } };
 }
+export function getPracticeChoices(token: ApiToken, languageCode: string, category: string, signal?: AbortSignal) {
+  const params = new URLSearchParams({ language_code: languageCode, category });
+  return apiFetch(`/api/v1/progress/practice-choices?${params}`, practiceChoicesSchema, {
+    ...authenticatedRequest(token), signal,
+  });
+}
 export function getProgress(token: ApiToken, languageCode: "om" | "am" | "ti", signal?: AbortSignal) {
   return apiFetch(`/api/v1/progress?language_code=${languageCode}`, progressSummarySchema, {
     ...authenticatedRequest(token), signal,
@@ -99,11 +110,13 @@ export function getLessonAttempt(token: ApiToken, lessonKey: string, signal?: Ab
     lessonAttemptSchema.nullable(), { ...authenticatedRequest(token), signal },
   );
 }
-export function startLesson(token: ApiToken, lessonKey: string, input: StartLessonInput) {
-  return apiFetch(
+export async function startLesson(token: ApiToken, lessonKey: string, input: StartLessonInput) {
+  const result = await apiFetch(
     `/api/v1/progress/lessons/${encodeURIComponent(lessonKey)}/start`, lessonAttemptSchema,
     { method: "POST", ...authenticatedRequest(token), body: JSON.stringify(input) },
   );
+  trackLearning("lesson_started", { lesson_key: result.lesson_key, category: result.category_key, word_count: result.question_count }, result.id);
+  return result;
 }
 export function checkpointLesson(
   token: ApiToken, attemptId: string, stage: "vocabulary" | "practice", questionIndex: number,
@@ -115,14 +128,18 @@ export function checkpointLesson(
 }
 export function saveLessonAnswer(
   token: ApiToken, attemptId: string,
-  input: { question_id: string; word_id: string; selected_word_id: string; question_index: number; question_type?: "multiple_choice" | "matching" },
+  input: { question_id: string; word_id: string; selected_word_id: string; question_index: number; question_type?: "multiple_choice" | "matching" | "self_review"; remembered?: boolean },
 ) {
   return apiFetch(`/api/v1/progress/attempts/${attemptId}/answers`, lessonAttemptSchema, {
     method: "PUT", ...authenticatedRequest(token), body: JSON.stringify(input),
   });
 }
-export function completeLesson(token: ApiToken, attemptId: string) {
-  return apiFetch(`/api/v1/progress/attempts/${attemptId}/complete`, lessonAttemptSchema, {
+export async function completeLesson(token: ApiToken, attemptId: string) {
+  const result = await apiFetch(`/api/v1/progress/attempts/${attemptId}/complete`, lessonAttemptSchema, {
     method: "POST", ...authenticatedRequest(token),
   });
+  if (result.status === "completed") {
+    trackLearning("lesson_completed", { lesson_key: result.lesson_key, word_count: result.question_count, correct_count: result.correct_count }, result.id);
+  }
+  return result;
 }
