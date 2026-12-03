@@ -3,8 +3,15 @@
   "compilerOptions": {
     "strict": true,
     "paths": {
-      "@/lib/api": ["./src/api.ts"],
-      "@/lib/*": ["../web/src/lib/*"]
+      "@/lib/api": [
+        "./src/api.ts"
+      ],
+      "@/lib/analytics": [
+        "./src/analytics.ts"
+      ],
+      "@/lib/*": [
+        "../web/src/lib/*"
+      ]
     }
   }
 }

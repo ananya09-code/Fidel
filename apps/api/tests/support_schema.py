@@ -342,6 +342,9 @@ user_preferences = Table(
     Column("onboarding_completed", Boolean, nullable=False, server_default="0"),
     Column("tour_completed_version", Integer, nullable=False, server_default="0"),
     Column("last_seen_update", String(40)),
+    Column("alarm_enabled", Boolean, nullable=False, server_default="0"),
+    Column("alarm_days", Integer, nullable=False, server_default="127"),
+    Column("alarm_snooze_minutes", Integer, nullable=False, server_default="10"),
     Column("created_at", DateTime(timezone=True), nullable=False, server_default=text("CURRENT_TIMESTAMP")),
     Column("updated_at", DateTime(timezone=True), nullable=False, server_default=text("CURRENT_TIMESTAMP")),
     CheckConstraint("learning_language IN ('om','am','ti')", name="user_preferences_learning_language_check"),
@@ -350,6 +353,8 @@ user_preferences = Table(
     CheckConstraint("interface_language IN ('en','om','am','ti')", name="user_preferences_interface_language_check"),
     CheckConstraint("appearance IN ('light','dark','system')", name="user_preferences_appearance_check"),
     CheckConstraint("tour_completed_version >= 0", name="user_preferences_tour_version_check"),
+    CheckConstraint("alarm_days BETWEEN 0 AND 127", name="user_preferences_alarm_days_check"),
+    CheckConstraint("alarm_snooze_minutes IN (5,10,15)", name="user_preferences_alarm_snooze_check"),
 )
 
 

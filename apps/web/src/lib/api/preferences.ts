@@ -1,3 +1,4 @@
+import { trackLearning } from "@/lib/analytics";
 import { z } from "zod";
 import { learningLanguageCodes } from "@/lib/languages";
 
@@ -46,6 +47,10 @@ export const userPreferencesSchema = z.object({
   onboarding_completed: z.boolean(),
   tour_completed_version: z.number().int().nonnegative(),
   last_seen_update: z.string().nullable(),
+  // Mobile alarm settings. Defaults keep older API responses valid.
+  alarm_enabled: z.boolean().default(false),
+  alarm_days: z.number().int().min(0).max(127).default(127),
+  alarm_snooze_minutes: z.union([z.literal(5), z.literal(10), z.literal(15)]).default(10),
   created_at: z.string().nullable(),
   updated_at: z.string().nullable(),
 });
@@ -65,13 +70,17 @@ export function getPreferences(
   });
 }
 
-export function updatePreferences(
+export async function updatePreferences(
   token: ApiToken,
   update: UserPreferencesUpdate,
 ): Promise<UserPreferences> {
-  return apiFetch("/api/v1/preferences", userPreferencesSchema, {
+  const result = await apiFetch("/api/v1/preferences", userPreferencesSchema, {
     method: "PATCH",
     ...authenticatedRequest(token),
     body: JSON.stringify(update),
   });
+  if (update.onboarding_completed === true && result.onboarding_completed) {
+    trackLearning("onboarding_completed", { language: result.learning_language, daily_goal_words: result.daily_goal_words }, "onboarding");
+  }
+  return result;
 }

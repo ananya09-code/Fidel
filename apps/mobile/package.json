@@ -6,7 +6,8 @@
   "scripts": {
     "start": "expo start",
     "android": "expo run:android",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "@clerk/expo": "4.17.1",
@@ -22,6 +23,7 @@
     "expo-web-browser": "~58.1.0",
     "react": "19.3.0",
     "react-native": "0.88.1",
+    "react-native-notify-kit": "10.10.2",
     "react-native-safe-area-context": "~5.11.1",
     "zod": "^4.4.3"
   },
