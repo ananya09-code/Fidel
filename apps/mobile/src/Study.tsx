@@ -204,6 +204,7 @@ export function Lesson({ token, language, lessonId, back, onStepChange }: Course
         void client.invalidateQueries({ queryKey: ["reviews"] });
         void client.invalidateQueries({ queryKey: ["spaced"] });
         void client.invalidateQueries({ queryKey: ["vocabulary", language] });
+        void client.invalidateQueries({ queryKey: ["alarm-today"] });
       }
     },
   });
@@ -445,6 +446,7 @@ export function Review({ token, language, goLearn, goDictionary, onStepChange, s
         void client.invalidateQueries({ queryKey: ["spaced", language] });
         void client.invalidateQueries({ queryKey: ["dashboard", language] });
         void client.invalidateQueries({ queryKey: ["vocabulary", language] });
+        void client.invalidateQueries({ queryKey: ["alarm-today"] });
       }
     },
   });

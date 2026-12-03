@@ -9,6 +9,8 @@ import { deleteProfile, getProfile } from "@/lib/api/profile";
 import { learningLanguageCodes, learningLanguages } from "@/lib/languages";
 import { activityDateLabel, activityLevel, activityRangeStart, activityWeeks, type ActivityRange } from "@/lib/study-activity";
 import type { ApiToken } from "./api";
+import { AlarmSettings } from "./AlarmSettings";
+import { alarmSupported } from "./alarms";
 import { Character } from "./Character";
 import type { Course } from "./LearnerScreens";
 import { Button, Card, Copy, grow, Heading, Icon, Label, Loading, PageHeading, Press, Problem, Progress, row, Teacher, usePalette, WordText } from "./ui";
@@ -169,7 +171,7 @@ export function ProfileView({ name, username, email, imageUrl, joinedLabel, lang
   </View>;
 }
 
-function Options<T extends string | number>({ items, value, onChoose, inline, grid }: {
+export function Options<T extends string | number>({ items, value, onChoose, inline, grid }: {
   items: readonly { value: T; label: string; detail?: string }[]; value: T; onChoose: (value: T) => void;
   inline?: boolean; grid?: boolean;
 }) {
@@ -193,7 +195,7 @@ function Options<T extends string | number>({ items, value, onChoose, inline, gr
   </View>;
 }
 
-function SettingsSection({ title, detail, children }: { title: string; detail: string; children: ReactNode }) {
+export function SettingsSection({ title, detail, children }: { title: string; detail: string; children: ReactNode }) {
   const color = usePalette();
   return <View style={{ gap: 12 }}>
     <View style={{ gap: 3 }}><Heading>{title}</Heading><Label muted size={12}>{detail}</Label></View>
@@ -201,7 +203,7 @@ function SettingsSection({ title, detail, children }: { title: string; detail: s
   </View>;
 }
 
-function ToggleRow({ title, detail, enabled, onChange }: { title: string; detail: string; enabled: boolean; onChange: (value: boolean) => void }) {
+export function ToggleRow({ title, detail, enabled, onChange }: { title: string; detail: string; enabled: boolean; onChange: (value: boolean) => void }) {
   const color = usePalette();
   return <Press label={`${title}, ${enabled ? "on" : "off"}`} selected={enabled} onPress={() => onChange(!enabled)}
     style={[row, { minHeight: 54, borderTopWidth: 1, borderColor: color.line, paddingVertical: 10 }]}>
@@ -349,10 +351,12 @@ function SettingsPanels({ values, onChange, onAppearancePreview, preview = false
   </>;
 }
 
-function NotificationsSection() {
-  return <SettingsSection title="Notifications" detail="A nudge when it helps.">
-    <Label size={13}>Phone alerts</Label>
-    <Label muted size={11}>This native build does not register for push notifications yet. Reminders can still reach a web device where you enabled them.</Label>
+function NotificationsSection({ token, prefs }: { token?: ApiToken; prefs?: UserPreferences }) {
+  if (token && prefs && alarmSupported) return <AlarmSettings token={token} prefs={prefs} />;
+  return <SettingsSection title="Alarm" detail="A full-screen nudge at your time.">
+    <Label size={13}>Phone alarm</Label>
+    <Label muted size={11}>{token ? "The full-screen alarm needs the Android Fidel app. Reminders can still reach a web device where you enabled them."
+      : "Sign in on the Android app to set a full-screen alarm."}</Label>
   </SettingsSection>;
 }
 const motivations = [
@@ -488,7 +492,7 @@ export function Settings({ token, prefs, onboarding = false, onSignOut, onStepCh
         busy={save.isPending} onPress={() => save.mutate()} />}
     {onboarding && step > 0 && <Button kind="quiet" title="Back" icon="back" onPress={() => move(step - 1)} />}
     {onboarding && step === 0 && <SignOut onSignOut={onSignOut} />}
-    {!onboarding && <NotificationsSection />}
+    {!onboarding && <NotificationsSection token={token} prefs={prefs} />}
     {!onboarding && <SettingsSection title="Account" detail="Your account and this device.">
       <View style={[row, { justifyContent: "space-between", alignItems: "flex-start", gap: 10 }]}>
         <View style={grow}><Label size={13}>Sign out</Label>

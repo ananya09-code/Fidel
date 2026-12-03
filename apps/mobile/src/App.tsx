@@ -21,6 +21,8 @@ import { AuthView } from "./AuthScreen";
 import { OnboardingScreen } from "./OnboardingScreen";
 import { MobileGuide, type GuideMode } from "./MobileGuide";
 import { FeedbackContext } from "./feedback";
+import { cancelAlarms } from "./alarms";
+import { useAlarmLink, useAlarmSync } from "./useAlarmSync";
 import { Button, Copy, grow, Icon, IconButton, type IconName, Label, Loading, palettes, Press, Problem, row, Teacher, Theme, Title, usePalette, WordText } from "./ui";
 
 const tabs = [
@@ -28,13 +30,13 @@ const tabs = [
 ] as const satisfies ReadonlyArray<readonly [string, IconName]>;
 type Tab = typeof tabs[number][0];
 
-const publicKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim();
+export const publicKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim();
 const applicationId = Application.applicationId;
 const expoGo = applicationId
   ? applicationId.toLowerCase() === "host.exp.exponent"
   : Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
 
-const fonts = {
+export const fonts = {
   Manrope: require("../assets/fonts/Manrope-Regular.ttf"),
   ManropeBold: require("../assets/fonts/Manrope-Bold.ttf"),
   AuthSerif: require("../assets/fonts/AuthSerif.ttf"),
@@ -83,7 +85,8 @@ function Session() {
   const auth = useAuth();
   if (!auth.isLoaded) return <Frame><Loading /></Frame>;
   if (!auth.isSignedIn) return <Theme.Provider value={palettes.light}><Frame><AuthView /></Frame></Theme.Provider>;
-  return <Account key={auth.userId} token={auth.getToken} onSignOut={() => auth.signOut()} />;
+  // Alarms belong to this account, so a sign-out removes them from the device.
+  return <Account key={auth.userId} token={auth.getToken} onSignOut={async () => { await cancelAlarms().catch(() => undefined); await auth.signOut(); }} />;
 }
 
 function Account({ token, onSignOut }: { token: ApiToken; onSignOut: () => Promise<void> }) {
@@ -110,6 +113,11 @@ function Learner({ token, onSignOut }: { token: ApiToken; onSignOut: () => Promi
   const [guideBusy, setGuideBusy] = useState(false);
   const [guideError, setGuideError] = useState<string>();
   const autoOpened = useRef(false);
+  useAlarmSync(token, prefs.data);
+  useAlarmLink((to) => {
+    setLesson(undefined); setQuest(false); setSettings(false); setAppearanceDraft(undefined);
+    setTab(to === "review" ? "Review" : "Learn");
+  });
   const ready = prefs.data?.onboarding_completed;
   const appearance = appearanceDraft ?? prefs.data?.appearance;
   const dark = appearance === "dark" || ((ready || appearanceDraft === "system") && (appearance === "system" || !appearance) && system === "dark");

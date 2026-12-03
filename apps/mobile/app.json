@@ -3,13 +3,13 @@
     "name": "Fidel",
     "slug": "fidel-mobile",
     "scheme": "et.fidelapp.mobile",
-    "version": "0.1.5",
+    "version": "0.2.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "icon": "./assets/fidel.png",
     "android": {
       "package": "et.fidelapp.mobile",
-      "versionCode": 6,
+      "versionCode": 7,
       "permissions": [
         "android.permission.MODIFY_AUDIO_SETTINGS",
         "android.permission.VIBRATE"
@@ -21,6 +21,7 @@
     "plugins": [
       "expo-secure-store",
       "@clerk/expo",
+      "react-native-notify-kit",
       [
         "expo-audio",
         {
