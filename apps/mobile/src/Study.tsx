@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AccessibilityInfo, Animated, Easing, PanResponder, useWindowDimensions, View } from "react-native";
 import {
-  checkpointLesson, completeLesson, getLessonAttempt, getLessonWords, getProgress,
+  checkpointLesson, completeLesson, getLessonAttempt, getLessonWords, getPracticeChoices, getProgress,
   saveLessonAnswer, startLesson, type LessonAttempt,
 } from "@/lib/api/learning";
 import { completeReview, getReviews, getSpacedReviews, saveReviewAnswer, startReview, type ReviewSession } from "@/lib/api/reviews";
@@ -21,14 +21,17 @@ import { Audio, Button, Card, Copy, grow, Heading, Icon, Label, Loading, PageHea
 export type Choice = { id: string; meaning: string; amharic: string | null };
 type Feedback = { correct: boolean; word: string; meaning: string; amharic: string | null; turn: number; listening?: boolean };
 
-function choicesFor(target: Choice, pool: Choice[]) {
-  const used = new Set([target.meaning.toLowerCase()]);
+function choicesFor<T extends Choice & { text?: string }>(target: T, pool: T[]) {
+  const used = new Set([target.meaning.trim().toLowerCase()]);
+  const labels = new Set([target.text?.trim().toLowerCase()]);
   const choices = [target];
   for (const word of pool) {
     if (word.id === target.id) continue;
-    const meaning = word.meaning.toLowerCase();
-    if (used.has(meaning)) continue;
+    const meaning = word.meaning.trim().toLowerCase();
+    const label = word.text?.trim().toLowerCase();
+    if (!meaning || used.has(meaning) || (label && labels.has(label))) continue;
     used.add(meaning);
+    labels.add(label);
     choices.push(word);
     if (choices.length === 4) break;
   }
@@ -167,6 +170,13 @@ export function Lesson({ token, language, lessonId, back, onStepChange }: Course
   const lesson = useQuery({ queryKey: ["lesson", language, lessonId], queryFn: ({ signal }) => getLessonWords(lessonId, language, signal) });
   const progress = useQuery({ queryKey: ["progress", language], queryFn: ({ signal }) => getProgress(token, language, signal) });
   const attemptQuery = useQuery({ queryKey: key, queryFn: ({ signal }) => getLessonAttempt(token, lessonId, signal) });
+  // Approved words from outside the lesson, so a short lesson still gets four choices.
+  const extraChoices = useQuery({
+    queryKey: ["practice-choices", language, lesson.data?.lesson.category],
+    queryFn: ({ signal }) => getPracticeChoices(token, language, lesson.data!.lesson.category, signal),
+    enabled: attemptQuery.data?.stage === "practice" && !!lesson.data,
+    staleTime: 5 * 60 * 1000,
+  });
   const [finished, setFinished] = useState<LessonAttempt>();
   const [feedback, setFeedback] = useState<Feedback>();
   const [wordLimit, setWordLimit] = useState(10);
@@ -286,6 +296,10 @@ export function Lesson({ token, language, lessonId, back, onStepChange }: Course
     amharic: word.translations.find((entry) => entry.language_code === "am")?.meaning ?? null,
   });
   const practice = attempt.stage === "practice";
+  if (practice && extraChoices.isPending) return <Loading label="Preparing practice" />;
+  const choicePool = [...data.words.map(choice), ...(extraChoices.data?.words ?? []).map((entry) => ({
+    id: entry.id, text: entry.word, meaning: entry.meaning, amharic: entry.amharic,
+  }))];
   if (!practice && (cardsComplete || (cardIndex === undefined && attempt.question_index >= session.length))) {
     return <View style={{ padding: 20, gap: 24, borderRadius: 8, backgroundColor: color.tint }}>
       <View style={{ gap: 14 }}><Teacher size={72} />
@@ -370,7 +384,7 @@ export function Lesson({ token, language, lessonId, back, onStepChange }: Course
     </StudyCard>}
     {save.error && <Problem error={save.error} />}
     {practice ? <>
-      <Choices options={shuffleExercise(choicesFor(target, data.words.map(choice)), word.id + "-options")} mode={listening ? "meaning" : "word"}
+      <Choices options={shuffleExercise(choicesFor(target, choicePool), word.id + "-options")} mode={listening ? "meaning" : "word"}
         pending={save.isPending || answered.has(word.id)} answered={answered.has(word.id)} correctId={word.id} selectedId={selectedId}
         choose={(option) => save.mutate(() => saveLessonAnswer(token, attempt.id, {
           question_id: word.id, word_id: word.id, selected_word_id: option.id, question_index: index,
