@@ -54,12 +54,17 @@ def _has_activity(db: Session, user_id: UUID, language: str, start: datetime, en
     """), {"user_id": user_id, "lesson": f"{language}-%", "language": language, "start": start, "end": end}).scalar_one())
 
 
-def choose_reminder(db: Session, row, now: datetime) -> tuple[str, str, str, str] | None:
-    """Return kind, title, body and in-app path from persisted learner state."""
-    window = _local_window(now, row["timezone"], row["reminder_time"])
-    if window is None:
-        return None
-    _, start, end = window
+def day_bounds(now: datetime, timezone_name: str) -> tuple[datetime, datetime]:
+    """UTC start and end of the learner's local day containing ``now``."""
+    zone = _zone(timezone_name)
+    local = now.astimezone(zone)
+    start = datetime.combine(local.date(), time.min, tzinfo=zone).astimezone(timezone.utc)
+    end = datetime.combine(local.date() + timedelta(days=1), time.min, tzinfo=zone).astimezone(timezone.utc)
+    return start, end
+
+
+def reminder_for_day(db: Session, row, now: datetime, start: datetime, end: datetime) -> tuple[str, str, str, str] | None:
+    """The most useful reminder for this local day, or None when nothing is owed."""
     language = row["learning_language"]
     if row["quiz_notifications_enabled"]:
         planned = schedule(db, row["user_id"], language)
@@ -81,6 +86,15 @@ def choose_reminder(db: Session, row, now: datetime) -> tuple[str, str, str, str
         if _has_activity(db, row["user_id"], language, previous_start, start):
             return "streak", "Keep your learning going", "A short lesson today keeps your streak moving.", "/Learn"
     return None
+
+
+def choose_reminder(db: Session, row, now: datetime) -> tuple[str, str, str, str] | None:
+    """Return kind, title, body and in-app path from persisted learner state."""
+    window = _local_window(now, row["timezone"], row["reminder_time"])
+    if window is None:
+        return None
+    _, start, end = window
+    return reminder_for_day(db, row, now, start, end)
 
 
 def deliver_due(db: Session, now: datetime, send=webpush) -> int:

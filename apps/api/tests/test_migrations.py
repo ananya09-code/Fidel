@@ -15,8 +15,9 @@ def _config() -> Config:
 def test_revision_graph_matches_expected_head() -> None:
     script = ScriptDirectory.from_config(_config())
 
-    assert script.get_current_head() == "0015_feedback_submissions"
+    assert script.get_current_head() == "0016_mobile_alarms"
     assert [revision.revision for revision in script.walk_revisions()] == [
+        "0016_mobile_alarms",
         "0015_feedback_submissions",
         "0014_sentence_building",
         "0013_guided_tour",
@@ -78,6 +79,8 @@ def test_fresh_postgresql_upgrade_sql_contains_complete_schema(monkeypatch) -> N
     assert "0013_guided_tour" in sql
     assert "0014_sentence_building" in sql
     assert "0015_feedback_submissions" in sql
+    assert "0016_mobile_alarms" in sql
+    assert "user_preferences_alarm_days_check" in sql
     assert "tour_completed_version" in sql
     assert "last_seen_update" in sql
     assert "0012_push_notifications" in sql

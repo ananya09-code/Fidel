@@ -15,6 +15,7 @@ Motivation = Literal[
 InterfaceLanguage = Literal["en", "om", "am", "ti"]
 Appearance = Literal["light", "dark", "system"]
 DailyGoal = Literal[5, 10, 15, 20]
+SnoozeMinutes = Literal[5, 10, 15]
 
 
 class UserPreferencesUpdate(BaseModel):
@@ -40,6 +41,10 @@ class UserPreferencesUpdate(BaseModel):
     onboarding_completed: bool | None = None
     tour_completed_version: int | None = Field(default=None, ge=0)
     last_seen_update: str | None = Field(default=None, max_length=40)
+    alarm_enabled: bool | None = None
+    # Weekday bitmask, Monday = 1 ... Sunday = 64.
+    alarm_days: int | None = Field(default=None, ge=0, le=127)
+    alarm_snooze_minutes: SnoozeMinutes | None = None
 
     @field_validator("motivations")
     @classmethod
@@ -72,6 +77,9 @@ class UserPreferences(BaseModel):
     onboarding_completed: bool = False
     tour_completed_version: int = Field(default=0, ge=0)
     last_seen_update: str | None = None
+    alarm_enabled: bool = False
+    alarm_days: int = Field(default=127, ge=0, le=127)
+    alarm_snooze_minutes: SnoozeMinutes = 10
     created_at: datetime | None = None
     updated_at: datetime | None = None
 

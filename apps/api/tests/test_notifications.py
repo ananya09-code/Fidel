@@ -140,3 +140,62 @@ def test_quiz_and_streak_use_saved_review_and_activity_rules(monkeypatch):
     monkeypatch.setattr(notification_delivery, "_has_activity", lambda db, user_id, language, start, end: start.date() == now.date() - timedelta(days=1))
     assert choose_reminder(None, row, now)[0] == "streak"
     assert choose_reminder(None, row, now + timedelta(hours=2)) is None
+
+
+def _approved_word(db, language: str, word: str, meaning: str):
+    word_id = uuid4()
+    db.execute(text("INSERT INTO words (id, language_code, text, status) VALUES (:id, :language, :word, 'approved')"),
+               {"id": word_id, "language": language, "word": word})
+    db.execute(text("INSERT INTO word_translations (id, word_id, language_code, meaning) VALUES (:id, :word_id, 'en', :meaning)"),
+               {"id": uuid4(), "word_id": word_id, "meaning": meaning})
+    return word_id
+
+
+def test_alarm_today_is_authenticated_and_follows_the_learners_goal(auth_client, mock_clerk, session_factory):
+    assert auth_client.get(f"{BASE}/alarm").status_code == 401
+    assert auth_client.get(f"{BASE}/alarm", headers=AUTH_HEADERS).json() == {"reminder": None, "word": None}
+
+    auth_client.patch("/api/v1/preferences", headers=AUTH_HEADERS, json={
+        "onboarding_completed": True, "learning_language": "om", "daily_goal_words": 5,
+        "timezone": "UTC", "reminders_enabled": False,
+    })
+    with session_factory() as db:
+        word_id = _approved_word(db, "om", "bishaan", "water")
+        _approved_word(db, "am", "ውሃ", "water")
+        db.commit()
+    today = auth_client.get(f"{BASE}/alarm", headers=AUTH_HEADERS).json()
+    # The alarm ignores the web reminder switches; it has its own.
+    assert today["reminder"]["kind"] == "goal"
+    assert today["reminder"]["body"] == "5 words to reach your daily goal."
+    assert today["word"]["id"] == str(word_id)
+    assert today["word"]["meaning"] == "water"
+    assert today["word"]["audio_url"] is None
+
+    with session_factory() as db:
+        user_id = db.execute(text("SELECT id FROM users WHERE clerk_id = 'user_test'")).scalar_one()
+        now = datetime.now(timezone.utc)
+        for index in range(5):
+            learned = _approved_word(db, "om", f"word-{index}", f"meaning {index}")
+            db.execute(text("INSERT INTO user_words (user_id, word_id, learning_state, last_seen_at) VALUES (:user_id, :word_id, 'learned', :seen)"),
+                       {"user_id": user_id, "word_id": learned, "seen": now})
+        db.commit()
+    assert auth_client.get(f"{BASE}/alarm", headers=AUTH_HEADERS).json()["reminder"] is None
+
+    mock_clerk("another_user")
+    auth_client.patch("/api/v1/preferences", headers=AUTH_HEADERS, json={
+        "onboarding_completed": True, "learning_language": "om", "daily_goal_words": 5, "timezone": "UTC",
+    })
+    assert auth_client.get(f"{BASE}/alarm", headers=AUTH_HEADERS).json()["reminder"]["kind"] == "goal"
+
+
+def test_alarm_settings_are_saved_and_validated(auth_client, mock_clerk):
+    defaults = auth_client.get("/api/v1/preferences", headers=AUTH_HEADERS).json()
+    assert (defaults["alarm_enabled"], defaults["alarm_days"], defaults["alarm_snooze_minutes"]) == (False, 127, 10)
+    saved = auth_client.patch("/api/v1/preferences", headers=AUTH_HEADERS, json={
+        "alarm_enabled": True, "alarm_days": 31, "alarm_snooze_minutes": 5,
+    }).json()
+    assert (saved["alarm_enabled"], saved["alarm_days"], saved["alarm_snooze_minutes"]) == (True, 31, 5)
+    assert auth_client.patch("/api/v1/preferences", headers=AUTH_HEADERS, json={"alarm_days": 128}).status_code == 422
+    assert auth_client.patch("/api/v1/preferences", headers=AUTH_HEADERS, json={"alarm_snooze_minutes": 30}).status_code == 422
+    mock_clerk("another_user")
+    assert auth_client.get("/api/v1/preferences", headers=AUTH_HEADERS).json()["alarm_enabled"] is False
