@@ -9,7 +9,7 @@ import type { Leaderboard, LeaderboardEntry, LeaderboardProfile } from "@/lib/ap
 import { learningLanguageCodes, learningLanguages, type LearningLanguage } from "@/lib/languages";
 import {
   leaderboardPeriods, myHeadline, myRowMessage, noelLine, podiumOrder, resetLabel,
-  shouldPinMe, threadPercent, type LeaderboardPeriod,
+  shouldPinMe, type LeaderboardPeriod,
 } from "@/lib/leaderboard";
 import { Diamond } from "./LeaderboardDiamond";
 import { LeaderboardNameForm } from "./LeaderboardNameForm";
@@ -30,13 +30,12 @@ function Tibeb({ className = "" }: { className?: string }) {
   return <span className={`lb-tibeb ${className}`} aria-hidden="true" />;
 }
 
-function Row({ entry, leader }: { entry: LeaderboardEntry; leader: number }) {
+function Row({ entry }: { entry: LeaderboardEntry }) {
   return <li className="lb-row" data-me={entry.is_me || undefined} aria-current={entry.is_me ? "true" : undefined}>
     <span className="lb-rank">{entry.rank}</span>
     <Diamond name={entry.public_name} size="sm" />
     <span className="lb-who">
       <span className="lb-name">{entry.public_name}{entry.is_me && <span className="lb-you">You</span>}</span>
-      <span className="lb-thread" aria-hidden="true"><span style={{ width: `${threadPercent(entry.words_learned, leader)}%` }} /></span>
     </span>
     <span className="lb-streak">{entry.streak_days > 0 && <><Flame size={13} aria-hidden="true" />{entry.streak_days}<span className="sr-only">-day streak</span></>}</span>
     <span className="lb-words"><strong>{entry.words_learned}</strong><span>{entry.words_learned === 1 ? "word" : "words"}</span></span>
@@ -56,7 +55,6 @@ function Podium({ entries }: { entries: LeaderboardEntry[] }) {
 
 export function LeaderboardView({ board, period, language, onPeriod, onLanguage, namePrompt }: ViewProps) {
   const me = board.me;
-  const leader = board.entries[0]?.words_learned ?? 0;
   const languageName = learningLanguages[language].name;
   const rest = board.entries.length > 3 ? board.entries.slice(3) : [];
   // The hero card already shows your place; the pinned row appears once it scrolls away.
@@ -109,7 +107,7 @@ export function LeaderboardView({ board, period, language, onPeriod, onLanguage,
       : <>
         <Podium entries={board.entries} />
         {rest.length > 0 && <ol className="lb-list" aria-label="More rankings" start={4}>
-          {rest.map((entry) => <Row key={`${entry.rank}-${entry.public_name}-${entry.is_me}`} entry={entry} leader={leader} />)}
+          {rest.map((entry) => <Row key={`${entry.rank}-${entry.public_name}-${entry.is_me}`} entry={entry} />)}
         </ol>}
         <p className="lb-count"><Tibeb className="lb-count-tibeb" />{board.participants} {board.participants === 1 ? "learner" : "learners"} learning {languageName}{period === "week" ? " this week" : ""}</p>
       </>}

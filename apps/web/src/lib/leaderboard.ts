@@ -78,12 +78,6 @@ export function avatarTone(name: string): typeof avatarTones[number] {
   return avatarTones[hash % avatarTones.length];
 }
 
-/** Width of a row's thread, relative to the board's leader (never below a visible sliver). */
-export function threadPercent(words: number, leader: number): number {
-  if (leader <= 0 || words <= 0) return 0;
-  return Math.max(4, Math.round(words / leader * 100));
-}
-
 /** Short headline for the learner's own place. */
 export function myHeadline(me: MeRow): string {
   if (me.visibility === "hidden") return "You’re hidden";
