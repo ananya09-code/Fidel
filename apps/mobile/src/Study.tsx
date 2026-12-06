@@ -13,6 +13,7 @@ import { getSentenceExercises, type SentenceExercise } from "@/lib/api/sentences
 import { MatchingRound } from "./MatchingRound";
 import { SentenceRound } from "./SentenceRound";
 import { useFeedback } from "./feedback";
+import { ReviewHeader, ReviewOverview } from "./ReviewOverview";
 import { Audio, Button, Card, Copy, grow, Heading, Icon, Label, Loading, PageHeading, Press, Problem, Progress, row, Teacher, usePalette, WordText } from "./ui";
 
 type Choice = { id: string; meaning: string; amharic: string | null };
@@ -304,74 +305,127 @@ export function Review({ token, language, goLearn, goDictionary, onStepChange, s
   goLearn: () => void; goDictionary: () => void; onStepChange: () => void;
   startImmediately?: boolean; onAutoStartHandled: () => void;
 }) {
-  const color = usePalette();
-  const playFeedback = useFeedback();
   const client = useQueryClient();
   const overview = useQuery({ queryKey: ["reviews", language], queryFn: ({ signal }) => getReviews(token, language, signal) });
   const spaced = useQuery({ queryKey: ["spaced", language], queryFn: ({ signal }) => getSpacedReviews(token, language, signal) });
-  const [session, setSession] = useState<ReviewSession>();
-  const [dismissed, setDismissed] = useState<string>();
+  const [session, setSession] = useState<{ mode: "manual" | "spaced"; value: ReviewSession }>();
+  const autoStartAttempted = useRef(false);
+  const begin = useMutation({
+    mutationFn: (mode: "manual" | "spaced") => startReview(token, mode, language),
+    onSuccess: (value, mode) => {
+      setSession({ mode, value });
+      onStepChange();
+    },
+  });
+
+  useEffect(() => {
+    if (!startImmediately) {
+      autoStartAttempted.current = false;
+      return;
+    }
+    if (overview.isPending || autoStartAttempted.current) return;
+    autoStartAttempted.current = true;
+    onAutoStartHandled();
+    if (overview.data?.active_session || overview.data?.queue.length) begin.mutate("manual");
+  }, [startImmediately, overview.isPending, overview.data, onAutoStartHandled, begin.mutate]);
+
+  if (session) {
+    const { mode, value } = session;
+    return <ReviewPractice key={value.id} active={value} isQuiz={mode === "spaced"}
+      onStepChange={onStepChange}
+      onBack={() => {
+        setSession(undefined);
+        onStepChange();
+        void overview.refetch();
+        void spaced.refetch();
+      }}
+      onAnswer={(wordId, selectedWordId) => saveReviewAnswer(token, value.id, wordId, selectedWordId)}
+      onFinish={async () => {
+        const completed = await completeReview(token, value.id);
+        if (completed.status !== "completed") throw new Error("The review has not been saved as complete.");
+        return completed;
+      }}
+      onUpdate={(value) => {
+        setSession({ mode, value });
+        if (mode === "spaced") {
+          client.setQueryData<NonNullable<typeof spaced.data>>(["spaced", language], (data) => data && {
+            ...data, active_session: value.status === "in_progress" ? value : null,
+          });
+        } else {
+          client.setQueryData<NonNullable<typeof overview.data>>(["reviews", language], (data) => data && {
+            ...data, active_session: value.status === "in_progress" ? value : null,
+          });
+        }
+        if (value.status === "completed") {
+          void client.invalidateQueries({ queryKey: ["reviews", language] });
+          void client.invalidateQueries({ queryKey: ["spaced", language] });
+        }
+        void client.invalidateQueries({ queryKey: ["dashboard", language] });
+        void client.invalidateQueries({ queryKey: ["vocabulary", language] });
+      }} />;
+  }
+
+  if (overview.isPending) return <><ReviewHeader /><Loading label="Loading your review words" /></>;
+  if (overview.isError) return <><ReviewHeader /><Problem error={overview.error} retry={() => void overview.refetch()} /></>;
+  return <ReviewOverview data={overview.data} spaced={spaced.data} spacedLoading={spaced.isPending}
+    spacedError={spaced.error?.message} starting={begin.isPending ? begin.variables : undefined} error={begin.error?.message}
+    onStart={(mode) => { if (!begin.isPending) begin.mutate(mode); }} onRetryQuiz={() => void spaced.refetch()}
+    goLearn={goLearn} goDictionary={goDictionary} />;
+}
+
+export function ReviewPractice({ active, isQuiz, preview = false, onBack, onStepChange, onAnswer, onFinish, onUpdate }: {
+  active: ReviewSession; isQuiz: boolean; preview?: boolean;
+  onBack: () => void; onStepChange: () => void;
+  onAnswer: (wordId: string, selectedWordId: string) => Promise<ReviewSession>;
+  onFinish: () => Promise<ReviewSession>;
+  onUpdate: (session: ReviewSession) => void;
+}) {
+  const color = usePalette();
+  const playFeedback = useFeedback();
   const [feedback, setFeedback] = useState<Feedback>();
-  const [showAll, setShowAll] = useState(false);
   const [heldWordId, setHeldWordId] = useState<string>();
   const [selectedId, setSelectedId] = useState<string>();
   const [matchingStarted, setMatchingStarted] = useState(false);
   const [matchingDismissed, setMatchingDismissed] = useState(false);
   const [readInstead, setReadInstead] = useState<string>();
-  const [reviewMode, setReviewMode] = useState<"manual" | "spaced">();
   const save = useMutation({
     mutationFn: (action: () => Promise<ReviewSession>) => action(),
     onSuccess: (result) => {
-      setSession(result);
+      onUpdate(result);
       onStepChange();
-      if (result.status === "completed") {
-        void playFeedback("complete");
-        void client.invalidateQueries({ queryKey: ["reviews", language] });
-        void client.invalidateQueries({ queryKey: ["spaced", language] });
-        void client.invalidateQueries({ queryKey: ["dashboard", language] });
-        void client.invalidateQueries({ queryKey: ["vocabulary", language] });
-      }
+      if (result.status === "completed") void playFeedback("complete");
     },
   });
-  const active = session ?? [overview.data?.active_session, spaced.data?.active_session].find((item) => item && item.id !== dismissed);
-  const isQuiz = reviewMode === "spaced" || (!!active && spaced.data?.active_session?.id === active.id);
-  const nextWord = active?.words.find((candidate) => !active.answers.some((answer) => answer.word_id === candidate.id));
-  const word = active?.words.find((candidate) => candidate.id === heldWordId) ?? nextWord;
-  const wordIndex = word && active ? active.words.findIndex((candidate) => candidate.id === word.id) : -1;
-  const round = active ? matchingIndices(active.words.map((item) => ({ id: item.id, word: item.text, meaning: item.meaning })), "quiz") : [];
-  const inRound = !!active && !matchingDismissed && (round.includes(wordIndex) || matchingStarted);
-  const listening = !!active && wordIndex >= 0 && listeningIndices(active.words.map((item) => ({ id: item.id, word: item.text, meaning: item.meaning, audioUrl: item.audio_url })), "quiz").includes(wordIndex)
+  const nextWord = active.words.find((candidate) => !active.answers.some((answer) => answer.word_id === candidate.id));
+  const word = active.words.find((candidate) => candidate.id === heldWordId) ?? nextWord;
+  const wordIndex = word ? active.words.findIndex((candidate) => candidate.id === word.id) : -1;
+  const round = matchingIndices(active.words.map((item) => ({ id: item.id, word: item.text, meaning: item.meaning })), "quiz");
+  const inRound = !matchingDismissed && (round.includes(wordIndex) || matchingStarted);
+  const listening = wordIndex >= 0 && listeningIndices(active.words.map((item) => ({ id: item.id, word: item.text, meaning: item.meaning, audioUrl: item.audio_url })), "quiz").includes(wordIndex)
     && readInstead !== word?.id;
-  const queue = overview.data?.queue ?? [];
-  const history = overview.data?.history ?? [];
-  const due = spaced.data?.due_count ?? 0;
-  useEffect(() => {
-    if (active && spaced.data?.active_session?.id === active.id) setReviewMode("spaced");
-  }, [active?.id, spaced.data?.active_session?.id]);
-  useEffect(() => {
-    if (!startImmediately || overview.isPending || spaced.isPending) return;
-    onAutoStartHandled();
-    if (!active && queue.length) { setReviewMode("manual"); save.mutate(() => startReview(token, "manual", language)); }
-  }, [startImmediately, overview.isPending, spaced.isPending, active?.id, queue.length]);
-  if (active?.status === "completed") return <Card style={{ backgroundColor: color.tint }}>
-    <Teacher /><PageHeading title={isQuiz ? "Quiz saved" : "Review saved"} detail={`${active.correct_count} of ${active.total_count} correct.`} />
-    <Button title="Back to review" primary onPress={() => { setDismissed(active.id); setFeedback(undefined); setSession(undefined); setReviewMode(undefined); onStepChange(); }} />
+  const backButton = <Button title="Back to review" kind="quiet" icon="back" disabled={save.isPending}
+    onPress={onBack} style={{ alignSelf: "flex-start", paddingHorizontal: 0 }} />;
+  if (active.status === "completed") return <Card style={{ backgroundColor: color.tint }}>
+    <Teacher /><PageHeading title={preview ? "Sample session finished" : isQuiz ? "Quiz saved" : "Review saved"} detail={`${active.correct_count} of ${active.total_count} correct.`} />
+    <Button title="Back to review" primary onPress={onBack} />
   </Card>;
-  if (active && inRound) {
+  if (inRound) {
     const roundWords = round.map((position) => active.words[position]);
     const initialAnswers = Object.fromEntries(active.answers.filter((answer) => roundWords.some((item) => item.id === answer.word_id)).map((answer) => [answer.word_id, answer.is_correct]));
     return <>
+      {backButton}
       <StudyHeader title="Match the pairs" value={active.answers.length} total={active.total_count} />
       <MatchingRound key={active.id + round.map((position) => active.words[position].id).join("|")}
         words={roundWords.map((item) => ({ id: item.id, text: item.text, meaning: item.meaning, amharic: item.amharic }))}
         initialAnswers={initialAnswers}
         onAnswer={async (wordId, selectedWordId) => {
           setMatchingStarted(true);
-          await save.mutateAsync(() => saveReviewAnswer(token, active.id, wordId, selectedWordId));
+          await save.mutateAsync(() => onAnswer(wordId, selectedWordId));
         }} onComplete={() => { setMatchingDismissed(true); setMatchingStarted(false); onStepChange(); }} />
     </>;
   }
-  if (active) return <>
+  return <>
+    {backButton}
     <StudyHeader title={isQuiz ? "Quiz" : "Review"} value={Math.min(active.answers.length + 1, active.total_count)} total={active.total_count} />
     {feedback && <Status feedback={feedback} />}
     {save.error && <Problem error={save.error} />}
@@ -383,52 +437,11 @@ export function Review({ token, language, goLearn, goDictionary, onStepChange, s
       <Choices options={shuffleExercise(choicesFor(word, active.choice_words.length ? active.choice_words : active.words), word.id + "-options")}
         mode={listening ? "meaning" : "word"} pending={save.isPending || active.answers.some((answer) => answer.word_id === word.id)}
         answered={active.answers.some((answer) => answer.word_id === word.id)} correctId={word.id} selectedId={selectedId}
-        choose={(option) => save.mutate(() => saveReviewAnswer(token, active.id, word.id, option.id), {
+        choose={(option) => save.mutate(() => onAnswer(word.id, option.id), {
           onSuccess: () => { setHeldWordId(word.id); setSelectedId(option.id); setFeedback({ correct: option.id === word.id, word: word.text, meaning: word.meaning, amharic: word.amharic }); void playFeedback(option.id === word.id ? "correct" : "retry"); },
         })} />
       {active.answers.some((answer) => answer.word_id === word.id) && <Button title="Continue" kind="gold" icon="arrow"
         onPress={() => { setHeldWordId(undefined); setSelectedId(undefined); setFeedback(undefined); setReadInstead(undefined); onStepChange(); }} />}
-    </> : <Button title={isQuiz ? "Finish quiz" : "Finish review"} kind="gold" icon="check" busy={save.isPending} onPress={() => save.mutate(() => completeReview(token, active.id))} />}
-  </>;
-  return <>
-    <PageHeading title="Review" detail="Bring familiar words back to mind." />
-    {(overview.isPending || spaced.isPending) && <Loading label="Loading reviews and quizzes" />}
-    {(overview.error || spaced.error) && <Problem error={overview.error ?? spaced.error} retry={() => { void overview.refetch(); void spaced.refetch(); }} />}
-    {save.error && <Problem error={save.error} />}
-    {!!overview.data && <>
-      <Card style={{ backgroundColor: color.tint }}>
-        <View style={row}><Teacher size={55} /><View style={grow}>
-          <Heading>{queue.length ? `${queue.length} ${queue.length === 1 ? "word" : "words"} to revisit` : "Your review queue is clear"}</Heading>
-          <Label muted size={13}>{queue.length ? "Practise words you’ve set aside for another look." : "Words you mark for review will appear here."}</Label>
-        </View></View>
-        {queue.length ? <Button kind="gold" title="Start review" icon="arrow" busy={save.isPending}
-          onPress={() => { setReviewMode("manual"); save.mutate(() => startReview(token, "manual", language)); }} /> :
-          <Button title="Explore lessons" icon="arrow" onPress={goLearn} />}
-      </Card>
-    </>}
-    {!!spaced.data && <Card>
-      <Heading>Quiz</Heading>
-      <Copy>{due ? `${due} ${due === 1 ? "word is" : "words are"} due for practice.` : "No quiz due today."}</Copy>
-      {due > 0 && <Button primary title="Start quiz" icon="arrow" busy={save.isPending} onPress={() => { setReviewMode("spaced"); save.mutate(() => startReview(token, "spaced", language)); }} />}
-      {!due && spaced.data.next_review_at && <Label muted size={13}>Next quiz: {new Date(spaced.data.next_review_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</Label>}
-    </Card>}
-    {!!overview.data && <>
-      <Card>
-        <Heading>Words to revisit</Heading>
-        {queue.length ? queue.slice(0, showAll ? undefined : 6).map((word) => <View key={word.id}
-          style={[row, { borderTopWidth: 1, borderColor: color.line, paddingTop: 8 }]}>
-          <View style={grow}><WordText size={20}>{word.text}</WordText><Label muted size={13}>{word.meaning}{word.amharic && ` · ${word.amharic}`}</Label></View>
-          {word.audio_url && <Audio url={word.audio_url} compact label={word.text} />}
-        </View>) : <Button kind="quiet" title="Find a word" icon="arrow" onPress={goDictionary} style={{ alignSelf: "flex-start", paddingHorizontal: 0 }} />}
-        {queue.length > 6 && <Button title={showAll ? "Show fewer words" : `Show all ${queue.length} words`} onPress={() => setShowAll(!showAll)} />}
-      </Card>
-      <Card>
-        <Heading>Recent practice</Heading>
-        {history.length ? history.slice(0, 5).map((item) => <View key={item.id} style={[row, { borderTopWidth: 1, borderColor: color.line, paddingTop: 10 }]}>
-          <Label style={grow} muted size={13}>{new Date(item.completed_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</Label>
-          <Label strong size={14}>{item.correct_count}/{item.total_count} correct</Label>
-        </View>) : <Copy>Finish a review to see your results here.</Copy>}
-      </Card>
-    </>}
+    </> : <Button title={isQuiz ? "Finish quiz" : "Finish review"} kind="gold" icon="check" busy={save.isPending} onPress={() => save.mutate(() => onFinish())} />}
   </>;
 }

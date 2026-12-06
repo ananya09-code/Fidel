@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState, type ComponentRef } from "react";
 import { Alert, ScrollView, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { DashboardSummary } from "@/lib/api/dashboard";
@@ -9,7 +9,8 @@ import { HomeScreen } from "./HomeScreen";
 import { LearnScreen } from "./LearnScreen";
 import { QuestVillageScreen } from "./QuestVillageScreen";
 import { Character } from "./Character";
-import { Button, Icon, Label, palettes, Press, Progress, row, Teacher, Theme, WordText } from "./ui";
+import { ReviewPreview } from "./ReviewPreview";
+import { Button, Icon, Label, Press, Progress, row, Teacher, usePalette, WordText } from "./ui";
 
 const today = new Date();
 const date = (offset: number) => { const day = new Date(today); day.setDate(day.getDate() + offset); return day.toISOString().slice(0, 10); };
@@ -28,7 +29,7 @@ const word: DictionaryWord = {
     { language_code: "am", meaning: "እንኳን ደስ አላችሁ", context_note: null },
   ], audio: { available: false, url: null, speaker_id: null, speed: null },
 };
-const previewOnly = () => Alert.alert("Home preview", "This is sample data for checking the design. Sign in to use saved lessons and words.");
+const previewOnly = () => Alert.alert("Fidel preview", "This is sample data for checking the design. Sign in to use saved lessons and words.");
 const previewPath: LearningPathResponse = {
   language_code: "om", total_words: 68, levels: [
     { id: "beginner", title: "Beginner", subtitle: "Everyday words", order: 0, total_words: 49, lessons: [
@@ -69,25 +70,29 @@ const previewQuests: QuestOverview = {
 };
 
 export function HomePreview() {
-  const color = palettes.light;
-  const [page, setPage] = useState<"Home" | "Learn" | "Quest">("Home");
+  const color = usePalette();
+  const [page, setPage] = useState<"Home" | "Learn" | "Quest" | "Review">("Review");
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const [conversation, setConversation] = useState(false);
   const [questStep, setQuestStep] = useState(0);
   const [previewName, setPreviewName] = useState("");
   const tab = page === "Quest" ? "Learn" : page;
-  return <Theme.Provider value={color}><SafeAreaView style={{ flex: 1, backgroundColor: color.tint }}>
+  return <SafeAreaView style={{ flex: 1, backgroundColor: color.tint }}>
     <View style={{ paddingHorizontal: 18, minHeight: 58, borderBottomWidth: 1, borderColor: color.line, justifyContent: "center" }}>
       <View style={[row, { justifyContent: "space-between" }]}><View style={row}><Teacher size={35} />
         <Text style={{ color: color.ink, fontFamily: "Manrope", fontSize: 23 }}>Fidel<Text style={{ color: "#c65b1d" }}>.</Text></Text></View>
         <Label size={12} muted>{page} preview</Label></View>
     </View>
-    <ScrollView key={`${page}-${conversation}`} style={{ backgroundColor: color.paper }} contentContainerStyle={{ padding: 18, paddingBottom: 40 }}>
+    <ScrollView ref={scroll} key={`${page}-${conversation}`} style={{ backgroundColor: color.paper }}
+      contentContainerStyle={{ width: "100%", alignSelf: "center", maxWidth: page === "Review" ? 1164 : 560, padding: 18, paddingBottom: 40 }}>
       <View style={{ marginBottom: 18 }}><Label size={12} muted>Sample data · design preview</Label></View>
-      {page === "Home" ? <HomeScreen data={data} language="om" word={{ data: word }} quiz={{ data: { due_count: 0 } }}
+      {page === "Review" ? <ReviewPreview goLearn={() => setPage("Learn")} goDictionary={previewOnly}
+        scrollTop={() => scroll.current?.scrollTo({ y: 0, animated: false })} /> :
+        page === "Home" ? <HomeScreen data={data} language="om" word={{ data: word }} quiz={{ data: { due_count: 0 } }}
         topics={{ data: [{ name: "adjectives", word_count: 1 }, { name: "animals", word_count: 4 }, { name: "body", word_count: 17 }, { name: "common_expressions", word_count: 23 }, { name: "food", word_count: 8 }] }}
         quest={{ id: "intro", title: "Meet your guide", locked: false, missingWords: 0, name: "Hawwii" }}
-        openLesson={previewOnly} goLearn={() => setPage("Learn")} goReview={previewOnly} goProfile={previewOnly} openDictionary={previewOnly} goQuest={() => { setConversation(false); setPage("Quest"); }} /> :
-        page === "Learn" ? <LearnScreen path={previewPath} progress={previewProgress} openLesson={previewOnly} goReview={previewOnly} goQuest={() => { setConversation(false); setPage("Quest"); }} /> :
+        openLesson={previewOnly} goLearn={() => setPage("Learn")} goReview={() => setPage("Review")} goProfile={previewOnly} openDictionary={previewOnly} goQuest={() => { setConversation(false); setPage("Quest"); }} /> :
+        page === "Learn" ? <LearnScreen path={previewPath} progress={previewProgress} openLesson={previewOnly} goReview={() => setPage("Review")} goQuest={() => { setConversation(false); setPage("Quest"); }} /> :
         <View style={{ gap: 16 }}><Press label={conversation ? "Back to village" : "Back to Learn"} onPress={() => conversation ? setConversation(false) : setPage("Learn")}>
           <Label muted size={13}>← Back to {conversation ? "village" : "Learn"}</Label></Press>
           {conversation ? <View style={{ gap: 16 }}>
@@ -115,10 +120,10 @@ export function HomePreview() {
         </View>}
     </ScrollView>
     <View style={[row, { borderTopWidth: 1, borderColor: color.line, paddingHorizontal: 8, paddingTop: 5 }]}>
-      {(["Home", "Learn", "Review", "Dictionary", "Profile"] as const).map((name, index) => <Press key={name} label={name} onPress={name === "Home" || name === "Learn" ? () => { setConversation(false); setPage(name); } : previewOnly} style={{ flex: 1, minHeight: 62, alignItems: "center", justifyContent: "center", gap: 2 }}>
+      {(["Home", "Learn", "Review", "Dictionary", "Profile"] as const).map((name, index) => <Press key={name} label={name} tab selected={name === tab} onPress={name === "Home" || name === "Learn" || name === "Review" ? () => { setConversation(false); setPage(name); } : previewOnly} style={{ flex: 1, minHeight: 62, alignItems: "center", justifyContent: "center", gap: 2 }}>
         <View style={{ borderRadius: 20, backgroundColor: name === tab ? color.line : "transparent", minWidth: 43, height: 29, alignItems: "center", justifyContent: "center" }}><Icon name={(["home", "learn", "review", "search", "profile"] as const)[index]} size={20} /></View>
         <Label size={11} strong={name === tab} muted={name !== tab}>{name}</Label>
       </Press>)}
     </View>
-  </SafeAreaView></Theme.Provider>;
+  </SafeAreaView>;
 }
