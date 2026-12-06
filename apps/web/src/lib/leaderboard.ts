@@ -69,3 +69,24 @@ export function podiumOrder<T>(entries: T[]): T[] {
   const [first, second, third] = entries;
   return [second, first, third].filter((entry): entry is T => entry !== undefined);
 }
+
+/** A stable warm tone for a learner's diamond, picked from Fidel's palette. */
+export const avatarTones = ["ink", "gold", "clay", "sage"] as const;
+export function avatarTone(name: string): typeof avatarTones[number] {
+  let hash = 0;
+  for (const char of name) hash = (hash * 31 + (char.codePointAt(0) ?? 0)) >>> 0;
+  return avatarTones[hash % avatarTones.length];
+}
+
+/** Width of a row's thread, relative to the board's leader (never below a visible sliver). */
+export function threadPercent(words: number, leader: number): number {
+  if (leader <= 0 || words <= 0) return 0;
+  return Math.max(4, Math.round(words / leader * 100));
+}
+
+/** Short headline for the learner's own place. */
+export function myHeadline(me: MeRow): string {
+  if (me.visibility === "hidden") return "You’re hidden";
+  if (me.rank === null || me.words_learned === 0) return "Not on the board yet";
+  return `You’re #${me.rank}`;
+}

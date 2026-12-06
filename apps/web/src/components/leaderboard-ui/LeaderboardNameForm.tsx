@@ -3,6 +3,7 @@ import { Check, LoaderCircle } from "lucide-react";
 
 import { useSaveLeaderboardProfile } from "@/hooks/use-leaderboard";
 import type { LeaderboardProfile, LeaderboardVisibility } from "@/lib/api/leaderboard";
+import { Diamond } from "./LeaderboardDiamond";
 
 type Props = {
   profile: LeaderboardProfile;
@@ -41,6 +42,12 @@ export function LeaderboardNameForm({ profile, submitLabel, onSaved, idPrefix }:
     <p id={`${idPrefix}-name-help`} className="leaderboard-name-help">
       3 to 24 characters. Your full name and email are never shown. Suggested: {profile.default_name}
     </p>
+    <div className="lb-preview" aria-live="polite">
+      <span className="lb-preview-label">How you’ll appear</span>
+      {visibility === "everyone"
+        ? <span className="lb-preview-row"><Diamond name={trimmed || profile.default_name} size="sm" /><span>{trimmed || profile.default_name}</span></span>
+        : <span className="lb-preview-row is-hidden">Hidden from the leaderboard</span>}
+    </div>
     <label className="leaderboard-visibility">
       <span>Show me on the leaderboard<span>Turn off to hide. You keep every word you learn.</span></span>
       <input
