@@ -26,6 +26,7 @@ function load(path) {
       const relative = name.slice(2);
       if (relative === 'lib/character-cast') return { characterFor: () => ({ image: '' }) };
       if (relative === 'components/settings-ui/PushDeviceControls') return { PushDeviceControls: () => null };
+      if (relative === 'components/leaderboard-ui/LeaderboardSettings') return { LeaderboardSettings: () => null };
       if (['lib/languages', 'components/common-ui/FidelTeacherMark', 'components/onboarding/NoelGuide', 'components/onboarding/NoelWeave', 'components/common-ui/PageState', 'components/theme/AppearancePicker', 'components/install/InstallFidel'].includes(relative)) {
         return load(relative + (relative === 'lib/languages' ? '.ts' : '.tsx'));
       }

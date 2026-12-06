@@ -17,6 +17,7 @@ import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as AppHomeRouteImport } from './routes/_app/Home'
 import { Route as AppLearnRouteRouteImport } from './routes/_app/Learn/route'
 import { Route as AppDictionaryRouteImport } from './routes/_app/dictionary'
+import { Route as AppLeaderboardRouteImport } from './routes/_app/leaderboard'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppQuestRouteImport } from './routes/_app/quest'
 import { Route as AppReviewRouteImport } from './routes/_app/review'
@@ -66,6 +67,11 @@ const AppLearnRouteRoute = AppLearnRouteRouteImport.update({
 const AppDictionaryRoute = AppDictionaryRouteImport.update({
   id: '/dictionary',
   path: '/dictionary',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppLeaderboardRoute = AppLeaderboardRouteImport.update({
+  id: '/leaderboard',
+  path: '/leaderboard',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppProfileRoute = AppProfileRouteImport.update({
@@ -132,6 +138,7 @@ export interface FileRoutesByFullPath {
   '/Learn': typeof AppLearnRouteRouteWithChildren
   '/Home': typeof AppHomeRoute
   '/dictionary': typeof AppDictionaryRoute
+  '/leaderboard': typeof AppLeaderboardRoute
   '/profile': typeof AppProfileRoute
   '/quest': typeof AppQuestRoute
   '/review': typeof AppReviewRoute
@@ -151,6 +158,7 @@ export interface FileRoutesByTo {
   '/sign-up': typeof SignUpRouteWithChildren
   '/Home': typeof AppHomeRoute
   '/dictionary': typeof AppDictionaryRoute
+  '/leaderboard': typeof AppLeaderboardRoute
   '/profile': typeof AppProfileRoute
   '/quest': typeof AppQuestRoute
   '/review': typeof AppReviewRoute
@@ -173,6 +181,7 @@ export interface FileRoutesById {
   '/_app/Learn': typeof AppLearnRouteRouteWithChildren
   '/_app/Home': typeof AppHomeRoute
   '/_app/dictionary': typeof AppDictionaryRoute
+  '/_app/leaderboard': typeof AppLeaderboardRoute
   '/_app/profile': typeof AppProfileRoute
   '/_app/quest': typeof AppQuestRoute
   '/_app/review': typeof AppReviewRoute
@@ -195,6 +204,7 @@ export interface FileRouteTypes {
     | '/Learn'
     | '/Home'
     | '/dictionary'
+    | '/leaderboard'
     | '/profile'
     | '/quest'
     | '/review'
@@ -214,6 +224,7 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/Home'
     | '/dictionary'
+    | '/leaderboard'
     | '/profile'
     | '/quest'
     | '/review'
@@ -235,6 +246,7 @@ export interface FileRouteTypes {
     | '/_app/Learn'
     | '/_app/Home'
     | '/_app/dictionary'
+    | '/_app/leaderboard'
     | '/_app/profile'
     | '/_app/quest'
     | '/_app/review'
@@ -314,6 +326,13 @@ declare module '@tanstack/react-router' {
       path: '/dictionary'
       fullPath: '/dictionary'
       preLoaderRoute: typeof AppDictionaryRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/leaderboard': {
+      id: '/_app/leaderboard'
+      path: '/leaderboard'
+      fullPath: '/leaderboard'
+      preLoaderRoute: typeof AppLeaderboardRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/_app/profile': {
@@ -414,6 +433,7 @@ interface AppRouteRouteChildren {
   AppLearnRouteRoute: typeof AppLearnRouteRouteWithChildren
   AppHomeRoute: typeof AppHomeRoute
   AppDictionaryRoute: typeof AppDictionaryRoute
+  AppLeaderboardRoute: typeof AppLeaderboardRoute
   AppProfileRoute: typeof AppProfileRoute
   AppQuestRoute: typeof AppQuestRoute
   AppReviewRoute: typeof AppReviewRoute
@@ -425,6 +445,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppLearnRouteRoute: AppLearnRouteRouteWithChildren,
   AppHomeRoute: AppHomeRoute,
   AppDictionaryRoute: AppDictionaryRoute,
+  AppLeaderboardRoute: AppLeaderboardRoute,
   AppProfileRoute: AppProfileRoute,
   AppQuestRoute: AppQuestRoute,
   AppReviewRoute: AppReviewRoute,
