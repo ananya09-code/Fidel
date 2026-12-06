@@ -432,21 +432,23 @@ def save_answer(
             """
             INSERT INTO user_words (
                 user_id, word_id, times_seen, times_correct, text, meaning,
-                first_seen_at, last_seen_at, is_favorite, learning_state
+                first_seen_at, last_seen_at, is_favorite, learning_state,
+                first_learned_at
             )
             SELECT
                 :user_id, w.id, 1, :correct_increment, w.text,
                 (SELECT wt.meaning FROM word_translations AS wt
                  WHERE wt.word_id = w.id AND wt.language_code = 'en'
                  ORDER BY wt.created_at LIMIT 1),
-                :now, :now, false, :learning_state
+                :now, :now, false, :learning_state, :first_learned_at
             FROM words AS w
             WHERE w.id = :word_id AND w.status = 'approved' AND w.content_type <> 'sentence'
             ON CONFLICT (user_id, word_id) DO UPDATE SET
                 times_seen = user_words.times_seen + :seen_increment,
                 times_correct = user_words.times_correct + :correct_delta,
                 learning_state = :learning_state,
-                last_seen_at = :now
+                last_seen_at = :now,
+                first_learned_at = COALESCE(user_words.first_learned_at, :first_learned_at)
             """
         ),
         {
@@ -456,6 +458,8 @@ def save_answer(
             "seen_increment": seen_increment,
             "correct_delta": correct_delta,
             "learning_state": "learned" if is_correct else "needs_review",
+            # The leaderboard counts each word once, from its first learned answer.
+            "first_learned_at": now if is_correct else None,
             "now": now,
         },
     )

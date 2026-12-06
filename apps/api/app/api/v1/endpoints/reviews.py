@@ -315,11 +315,13 @@ def save_review_answer(
             UPDATE user_words SET
               times_seen = times_seen + 1,
               times_correct = times_correct + :correct_delta,
-              learning_state = :state, last_seen_at = :now
+              learning_state = :state, last_seen_at = :now,
+              first_learned_at = COALESCE(first_learned_at, :first_learned_at)
             WHERE user_id = :user_id AND word_id = :word_id
             """
         ),
-        {"correct_delta": int(correct), "state": "learned" if correct else "needs_review", "now": now, "user_id": user_id, "word_id": payload.word_id},
+        {"correct_delta": int(correct), "state": "learned" if correct else "needs_review", "now": now,
+         "first_learned_at": now if correct else None, "user_id": user_id, "word_id": payload.word_id},
     )
     correct_count = db.execute(
         text("SELECT COUNT(*) FROM review_answers WHERE session_id = :id AND user_id = :user_id AND is_correct = true"),
