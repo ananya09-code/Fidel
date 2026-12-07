@@ -1,6 +1,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { useAuth } from "@clerk/tanstack-react-start";
+import { useQuery } from "@tanstack/react-query";
 import type { FlashcardWord } from "./Flashcard";
 import { ArrowLeft, ArrowRight, Check, LoaderCircle, RotateCcw, X } from "lucide-react";
 import { NoelAside } from "@/components/onboarding/NoelAside";
@@ -16,7 +17,8 @@ import { characterFor, reviewCharacterFor } from "@/lib/character-cast";
 import { playFeedbackHaptic } from "@/lib/feedback-haptics";
 import { getSentenceExercises, type SentenceExercise } from "@/lib/api/sentences";
 import { SentenceRound } from "./SentenceRound";
-import { sentenceAfterWord } from "./sentence-plan";
+import { sentenceUnlockedBy } from "./sentence-plan";
+import { createAnswerSaveQueue, type SaveQueueState } from "./answer-save-queue";
 import "./lesson.css";
 
 type LessonQuizProps = {
@@ -66,8 +68,18 @@ export function LessonQuiz({
   onAnswer,
   onFinish,
 }: LessonQuizProps) {
-  const { getToken } = useAuth();
+  const { getToken, userId } = useAuth();
   const shownSentences = useRef(new Set<string>());
+  const [saveState, setSaveState] = useState<SaveQueueState>({ pending: 0, failed: 0, error: null });
+  const saveQueue = useRef<ReturnType<typeof createAnswerSaveQueue> | null>(null);
+  saveQueue.current ??= createAnswerSaveQueue({ onChange: setSaveState });
+  // Loaded once up front so a correct answer can offer a sentence without waiting.
+  const sentenceCatalogue = useQuery({
+    queryKey: ["auth", "sentence-exercises", userId, languageCode],
+    queryFn: ({ signal }) => getSentenceExercises(getToken, languageCode, signal),
+    enabled: variant === "practice" && Boolean(onAnswer) && Boolean(userId),
+    retry: false,
+  });
   const feedbackPreferences = usePreferences().data;
   const soundEnabled = feedbackPreferences?.sound_enabled ?? false;
   const soundVolume = feedbackPreferences?.sound_volume ?? 75;
@@ -132,47 +144,43 @@ export function LessonQuiz({
       ? Math.round((score / questions.length) * 100)
       : 0;
 
-  async function selectAnswer(wordId: string, remembered?: boolean) {
+  function saveInBackground(answer: Parameters<NonNullable<typeof onAnswer>>[0]) {
+    if (!onAnswer) return;
+    saveQueue.current!.enqueue(async () => { await onAnswer(answer); });
+  }
+
+  function selectAnswer(wordId: string, remembered?: boolean) {
     if (answered || isSaving || !currentQuestion) return;
     prepareFeedbackSound(soundEnabled, soundVolume);
-    setIsSaving(true);
-    setSaveError(null);
-    try {
-      await onAnswer?.({
-        questionId: currentQuestion.word.id,
-        wordId: currentQuestion.word.id,
-        selectedWordId: wordId,
-        questionIndex: currentIndex,
-        ...(remembered === undefined ? {} : { questionType: "self_review" as const, remembered }),
-      });
-      const right = remembered ?? wordId === currentQuestion.word.id;
-      const savedAnswers = { ...answers, [currentQuestion.word.id]: right ? currentQuestion.word.id : "__incorrect__" };
-      setAnswers(savedAnswers);
-      setReaction({
-        id: currentQuestion.word.id,
-        outcome: right ? "correct" : "incorrect",
-        turn: Object.keys(savedAnswers).length,
-        streak: correctRun(savedAnswers),
-      });
-      const cue = right ? "correct" : "retry";
-      playFeedbackSound(cue, soundEnabled, soundVolume);
-      playFeedbackHaptic(cue, hapticsEnabled);
-      if (variant === "practice" && right) {
-        try {
-          const catalogue = await getSentenceExercises(getToken, languageCode);
-          const eligible = sentenceAfterWord(catalogue.exercises, currentQuestion.word.id, shownSentences.current);
-          if (eligible) {
-            shownSentences.current.add(eligible.id);
-            setNextSentence(eligible);
-          }
-        } catch {
-          // Sentence practice is an optional step; the saved word answer still stands.
-        }
+    // Show the result right away; the server still scores and saves the answer.
+    const right = remembered ?? wordId === currentQuestion.word.id;
+    const savedAnswers = { ...answers, [currentQuestion.word.id]: right ? currentQuestion.word.id : "__incorrect__" };
+    setAnswers(savedAnswers);
+    setReaction({
+      id: currentQuestion.word.id,
+      outcome: right ? "correct" : "incorrect",
+      turn: Object.keys(savedAnswers).length,
+      streak: correctRun(savedAnswers),
+    });
+    const cue = right ? "correct" : "retry";
+    playFeedbackSound(cue, soundEnabled, soundVolume);
+    playFeedbackHaptic(cue, hapticsEnabled);
+    saveInBackground({
+      questionId: currentQuestion.word.id,
+      wordId: currentQuestion.word.id,
+      selectedWordId: wordId,
+      questionIndex: currentIndex,
+      ...(remembered === undefined ? {} : { questionType: "self_review" as const, remembered }),
+    });
+    if (variant === "practice" && right && sentenceCatalogue.data) {
+      const learned = new Set(questions
+        .filter((question) => savedAnswers[question.word.id] === question.word.id)
+        .map((question) => question.word.word));
+      const eligible = sentenceUnlockedBy(sentenceCatalogue.data.exercises, currentQuestion.word.id, learned, shownSentences.current);
+      if (eligible) {
+        shownSentences.current.add(eligible.id);
+        setNextSentence(eligible);
       }
-    } catch (error) {
-      setSaveError(error instanceof Error ? error.message : "Unable to save your answer.");
-    } finally {
-      setIsSaving(false);
     }
   }
 
@@ -199,6 +207,8 @@ export function LessonQuiz({
       setIsSaving(true);
       setSaveError(null);
       try {
+        // Every answer must be stored before the lesson can be completed.
+        await saveQueue.current!.flush();
         const completed = await onFinish?.({
           score: finalScore,
           total: questions.length,
@@ -256,6 +266,14 @@ export function LessonQuiz({
 
   if (!currentQuestion) return null;
 
+  const saveNotice = <>
+    {saveState.failed > 0 && !saveError && <p className="study-error" role="alert">
+      {saveState.failed === 1 ? "An answer hasn't been saved yet." : `${saveState.failed} answers haven't been saved yet.`} {saveState.error}{" "}
+      <button type="button" className="study-text-button" onClick={() => saveQueue.current!.retryFailed()}>Try again</button>
+    </p>}
+    {saveError && <p className="study-error" role="alert">{saveError}</p>}
+  </>;
+
   if (showSentence && nextSentence) {
     return <SentenceRound key={nextSentence.id} exercise={nextSentence} character={companion} onContinue={() => void nextQuestion(currentIndex + 1, true)} />;
   }
@@ -273,11 +291,11 @@ export function LessonQuiz({
         onAnswer={async (wordId, selectedWordId) => {
           const questionIndex = questions.findIndex(question => question.word.id === wordId);
           if (questionIndex < 0) throw new Error("This word is no longer in the practice session.");
-          await onAnswer?.({ questionId: wordId, wordId, selectedWordId, questionIndex, questionType: "matching" });
           setAnswers(previous => ({ ...previous, [wordId]: selectedWordId }));
+          saveInBackground({ questionId: wordId, wordId, selectedWordId, questionIndex, questionType: "matching" });
         }}
         onComplete={() => nextQuestion(nextIndex)} />
-      {saveError && <p className="study-error" role="alert">{saveError}</p>}
+      {saveNotice}
     </div>;
   }
 
@@ -291,7 +309,7 @@ export function LessonQuiz({
       {!revealed && !answered ? <button type="button" className="study-primary" onClick={() => setRevealed(true)}>Reveal word</button> : <section className="study-question"><strong>{currentQuestion.word.word}</strong>{currentQuestion.word.transliteration && <p>{currentQuestion.word.transliteration}</p>}</section>}
       {revealed && !answered && <div className="study-practice-actions"><button type="button" className="study-secondary" disabled={isSaving} onClick={() => void selectAnswer(currentQuestion.word.id, false)}>Need another look</button><button type="button" className="study-primary" disabled={isSaving} onClick={() => void selectAnswer(currentQuestion.word.id, true)}>I remembered</button></div>}
       {answered && <div className="study-practice-actions"><button type="button" className="study-primary" disabled={isSaving} onClick={() => void nextQuestion()}>{currentIndex === questions.length - 1 ? "See my results" : "Continue"}<ArrowRight size={18} aria-hidden="true" /></button></div>}
-      {saveError && <p className="study-error" role="alert">{saveError}</p>}
+      {saveNotice}
     </div>;
   }
 
@@ -321,10 +339,10 @@ export function LessonQuiz({
       })}
     </div>
     <div className="study-practice-actions">
-      <span className="study-save-status" role="status">{isSaving ? <><LoaderCircle size={18} className="study-spinner" aria-hidden="true" /><span className="sr-only">Saving your answer</span></> : variant === "quiz" && answered ? "Answer saved" : null}</span>
+      <span className="study-save-status" role="status">{isSaving ? <><LoaderCircle size={18} className="study-spinner" aria-hidden="true" /><span className="sr-only">Saving your results</span></> : variant === "quiz" && answered && !saveState.failed ? saveState.pending ? "Saving…" : "Answer saved" : null}</span>
       <button type="button" className="study-primary" disabled={!answered || isSaving} onClick={() => void nextQuestion()}>{currentIndex === questions.length - 1 ? variant === "quiz" ? "Finish quiz" : "See my results" : variant === "quiz" ? "Next question" : "Continue"}<ArrowRight size={18} aria-hidden="true" /></button>
     </div>
-    {saveError && <p className="study-error" role="alert">{saveError}</p>}
+    {saveNotice}
 
   </div>;
 }
