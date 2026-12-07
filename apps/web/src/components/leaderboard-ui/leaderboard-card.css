@@ -1,33 +1,30 @@
-/* Learn page: the leaderboard card beside the Quest feature. */
-.learn-features { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:16px; margin-bottom:32px; }
+/* Learn page: a compact leaderboard card beside the Quest feature. */
+.learn-features { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:16px; align-items:start; margin-bottom:32px; }
 .learn-features .learn-quest-feature { margin-bottom:0 !important; }
 .lb-card {
   --lb-card-tibeb:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12' viewBox='0 0 24 12'%3E%3Cpath d='M0 6 6 0l6 6-6 6Zm12 0 6-6 6 6-6 6Z' fill='none' stroke='%23c65b1d' stroke-width='1.2'/%3E%3Cpath d='m3 6 3-3 3 3-3 3Zm12 0 3-3 3 3-3 3Z' fill='%23e9a033'/%3E%3C/svg%3E");
-  position:relative; display:grid; grid-template-rows:auto 1fr auto; gap:14px; min-height:202px; padding:30px 24px 22px; overflow:hidden; border-radius:8px;
-  background:#f7f1e3; color:#193b31; text-decoration:none; transition:transform 180ms ease, box-shadow 180ms ease;
+  position:relative; display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:12px; padding:26px 16px 16px; overflow:hidden; border-radius:8px;
+  background:#f7f1e3; color:#193b31; text-decoration:none; transition:box-shadow 180ms ease;
 }
 .dark .lb-card { background:#2c3026; color:#f3ecdb; }
-.lb-card:hover { transform:translateY(-2px); box-shadow:0 10px 28px rgba(25,59,49,.14); }
-.lb-card:focus-visible { outline:3px solid #eda334; outline-offset:4px; }
-.lb-card-tibeb { position:absolute; top:12px; right:0; left:0; height:12px; background:var(--lb-card-tibeb) repeat-x left center / 24px 12px; }
-.lb-card-copy { display:grid; gap:6px; }
-.lb-card-kicker { color:#c65b1d; font-size:13px; font-weight:650; }
+.lb-card:hover { box-shadow:0 6px 20px rgba(25,59,49,.12); }
+.lb-card:focus-visible { outline:3px solid #eda334; outline-offset:3px; }
+.lb-card-tibeb { position:absolute; top:8px; right:0; left:0; height:10px; background:var(--lb-card-tibeb) repeat-x left center / 20px 10px; }
+.lb-card-cluster { display:flex; align-items:center; }
+.lb-card-slot { display:flex; }
+.lb-card-slot + .lb-card-slot { margin-left:-12px; }
+.lb-card-slot[data-place="1"] { position:relative; z-index:1; transform:translateY(-3px); }
+.lb-card-slot .lb-diamond.is-sm { --size:34px; }
+.lb-card-empty-diamond { width:18px; height:18px; margin:8px; border:1.5px dashed #c9b98f; border-radius:3px; transform:rotate(45deg); }
+.lb-card-slot[data-place="1"] .lb-card-empty-diamond { border-color:#e9a033; }
+.lb-card-copy { display:grid; gap:2px; min-width:0; }
+.lb-card-kicker { color:#c65b1d; font-size:12px; font-weight:650; white-space:nowrap; }
 .dark .lb-card-kicker { color:#ef965a; }
-.lb-card-copy strong { font-size:22px; font-weight:500; line-height:1.15; letter-spacing:-.035em; }
-.lb-card-detail { color:#53645c; font-size:13px; line-height:1.45; }
+.lb-card-copy strong { font-size:17px; font-weight:600; line-height:1.2; letter-spacing:-.02em; }
+.lb-card-detail { color:#53645c; font-size:12px; line-height:1.4; }
 .dark .lb-card-detail { color:#c9c3b1; }
-.lb-card-podium { display:flex; align-items:flex-end; justify-content:center; gap:6px; }
-.lb-card-place { display:flex; flex-direction:column; align-items:center; width:64px; }
-.lb-card-step { display:grid; place-items:center; width:100%; margin-top:4px; border-radius:6px 6px 0 0; background:#e9dfc6; color:#53645c; font-size:13px; font-weight:600; }
-.dark .lb-card-step { background:#3c4135; color:#d8d0bc; }
-.lb-card-place[data-place="1"] .lb-card-step { height:38px; background:#193b31; color:#e9a033; }
-.dark .lb-card-place[data-place="1"] .lb-card-step { background:#e9a033; color:#193b31; }
-.lb-card-place[data-place="2"] .lb-card-step { height:26px; }
-.lb-card-place[data-place="3"] .lb-card-step { height:18px; }
-.lb-card-empty-diamond { width:26px; height:26px; margin:7px; border:1.5px dashed #c9b98f; border-radius:4px; transform:rotate(45deg); }
-.lb-card-place[data-place="1"] .lb-card-empty-diamond { width:34px; height:34px; border-color:#e9a033; }
-.lb-card-direction { display:inline-flex; align-items:center; gap:8px; justify-self:start; white-space:nowrap; padding-bottom:3px; border-bottom:1px solid #c65b1d; font-size:14px; font-weight:600; }
-.lb-card:hover .lb-card-direction { border-bottom-width:2px; }
-@media(max-width:1023px) { .learn-features { grid-template-columns:1fr; gap:14px; margin-bottom:28px; } }
-@media(max-width:767px) { .lb-card { min-height:0; padding:28px 18px 18px; } .lb-card-copy strong { font-size:20px; } .lb-card-place { width:54px; } }
-@media(prefers-reduced-motion:reduce) { .lb-card { transition:none; } .lb-card:hover { transform:none; } }
+.lb-card-arrow { display:grid; place-items:center; width:32px; height:32px; border-radius:50%; background:#193b31; color:#f7f1e3; }
+.dark .lb-card-arrow { background:#e9a033; color:#193b31; }
+@media(max-width:1023px) { .learn-features { grid-template-columns:1fr; gap:12px; margin-bottom:24px; } }
+@media(max-width:767px) { .lb-card { padding:22px 12px 12px; gap:10px; } .lb-card-detail { display:none; } .lb-card-copy strong { font-size:15px; } .lb-card-slot .lb-diamond.is-sm { --size:30px; } }
+@media(prefers-reduced-motion:reduce) { .lb-card { transition:none; } }

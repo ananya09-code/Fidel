@@ -35,7 +35,6 @@ export function HomeDashboard({ data, languageCode, topics, dailyWord, memoryChe
           <h1>{languageCode === "om" ? "Akkam" : "ሰላም"}. A little more, every day.</h1>
           <p>{language} <span aria-hidden="true">·</span> {remaining > 0 ? `${remaining} more ${remaining === 1 ? "word" : "words"} to reach today’s goal.` : "Today’s word goal is complete."}</p>
         </div>
-        <Link to="/profile" className="home-text-link">Your profile <ArrowRight size={15} aria-hidden="true" /></Link>
       </header>
 
       <section className="home-summary" aria-label="Your learning progress">
