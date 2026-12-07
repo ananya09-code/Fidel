@@ -20,17 +20,33 @@ export function LeaderboardCardView({ board, languageName }: { board?: Leaderboa
     : `Every ${languageName} word you learn this week moves you up.`;
   return <Link to="/leaderboard" search={{ period: "week" }} className="lb-card" aria-label={`Leaderboard: ${headline}`}>
     <span className="lb-card-tibeb" aria-hidden="true" />
-    <span className="lb-card-cluster" aria-hidden="true">
-      {top.length
-        ? top.map((entry) => <span key={`${entry.rank}-${entry.public_name}`} className="lb-card-slot" data-place={entry.rank}><Diamond name={entry.public_name} size="sm" /></span>)
-        : [2, 1, 3].map((place) => <span key={place} className="lb-card-slot is-empty" data-place={place}><span className="lb-card-empty-diamond" /></span>)}
+    {/* Desktop: the full card with a small podium. */}
+    <span className="lb-card-full">
+      <span className="lb-card-copy">
+        <span className="lb-card-kicker">This week’s leaderboard</span>
+        <strong>{headline}</strong>
+        <span className="lb-card-detail">{detail}</span>
+      </span>
+      <span className="lb-card-podium" aria-hidden="true">
+        {top.length
+          ? top.map((entry) => <span key={`${entry.rank}-${entry.public_name}`} className="lb-card-place" data-place={entry.rank}><Diamond name={entry.public_name} size={entry.rank === 1 ? "md" : "sm"} /><span className="lb-card-step">{entry.rank}</span></span>)
+          : [2, 1, 3].map((place) => <span key={place} className="lb-card-place is-empty" data-place={place}><span className="lb-card-empty-diamond" /><span className="lb-card-step">{place}</span></span>)}
+      </span>
+      <span className="lb-card-direction">See the leaderboard <ArrowUpRight size={18} aria-hidden="true" /></span>
     </span>
-    <span className="lb-card-copy">
-      <span className="lb-card-kicker">This week’s leaderboard</span>
-      <strong>{headline}</strong>
-      <span className="lb-card-detail">{detail}</span>
+    {/* Phones: a slim strip. */}
+    <span className="lb-strip" aria-hidden="true">
+      <span className="lb-strip-cluster">
+        {top.length
+          ? top.map((entry) => <span key={`${entry.rank}-${entry.public_name}`} className="lb-strip-slot" data-place={entry.rank}><Diamond name={entry.public_name} size="sm" /></span>)
+          : [2, 1, 3].map((place) => <span key={place} className="lb-strip-slot is-empty" data-place={place}><span className="lb-card-empty-diamond" /></span>)}
+      </span>
+      <span className="lb-strip-copy">
+        <span className="lb-card-kicker">This week’s leaderboard</span>
+        <strong>{headline}</strong>
+      </span>
+      <span className="lb-strip-arrow"><ArrowUpRight size={18} /></span>
     </span>
-    <span className="lb-card-arrow" aria-hidden="true"><ArrowUpRight size={18} /></span>
   </Link>;
 }
 
