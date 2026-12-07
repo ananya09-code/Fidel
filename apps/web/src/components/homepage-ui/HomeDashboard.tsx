@@ -2,7 +2,6 @@ import { learningLanguages } from "@/lib/languages";
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
-import { leaderboardEnabled } from "@/lib/leaderboard";
 import type { DashboardSummary } from "@/lib/api/dashboard";
 import type { QuestItem } from "@/lib/api/quests";
 import { characterForQuest } from "@/lib/character-cast";
@@ -36,10 +35,7 @@ export function HomeDashboard({ data, languageCode, topics, dailyWord, memoryChe
           <h1>{languageCode === "om" ? "Akkam" : "ሰላም"}. A little more, every day.</h1>
           <p>{language} <span aria-hidden="true">·</span> {remaining > 0 ? `${remaining} more ${remaining === 1 ? "word" : "words"} to reach today’s goal.` : "Today’s word goal is complete."}</p>
         </div>
-        <div className="home-title-links">
-          {leaderboardEnabled(import.meta.env.VITE_LEADERBOARD_ENABLED) && <Link to="/leaderboard" search={{ period: "week" }} className="home-text-link">This week’s leaderboard <ArrowRight size={15} aria-hidden="true" /></Link>}
-          <Link to="/settings" className="home-text-link">Your learning settings <ArrowRight size={15} aria-hidden="true" /></Link>
-        </div>
+        <Link to="/profile" className="home-text-link">Your profile <ArrowRight size={15} aria-hidden="true" /></Link>
       </header>
 
       <section className="home-summary" aria-label="Your learning progress">

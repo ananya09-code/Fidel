@@ -36,7 +36,6 @@ body:has(.fidel-home) nav[aria-label="Mobile navigation"] li > a > span:last-chi
 .home-title h1 { font-size: 26px; font-weight: 500; line-height: 1.25; letter-spacing: -.04em; margin: 0; }
 .home-title p { margin: 8px 0 0; color: var(--home-muted); }
 .home-title p span { margin: 0 6px; }
-.home-title-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 18px; }
 .home-text-link { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; white-space: nowrap; min-height: 32px; }
 .fidel-home a { color: inherit; }
 .fidel-home a.home-primary { color: var(--home-button-text); }

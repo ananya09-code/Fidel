@@ -1,5 +1,5 @@
 // Visual fixture only, with labeled sample names: node tests/leaderboard-preview.mjs
-// Open http://127.0.0.1:4176/ and add ?dark, ?empty, ?prompt or ?hidden. No auth/backend requests are made.
+// Open http://127.0.0.1:4176/ and add ?dark, ?empty, ?prompt, ?hidden, or ?card (Learn page card). No auth/backend requests are made.
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
 import react from "@vitejs/plugin-react";
@@ -31,6 +31,8 @@ const server = await createServer({
         import { createRoot } from 'react-dom/client';
         import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
         import { LeaderboardView, NamePrompt } from '/src/components/leaderboard-ui/LeaderboardOverview.tsx';
+        import { LeaderboardCardView } from '/src/components/leaderboard-ui/LeaderboardLearnCard.tsx';
+        import '/src/components/learn-ui/learn-path.css';
         import '/src/styles.css';
         import '/src/components/common-ui/app-ui.css';
         const params = new URLSearchParams(location.search);
@@ -47,7 +49,19 @@ const server = await createServer({
           me: { rank: hidden ? null : 37, public_name: 'Ananya A.', words_learned: 6, streak_days: 2, visibility: hidden ? 'hidden' : 'everyone', name_confirmed: !params.has('prompt'), in_entries: false } };
         const profile = { visibility: 'everyone', public_name: 'Ananya A.', default_name: 'Ananya A.', name_confirmed: false };
         const client = new QueryClient();
-        createRoot(document.getElementById('root')).render(
+        const quest = React.createElement('a', { className: 'learn-quest-feature', href: '#' },
+          React.createElement('span', { className: 'learn-quest-feature-copy' },
+            React.createElement('span', { className: 'learn-quest-kicker' }, 'Fidel Quest'),
+            React.createElement('strong', null, 'The village is waiting.'),
+            React.createElement('span', { className: 'learn-quest-description' }, 'Use the words you’ve learned in short conversations. Each new word opens another door.'),
+            React.createElement('span', { className: 'learn-quest-direction' }, 'Explore the village')));
+        const card = React.createElement('div', { className: 'fidel-learn' },
+          React.createElement('div', { className: 'learn-features' }, quest,
+            React.createElement(LeaderboardCardView, { board: params.has('empty') ? undefined : board, languageName: 'Amharic' })),
+          React.createElement('p', { style: { color: 'var(--learn-muted)' } }, 'Learning path continues below.'));
+        createRoot(document.getElementById('root')).render(params.has('card') ? React.createElement(QueryClientProvider, { client },
+          React.createElement('div', { className: 'fidel-app', style: { minHeight: '100vh', background: 'var(--ui-ground)' } },
+            React.createElement('p', { style: { margin: 0, padding: '8px 16px', fontSize: 12, background: '#eda334', color: '#193b31' } }, 'Preview with sample names. Not real learners.'), card)) :
           React.createElement(QueryClientProvider, { client },
             React.createElement('div', { className: 'fidel-app', style: { minHeight: '100vh', background: 'var(--ui-ground)' } },
               React.createElement('p', { style: { margin: 0, padding: '8px 16px', fontSize: 12, background: '#eda334', color: '#193b31' } }, 'Preview with sample names. Not real learners.'),
