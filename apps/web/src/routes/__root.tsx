@@ -1,4 +1,5 @@
 import { Analytics } from "@/components/analytics/Analytics";
+import { VercelWebAnalytics } from "@/components/analytics/VercelWebAnalytics";
 
 import {
   HeadContent,
@@ -87,6 +88,7 @@ function RootComponent() {
           <MissingClerkConfig />
         )}
 
+        <VercelWebAnalytics />
         <Scripts />
       </body>
     </html>
