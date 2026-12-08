@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { deckReducer, initialDeckState, learnedWordsLabel, shuffleIds } from "../src/lib/review-deck.ts";
+import {
+  deckReducer, HIDE_MEANING_KEY, initialDeckState, learnedWordsLabel,
+  readHideMeaning, shuffleIds, writeHideMeaning,
+} from "../src/lib/review-deck.ts";
 
 const synced = deckReducer(initialDeckState, { type: "sync", ids: ["a", "b", "c"] });
 
@@ -20,18 +23,17 @@ test("sync drops removed words and keeps the index in range", () => {
   assert.equal(smaller.index, 1);
 });
 
-test("each card keeps its own hidden meaning", () => {
-  const hidden = deckReducer(synced, { type: "toggleMeaning" });
-  assert.deepEqual(hidden.hidden, ["a"]);
-  const next = deckReducer(hidden, { type: "next" });
+test("moving between cards always hides the meaning again", () => {
+  const flipped = deckReducer(synced, { type: "flip" });
+  assert.equal(flipped.revealed, true);
+  const next = deckReducer(flipped, { type: "next" });
   assert.equal(next.index, 1);
+  assert.equal(next.revealed, false);
   assert.equal(next.direction, "next");
-  assert.deepEqual(next.hidden, ["a"], "the next card is not affected");
-  const back = deckReducer(next, { type: "previous" });
+  const back = deckReducer(deckReducer(next, { type: "flip" }), { type: "previous" });
+  assert.equal(back.index, 0);
+  assert.equal(back.revealed, false);
   assert.equal(back.direction, "previous");
-  assert.deepEqual(back.hidden, ["a"], "a card stays hidden when you come back to it");
-  assert.deepEqual(deckReducer(back, { type: "toggleMeaning" }).hidden, []);
-  assert.deepEqual(deckReducer(hidden, { type: "sync", ids: ["b", "c"] }).hidden, []);
 });
 
 test("next and previous stop at the ends", () => {
@@ -39,7 +41,7 @@ test("next and previous stop at the ends", () => {
   let state = synced;
   for (let step = 0; step < 5; step += 1) state = deckReducer(state, { type: "next" });
   assert.equal(state.index, 3);
-  assert.equal(deckReducer(state, { type: "toggleMeaning" }), state);
+  assert.equal(deckReducer(state, { type: "flip" }), state);
   assert.equal(deckReducer(state, { type: "restart" }).index, 0);
 });
 
@@ -50,11 +52,24 @@ test("shuffle is seeded, keeps every word and starts over", () => {
   assert.deepEqual([...shuffleIds(ids, 7)].sort(), [...ids].sort());
   assert.notDeepEqual(shuffleIds(["x", "y"], 1), ["x", "y"]);
   for (let seed = 0; seed < 50; seed += 1) assert.notEqual(shuffleIds(ids, seed)[0], ids[0]);
-  const moved = deckReducer(deckReducer(synced, { type: "toggleMeaning" }), { type: "next" });
+  const moved = { ...deckReducer(synced, { type: "next" }), revealed: true };
   const shuffled = deckReducer(moved, { type: "shuffle", seed: 3 });
   assert.equal(shuffled.index, 0);
-  assert.deepEqual(shuffled.hidden, ["a"]);
+  assert.equal(shuffled.revealed, false);
   assert.equal(shuffled.shuffleCount, 1);
+});
+
+test("the hide meaning preference survives broken storage", () => {
+  const values = new Map();
+  const storage = { getItem: (key) => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
+  assert.equal(readHideMeaning(storage), false);
+  writeHideMeaning(storage, true);
+  assert.equal(values.get(HIDE_MEANING_KEY), "true");
+  assert.equal(readHideMeaning(storage), true);
+  const broken = { getItem: () => { throw new Error("blocked"); }, setItem: () => { throw new Error("full"); } };
+  assert.equal(readHideMeaning(broken), false);
+  assert.doesNotThrow(() => writeHideMeaning(broken, true));
+  assert.equal(readHideMeaning(undefined), false);
 });
 
 test("count labels", () => {
