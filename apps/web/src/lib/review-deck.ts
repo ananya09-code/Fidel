@@ -5,7 +5,8 @@ export type DeckState = {
   order: string[];
   /** Current card. Equal to `order.length` once every card has been seen. */
   index: number;
-  revealed: boolean;
+  /** Cards whose meaning the learner hid. Each card has its own button. */
+  hidden: string[];
   /** Last move, so the view knows which way to animate. */
   direction: "next" | "previous" | "none";
   /** Bumped on every shuffle so the view can replay its shuffle animation. */
@@ -16,11 +17,11 @@ export type DeckAction =
   | { type: "sync"; ids: string[] }
   | { type: "next" }
   | { type: "previous" }
-  | { type: "flip" }
+  | { type: "toggleMeaning" }
   | { type: "shuffle"; seed: number }
   | { type: "restart" };
 
-export const initialDeckState: DeckState = { order: [], index: 0, revealed: false, direction: "none", shuffleCount: 0 };
+export const initialDeckState: DeckState = { order: [], index: 0, hidden: [], direction: "none", shuffleCount: 0 };
 
 /** Small seeded PRNG so a shuffle is reproducible in tests. */
 function mulberry32(seed: number) {
@@ -57,41 +58,24 @@ export function deckReducer(state: DeckState, action: DeckAction): DeckState {
       const known = new Set(kept);
       const order = [...kept, ...action.ids.filter((id) => !known.has(id))];
       if (order.length === state.order.length && order.every((id, position) => id === state.order[position])) return state;
-      return { ...state, order, index: Math.min(state.index, order.length) };
+      return { ...state, order, index: Math.min(state.index, order.length), hidden: state.hidden.filter((id) => present.has(id)) };
     }
     case "next":
       if (state.index >= state.order.length) return state;
-      return { ...state, index: state.index + 1, revealed: false, direction: "next" };
+      return { ...state, index: state.index + 1, direction: "next" };
     case "previous":
       if (state.index === 0) return state;
-      return { ...state, index: state.index - 1, revealed: false, direction: "previous" };
-    case "flip":
-      if (state.index >= state.order.length) return state;
-      return { ...state, revealed: !state.revealed };
+      return { ...state, index: state.index - 1, direction: "previous" };
+    case "toggleMeaning": {
+      const id = state.order[state.index];
+      if (id === undefined) return state;
+      const hidden = state.hidden.includes(id) ? state.hidden.filter((item) => item !== id) : [...state.hidden, id];
+      return { ...state, hidden };
+    }
     case "shuffle":
-      return { ...state, order: shuffleIds(state.order, action.seed), index: 0, revealed: false, direction: "none", shuffleCount: state.shuffleCount + 1 };
+      return { ...state, order: shuffleIds(state.order, action.seed), index: 0, direction: "none", shuffleCount: state.shuffleCount + 1 };
     case "restart":
-      return { ...state, index: 0, revealed: false, direction: "none" };
-  }
-}
-
-export const HIDE_MEANING_KEY = "fidel.review-deck.hide-meaning";
-
-type MinimalStorage = Pick<Storage, "getItem" | "setItem">;
-
-export function readHideMeaning(storage: MinimalStorage | undefined | null): boolean {
-  try {
-    return storage?.getItem(HIDE_MEANING_KEY) === "true";
-  } catch {
-    return false;
-  }
-}
-
-export function writeHideMeaning(storage: MinimalStorage | undefined | null, value: boolean) {
-  try {
-    storage?.setItem(HIDE_MEANING_KEY, String(value));
-  } catch {
-    // Private browsing or a full quota: the toggle still works for this visit.
+      return { ...state, index: 0, direction: "none" };
   }
 }
 

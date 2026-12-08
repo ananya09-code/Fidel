@@ -7,7 +7,7 @@ import { topicLabel } from "@/components/homepage-ui/labels";
 import { NoelAside } from "@/components/onboarding/NoelAside";
 import type { DeckWord } from "@/lib/api/reviews";
 import {
-  deckReducer, initialDeckState, learnedWordsLabel, readHideMeaning, writeHideMeaning,
+  deckReducer, initialDeckState, learnedWordsLabel,
 } from "@/lib/review-deck";
 import "./review.css";
 import "./flashcard-deck.css";
@@ -21,7 +21,7 @@ type Props = {
   onBack: () => void;
 };
 
-type Snapshot = { word: DeckWord; revealed: boolean; direction: "next" | "previous"; fromX: number };
+type Snapshot = { word: DeckWord; hidden: boolean; direction: "next" | "previous"; fromX: number };
 
 /* Motion language: cards are physical. They slide off the top of the stack,
    the next card rises from underneath, and flips settle with a small overshoot. */
@@ -29,6 +29,8 @@ const SETTLE = "cubic-bezier(.22,1,.36,1)";
 const THROW = "cubic-bezier(.32,.72,0,1)";
 const UNDER_1 = "translate3d(0,14px,0) scale(.955)";
 const UNDER_2 = "translate3d(0,28px,0) scale(.91)";
+const randomSeed = () => Math.floor(Math.random() * 2 ** 31);
+const now = () => performance.now();
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function Listen({ word, playing, onToggle }: { word: DeckWord; playing: boolean; onToggle: () => void }) {
@@ -47,38 +49,39 @@ function Meanings({ word }: { word: DeckWord }) {
   </dl>;
 }
 
-function CardFaces({ word, recall, revealed, playing, onToggleAudio }: {
-  word: DeckWord; recall: boolean; revealed: boolean; playing: boolean; onToggleAudio: () => void;
+function MeaningToggle({ word, hidden, onToggle }: { word: DeckWord; hidden: boolean; onToggle: () => void }) {
+  return <button
+    type="button" className={"deck-meaning-toggle" + (hidden ? " is-hidden" : "")} aria-pressed={hidden}
+    onClick={(event) => { event.stopPropagation(); onToggle(); }}
+    aria-label={(hidden ? "Show the meaning of " : "Hide the meaning of ") + word.text}
+  >
+    {hidden ? <Eye size={16} aria-hidden="true" /> : <EyeOff size={16} aria-hidden="true" />}
+    <span>{hidden ? "Show meaning" : "Hide meaning"}</span>
+  </button>;
+}
+
+/* One card, two faces: the meaning side, and (turned over) the word alone for guessing. */
+function CardFaces({ word, hidden, playing, onToggleAudio, onToggleMeaning }: {
+  word: DeckWord; hidden: boolean; playing: boolean; onToggleAudio: () => void; onToggleMeaning: () => void;
 }) {
   const topic = <span className="deck-topic">{topicLabel(word.category)}</span>;
-  if (!recall) {
-    return <div className="deck-card-inner">
-      <div className="deck-face deck-front is-study">
-        <div className="deck-face-top">{topic}<Listen word={word} playing={playing} onToggle={onToggleAudio} /></div>
-        <h2 className="deck-word">{word.text}</h2>
-        <Meanings word={word} />
-      </div>
-    </div>;
-  }
-  return <div className={"deck-card-inner is-3d" + (revealed ? " is-flipped" : "")}>
-    <div className="deck-face deck-front" aria-hidden={revealed} inert={revealed}>
-      <div className="deck-face-top">{topic}<Listen word={word} playing={playing} onToggle={onToggleAudio} /></div>
+  return <div className={"deck-card-inner is-3d" + (hidden ? " is-flipped" : "")}>
+    <div className="deck-face deck-front" aria-hidden={hidden} inert={hidden}>
+      <div className="deck-face-top">{topic}<span className="deck-face-actions"><MeaningToggle word={word} hidden={false} onToggle={onToggleMeaning} /><Listen word={word} playing={playing} onToggle={onToggleAudio} /></span></div>
       <h2 className="deck-word">{word.text}</h2>
-      <p className="deck-hint"><RotateCcw size={14} aria-hidden="true" />Tap the card to see the meaning</p>
+      <Meanings word={word} />
     </div>
-    <div className="deck-face deck-back" aria-hidden={!revealed} inert={!revealed}>
-      <div className="deck-face-top">{topic}<Listen word={word} playing={playing} onToggle={onToggleAudio} /></div>
-      <p className="deck-back-word">{word.text}</p>
-      <p className="deck-back-meaning">{word.meaning}</p>
-      <p className="deck-back-amharic" lang="am">{word.amharic ?? "Amharic translation unavailable"}</p>
+    <div className="deck-face deck-back" aria-hidden={!hidden} inert={!hidden}>
+      <div className="deck-face-top">{topic}<span className="deck-face-actions"><MeaningToggle word={word} hidden onToggle={onToggleMeaning} /><Listen word={word} playing={playing} onToggle={onToggleAudio} /></span></div>
+      <p className="deck-word" aria-hidden="true">{word.text}</p>
+      <p className="deck-guess">What does it mean?</p>
+      <p className="deck-hint"><RotateCcw size={14} aria-hidden="true" />Say it to yourself, then tap the card to check</p>
     </div>
   </div>;
 }
 
 export function FlashcardDeck({ words, total, isLoadingMore = false, loadMoreError, onRetryLoadMore, onBack }: Props) {
   const [state, dispatch] = useReducer(deckReducer, initialDeckState);
-  // The deck only renders in the browser (its data needs a signed-in session), so storage is safe to read here.
-  const [hideMeaning, setHideMeaning] = useState(() => readHideMeaning(typeof window === "undefined" ? null : window.localStorage));
   const [leaving, setLeaving] = useState<Snapshot | null>(null);
   const [dragX, setDragX] = useState(0);
   const [dragging, setDragging] = useState(false);
@@ -149,15 +152,15 @@ export function FlashcardDeck({ words, total, isLoadingMore = false, loadMoreErr
     settle();
     stopAudio();
     refocus.current = document.activeElement === cardRef.current;
-    if (current && !reducedMotion()) setLeaving({ word: current, revealed: state.revealed, direction, fromX: dragX });
+    if (current && !reducedMotion()) setLeaving({ word: current, hidden: state.hidden.includes(current.id), direction, fromX: dragX });
     setDragX(0);
     setDragging(false);
     dispatch({ type: direction });
   }
 
   function flip() {
-    if (!hideMeaning || !current || shuffling) return;
-    dispatch({ type: "flip" });
+    if (!current || shuffling) return;
+    dispatch({ type: "toggleMeaning" });
     if (reducedMotion() || !liftRef.current) return;
     track(liftRef.current.animate([
       { transform: "translate3d(0,0,0) scale(1)" },
@@ -171,7 +174,7 @@ export function FlashcardDeck({ words, total, isLoadingMore = false, loadMoreErr
     settle();
     stopAudio();
     setLeaving(null);
-    const seed = Math.floor(Math.random() * 2 ** 31);
+    const seed = randomSeed();
     if (reducedMotion()) {
       dispatch({ type: "shuffle", seed });
       return;
@@ -212,7 +215,7 @@ export function FlashcardDeck({ words, total, isLoadingMore = false, loadMoreErr
     void Promise.all(animations.map((animation) => animation?.finished)).then(() => {
       if (cancelled) return;
       setShuffling(false);
-      dispatch({ type: "shuffle", seed: Math.floor(Math.random() * 2 ** 31) });
+      dispatch({ type: "shuffle", seed: randomSeed() });
     }).catch(() => { if (!cancelled) setShuffling(false); });
     return () => { cancelled = true; };
   }, [shuffling]);
@@ -273,13 +276,6 @@ export function FlashcardDeck({ words, total, isLoadingMore = false, loadMoreErr
     }).catch(() => {});
   }, [leaving]);
 
-  function toggleHideMeaning() {
-    const next = !hideMeaning;
-    setHideMeaning(next);
-    writeHideMeaning(window.localStorage, next);
-    if (state.revealed) dispatch({ type: "flip" });
-  }
-
   function onKeyDown(event: ReactKeyboardEvent<HTMLElement>) {
     const target = event.target as HTMLElement;
     if (target.closest("input, textarea, select")) return;
@@ -302,7 +298,7 @@ export function FlashcardDeck({ words, total, isLoadingMore = false, loadMoreErr
   function onPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
     if (shuffling || (event.pointerType === "mouse" && event.button !== 0)) return;
     if ((event.target as HTMLElement).closest("button")) return;
-    pointer.current = { x: event.clientX, y: event.clientY, at: performance.now(), id: event.pointerId };
+    pointer.current = { x: event.clientX, y: event.clientY, at: now(), id: event.pointerId };
     event.currentTarget.setPointerCapture(event.pointerId);
   }
 
@@ -324,7 +320,7 @@ export function FlashcardDeck({ words, total, isLoadingMore = false, loadMoreErr
     const start = pointer.current;
     if (!start || start.id !== event.pointerId) return;
     const dx = event.clientX - start.x;
-    const elapsed = Math.max(performance.now() - start.at, 1);
+    const elapsed = Math.max(now() - start.at, 1);
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
     pointer.current = null;
     if (!dragging) {
@@ -348,29 +344,21 @@ export function FlashcardDeck({ words, total, isLoadingMore = false, loadMoreErr
   }
 
   const progress = count ? Math.min(state.index + (finished ? 0 : 1), count) / shownTotal : 0;
-  const recall = hideMeaning;
+  const hidden = current ? state.hidden.includes(current.id) : false;
 
   return <div className="fidel-review">
     <DeckHeader onBack={onBack} subtitle={learnedWordsLabel(shownTotal)} />
     <section className="deck" aria-label="Flashcards" onKeyDown={onKeyDown}>
       <div className="deck-toolbar">
-        <button
-          type="button" role="switch" aria-checked={hideMeaning}
-          className={"deck-switch" + (hideMeaning ? " is-on" : "")} onClick={toggleHideMeaning}
-        >
-          {hideMeaning ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
-          <span>Hide meaning</span>
-          <span className="deck-switch-track" aria-hidden="true"><span /></span>
-        </button>
+        <p className="deck-count" aria-live="polite">
+          {finished ? `All ${count} cards done` : `Card ${Math.min(state.index + 1, count)} of ${shownTotal}`}
+          {isLoadingMore && <span className="deck-count-loading"><LoaderCircle size={12} aria-hidden="true" className="review-spinner" />Loading more</span>}
+        </p>
         <button type="button" className="deck-tool" onClick={shuffle} disabled={count < 2 || shuffling}>
           <Shuffle size={16} aria-hidden="true" className={shuffling ? "is-spinning" : undefined} />Shuffle
         </button>
       </div>
       <div className="deck-progress" aria-hidden="true"><span style={{ transform: `scaleX(${progress})` }} /></div>
-      <p className="deck-count" aria-live="polite">
-        {finished ? `All ${count} cards done` : `Card ${Math.min(state.index + 1, count)} of ${shownTotal}`}
-        {isLoadingMore && <span className="deck-count-loading"><LoaderCircle size={12} aria-hidden="true" className="review-spinner" />Loading more</span>}
-      </p>
 
       <div className="deck-stage-clip">
         {finished ? <div className="deck-done" role="status">
@@ -388,18 +376,18 @@ export function FlashcardDeck({ words, total, isLoadingMore = false, loadMoreErr
             ref={leavingRef} aria-hidden="true" inert
             className={"deck-card is-leaving" + (leaving.direction === "previous" ? " is-tucking" : "")}
           >
-            <div className="deck-card-lift"><CardFaces word={leaving.word} recall={recall} revealed={leaving.revealed} playing={false} onToggleAudio={() => {}} /></div>
+            <div className="deck-card-lift"><CardFaces word={leaving.word} hidden={leaving.hidden} playing={false} onToggleAudio={() => {}} onToggleMeaning={() => {}} /></div>
           </div>}
           {current && <div
             key={current.id} ref={cardRef}
-            className={"deck-card" + (dragging ? " is-dragging" : "") + (recall ? " is-recall" : "")}
+            className={"deck-card" + (dragging ? " is-dragging" : "") + (hidden ? " is-hidden" : "")}
             tabIndex={0} role="group" aria-roledescription="flashcard"
-            aria-label={`${current.text}. Card ${state.index + 1} of ${shownTotal}.` + (recall ? (state.revealed ? " Meaning shown." : " Press Space to see the meaning.") : "")}
+            aria-label={`${current.text}. Card ${state.index + 1} of ${shownTotal}.` + (hidden ? " Meaning hidden. Press Space to show it." : " Press Space to hide the meaning.")}
             style={{ transform: `translate3d(${dragX}px,0,0) rotate(${dragX / 18}deg)` }}
             onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={resetDrag}
           >
             <div ref={liftRef} className="deck-card-lift">
-              <CardFaces word={current} recall={recall} revealed={state.revealed} playing={playingId === current.id} onToggleAudio={() => toggleAudio(current)} />
+              <CardFaces word={current} hidden={hidden} playing={playingId === current.id} onToggleAudio={() => toggleAudio(current)} onToggleMeaning={flip} />
             </div>
           </div>}
         </div>}
@@ -412,14 +400,11 @@ export function FlashcardDeck({ words, total, isLoadingMore = false, loadMoreErr
         <button type="button" className="deck-nav" onClick={() => move("previous")} disabled={state.index === 0 || shuffling} aria-label="Previous card">
           <ArrowLeft size={18} aria-hidden="true" /><span>Previous</span>
         </button>
-        {recall && <button type="button" className="deck-flip" onClick={flip} disabled={shuffling} aria-expanded={state.revealed}>
-          <RotateCcw size={16} aria-hidden="true" />{state.revealed ? "Flip back" : "Show meaning"}
-        </button>}
         <button type="button" className="deck-nav is-next" onClick={() => move("next")} disabled={shuffling} aria-label={state.index === count - 1 ? "Finish deck" : "Next card"}>
           <span>{state.index === count - 1 ? "Finish" : "Next"}</span><ArrowRight size={18} aria-hidden="true" />
         </button>
       </div>}
-      {!finished && <p className="deck-hint-keys">Swipe or use the arrow keys. {recall ? "Tap or press Space to flip." : "Turn on Hide meaning to test yourself."}</p>}
+      {!finished && <p className="deck-hint-keys">Hide a card’s meaning to test yourself. Swipe or use the arrow keys; Space hides or shows the meaning.</p>}
     </section>
   </div>;
 }
