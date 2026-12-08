@@ -43,3 +43,10 @@ An account with no due words should show its next date or a learning prompt;
 do not alter real timestamps to manufacture a due quiz. Automated tests and the
 local disposable preview cover time advancement. Files in `apps/.taste-skill/`
 are development fixtures and must not be included in deployment code.
+
+## Flashcard deck
+
+`GET /api/v1/reviews/deck` lists every learned word (answered correctly at
+least once, or marked learned by hand) as flashcards, newest first, with
+`limit`/`offset` paging. It is read only: browsing or flipping cards never
+changes `user_words`, review sessions or the spaced-repetition schedule.

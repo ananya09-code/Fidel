@@ -6,7 +6,7 @@ from random import SystemRandom
 from typing import Annotated, Generator, Literal
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import JSON, bindparam, text
 from sqlalchemy.orm import Session
 
@@ -14,7 +14,9 @@ from app.api.v1.endpoints.words import _audio_payload, _load_audio
 from app.core.clerk_auth import ClerkUser, get_current_user
 from app.db.database import SessionLocal
 from app.schemas.reviews import (
+    DeckWord,
     ReviewAnswer,
+    ReviewDeck,
     ReviewAnswerRequest,
     ReviewHistoryItem,
     ReviewOverview,
@@ -46,6 +48,10 @@ def _word_ids(value) -> list[UUID]:
     if isinstance(value, str):
         value = json.loads(value)
     return [UUID(str(item)) for item in value]
+
+
+def _as_uuid(value) -> UUID:
+    return value if isinstance(value, UUID) else UUID(str(value))
 
 
 def _load_words(
@@ -220,6 +226,47 @@ def get_spaced_reviews(
         next_review_at=min((item[1] for item in planned if item[1] > now), default=None),
         active_session=_session(db, active, user_id) if active else None,
         interval_days=list(INTERVAL_DAYS),
+    )
+
+
+@router.get("/deck", response_model=ReviewDeck)
+def get_review_deck(
+    current_user: Annotated[ClerkUser, Depends(get_current_user)],
+    language_code: Literal["om", "am", "ti"] | None = None,
+    limit: Annotated[int, Query(ge=1, le=500)] = 200,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    db: Session = Depends(get_db),
+) -> ReviewDeck:
+    """List learned words as flashcards. Read only: nothing is scheduled or saved.
+
+    A word is learned once it was answered correctly (``first_learned_at``)
+    or the learner marked it learned by hand in the Dictionary.
+    """
+    user_id = _user_id(db, current_user.user_id)
+    if user_id is None:
+        return ReviewDeck(data=[], total=0, next_offset=None)
+    params = {"user_id": user_id, "language_filter": language_code or "%"}
+    where = """
+        FROM user_words AS uw JOIN words AS w ON w.id = uw.word_id
+        WHERE uw.user_id = :user_id AND w.language_code LIKE :language_filter
+          AND (uw.first_learned_at IS NOT NULL OR uw.learning_state = 'learned')
+    """
+    total = db.execute(text("SELECT COUNT(*) " + where), params).scalar_one()
+    rows = db.execute(
+        text(
+            "SELECT uw.word_id, COALESCE(uw.first_learned_at, uw.last_seen_at) AS learned_at "
+            + where
+            + " ORDER BY learned_at DESC, uw.word_id DESC LIMIT :limit OFFSET :offset"
+        ),
+        {**params, "limit": limit, "offset": offset},
+    ).mappings().all()
+    learned = {str(row["word_id"]): row["learned_at"] for row in rows}
+    words = _load_words(db, [_as_uuid(row["word_id"]) for row in rows], user_id)
+    end = offset + len(rows)
+    return ReviewDeck(
+        data=[DeckWord(**word.model_dump(), learned_at=learned[str(word.id)]) for word in words],
+        total=total,
+        next_offset=end if end < total else None,
     )
 
 
