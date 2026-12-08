@@ -64,3 +64,22 @@ export async function completeReview(token: ApiToken, sessionId: string) {
   }
   return result;
 }
+
+export const deckWordSchema = reviewWordSchema.extend({ learned_at: z.string() });
+export const reviewDeckSchema = z.object({
+  data: z.array(deckWordSchema),
+  total: z.number().int().nonnegative(),
+  next_offset: z.number().int().nonnegative().nullable(),
+});
+export type DeckWord = z.infer<typeof deckWordSchema>;
+export type ReviewDeck = z.infer<typeof reviewDeckSchema>;
+/** Learned words as flashcards, newest first. Read only: nothing is saved. */
+export function getReviewDeck(
+  token: ApiToken, languageCode: LearningLanguage,
+  page: { offset?: number; limit?: number } = {}, signal?: AbortSignal,
+) {
+  const params = new URLSearchParams({
+    language_code: languageCode, offset: String(page.offset ?? 0), limit: String(page.limit ?? 200),
+  });
+  return apiFetch(`/api/v1/reviews/deck?${params}`, reviewDeckSchema, { ...authenticatedRequest(token), signal });
+}

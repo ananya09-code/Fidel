@@ -23,6 +23,7 @@ import {
   type ProgressSummary,
 } from "@/lib/api/learning";
 import { learningLanguageCodes, type LearningLanguage } from "@/lib/languages";
+import { reviewDeckKey } from "@/hooks/use-review-deck";
 
 export const Route = createFileRoute("/_app/Learn/$lessonId")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -106,6 +107,7 @@ function LessonPage() {
     void queryClient.invalidateQueries({ queryKey: ["auth", "dashboard", userId] });
     void queryClient.invalidateQueries({ queryKey: ["auth", "spaced-reviews", userId] });
     void queryClient.invalidateQueries({ queryKey: ["auth", "vocabulary-state", userId] });
+    void queryClient.invalidateQueries({ queryKey: reviewDeckKey(userId) });
   }
 
   async function finish() {

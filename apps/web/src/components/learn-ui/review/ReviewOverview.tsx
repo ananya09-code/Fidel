@@ -13,6 +13,7 @@ type Props = {
   isStarting?: boolean;
   error?: string | null;
   memoryCheck?: ReactNode;
+  deckEntry?: ReactNode;
 };
 
 export function ReviewHeader() {
@@ -24,7 +25,7 @@ function sessionDate(value: string) {
   return Number.isNaN(date.getTime()) ? "Date unavailable" : new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(date);
 }
 
-export function ReviewOverview({ data, onStart, isStarting = false, error, memoryCheck }: Props) {
+export function ReviewOverview({ data, onStart, isStarting = false, error, memoryCheck, deckEntry }: Props) {
   const [hideMeanings, setHideMeanings] = useState(false);
   const [showAllWords, setShowAllWords] = useState(false);
   const [showAllHistory, setShowAllHistory] = useState(false);
@@ -70,6 +71,7 @@ export function ReviewOverview({ data, onStart, isStarting = false, error, memor
       {canStart ? <button type="button" className="review-primary" disabled={isStarting} onClick={onStart}>{isStarting ? <LoaderCircle size={18} className="review-spinner" aria-hidden="true" /> : <ArrowRight size={18} aria-hidden="true" />}{active ? "Continue review" : "Start review"}{isStarting && <span className="sr-only" role="status">Preparing review</span>}</button> : <Link to="/Learn" className="review-primary">Explore lessons<ArrowRight size={18} aria-hidden="true" /></Link>}
     </section>
     {error && <p className="review-error" role="alert">{error}</p>}
+    {deckEntry}
     <div className="review-columns">
       <section className="review-queue" aria-labelledby="review-queue-title">
         <div className="review-section-heading"><div><h2 id="review-queue-title">Words to revisit</h2><p>{data.queue.length ? data.queue.length + " in the next review · " + categories + (categories === 1 ? " topic" : " topics") : "Your review queue is clear"}</p></div>{data.queue.length > 0 && <button type="button" className="review-text-button" aria-pressed={hideMeanings} onClick={() => setHideMeanings(!hideMeanings)}>{hideMeanings ? "Show meanings" : "Hide meanings"}</button>}</div>
