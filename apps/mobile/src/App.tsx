@@ -14,7 +14,7 @@ import { learningLanguages } from "@/lib/languages";
 import type { ApiToken } from "./api";
 import { Dictionary } from "./Dictionary";
 import { Home, Learn } from "./LearnerScreens";
-import { Profile, Settings, SignOut } from "./AccountScreens";
+import { Onboarding, Profile, Settings, SignOut } from "./AccountScreens";
 import { Lesson, Review } from "./Study";
 import { Quest } from "./Quest";
 import { HomePreview } from "./HomePreview";
@@ -184,13 +184,13 @@ function Learner({ token, onSignOut }: { token: ApiToken; onSignOut: () => Promi
       </View>
     </View>
     <ScrollView ref={scroll} key={lesson ?? (settings ? "Settings" : quest ? "Quest" : `${tab}-${topic ?? ""}`)} style={{ backgroundColor: color.paper }}
-      contentContainerStyle={[styles.body, ready && !lesson && !settings && !quest && tab === "Review" && styles.reviewBody]} keyboardShouldPersistTaps="handled">
+      contentContainerStyle={[styles.body, ready && !lesson && !quest && (settings || tab === "Review" || tab === "Dictionary" || tab === "Profile") && styles.wideBody]} keyboardShouldPersistTaps="handled">
       {prefs.isPending ? <Loading label="Loading your setup" /> : prefs.error || !prefs.data || !language ?
         <><Title>We couldn’t load your setup</Title><Problem error={prefs.error} retry={() => void prefs.refetch()} /><SignOut onSignOut={onSignOut} /></> :
-        !ready ? <Settings token={token} prefs={prefs.data} onboarding onSignOut={onSignOut} onStepChange={scrollTop}
+        !ready ? <Onboarding token={token} prefs={prefs.data} onSignOut={onSignOut} onStepChange={scrollTop}
           onAppearancePreview={setAppearanceDraft} /> :
         lesson ? <Lesson key={lesson} token={token} language={language} lessonId={lesson} back={back} onStepChange={scrollTop} /> :
-        settings ? <Settings token={token} prefs={prefs.data} onSignOut={onSignOut} onStepChange={scrollTop}
+        settings ? <Settings token={token} prefs={prefs.data} onSignOut={onSignOut}
           onAppearancePreview={setAppearanceDraft} /> :
         quest ? <Quest token={token} language={language} goDictionary={() => { setQuest(false); openDictionary(); }} /> :
         tab === "Home" ? <Home key={language} token={token} language={language} openLesson={openLesson} goLearn={() => setTab("Learn")}
@@ -223,7 +223,7 @@ function Learner({ token, onSignOut }: { token: ApiToken; onSignOut: () => Promi
 const styles = StyleSheet.create({
   shellWidth: { alignSelf: "center", width: "100%", maxWidth: 560, paddingHorizontal: 12 },
   body: { width: "100%", maxWidth: 560, alignSelf: "center", padding: 16, paddingBottom: 32, gap: 13 },
-  reviewBody: { maxWidth: 1164, paddingHorizontal: 18, paddingTop: 24 },
+  wideBody: { maxWidth: 1164, paddingHorizontal: 18, paddingTop: 24 },
   header: { borderBottomWidth: 1 },
   tabs: { flexDirection: "row", paddingHorizontal: 4, paddingVertical: 4 },
   tab: { flex: 1, minWidth: 0, minHeight: 56, justifyContent: "center", alignItems: "center", gap: 3, borderRadius: 8, paddingHorizontal: 1 },

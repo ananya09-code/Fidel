@@ -8,20 +8,27 @@ import { ReviewPractice } from "./Study";
 const client = new QueryClient();
 type Mode = "manual" | "spaced";
 
-export function ReviewPreview({ goLearn, goDictionary, scrollTop }: { goLearn: () => void; goDictionary: () => void; scrollTop: () => void }) {
-  const [mode, setMode] = useState<Mode>();
-  const [sessions, setSessions] = useState<Partial<Record<Mode, ReviewSession>>>({});
+function sampleSession(mode: Mode, practiceWords: ReviewSession["words"]): ReviewSession {
+  return { id: `sample-${mode}`, status: "in_progress", total_count: practiceWords.length,
+    correct_count: 0, started_at: new Date().toISOString(), completed_at: null,
+    words: practiceWords, answers: [], choice_words: words };
+}
+
+export function ReviewPreview({ goLearn, goDictionary, scrollTop, practiceWordId }: {
+  goLearn: () => void; goDictionary: () => void; scrollTop: () => void; practiceWordId?: string;
+}) {
+  const [sessions, setSessions] = useState<Partial<Record<Mode, ReviewSession>>>(() => {
+    const word = words.find(({ id }) => id === practiceWordId);
+    return word ? { manual: sampleSession("manual", [word]) } : {};
+  });
+  const [mode, setMode] = useState<Mode | undefined>(() => sessions.manual ? "manual" : undefined);
   const current = mode && sessions[mode];
 
   function start(selectedMode: Mode) {
     const previous = sessions[selectedMode];
     if (previous?.status !== "in_progress") {
       const practiceWords = selectedMode === "spaced" ? words.slice(0, sampleQuiz.due_count) : words;
-      setSessions((saved) => ({ ...saved, [selectedMode]: {
-        id: `sample-${selectedMode}`, status: "in_progress", total_count: practiceWords.length,
-        correct_count: 0, started_at: new Date().toISOString(), completed_at: null,
-        words: practiceWords, answers: [], choice_words: words,
-      } }));
+      setSessions((saved) => ({ ...saved, [selectedMode]: sampleSession(selectedMode, practiceWords) }));
     }
     setMode(selectedMode);
     scrollTop();

@@ -24,6 +24,7 @@ const icons = {
   play: require("../assets/ui/play.png"), pause: require("../assets/ui/pause.png"),
   volume: require("../assets/ui/volume.png"), chevron: require("../assets/ui/chevron.png"),
   bookmark: require("../assets/ui/bookmark.png"), alert: require("../assets/ui/alert.png"),
+  heart: require("../assets/ui/heart.png"), heartFilled: require("../assets/ui/heart-filled.png"),
   close: require("../assets/ui/close.png"),
 };
 
@@ -48,9 +49,9 @@ export function Label({ children, size = 15, strong = false, muted = false, styl
     strong && { fontFamily: "ManropeBold" }, style]}>{children}</Text>;
 }
 
-export function WordText({ children, size = 29, style }: { children: string; size?: number; style?: StyleProp<TextStyle> }) {
+export function WordText({ children, size = 29, style, regular = false, selectable = true }: { children: string; size?: number; style?: StyleProp<TextStyle>; regular?: boolean; selectable?: boolean }) {
   const color = usePalette();
-  return <Text selectable style={[{ color: color.ink, fontFamily: /[\u1200-\u137f]/.test(children) ? "Ethiopic" : "ManropeBold",
+  return <Text selectable={selectable} style={[{ color: color.ink, fontFamily: /[\u1200-\u137f]/.test(children) ? "Ethiopic" : regular ? "Manrope" : "ManropeBold",
     fontSize: size, lineHeight: Math.round(size * 1.43) }, style]}>{children}</Text>;
 }
 
@@ -77,24 +78,24 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
   return <View style={[styles.card, { backgroundColor: color.panel, borderColor: color.line }, style]}>{children}</View>;
 }
 
-export function Press({ children, label, onPress, style, disabled = false, selected, tab, expanded, dimDisabled = true }: {
+export function Press({ children, label, onPress, style, disabled = false, selected, checked, tab, expanded, dimDisabled = true, onFocusChange }: {
   children: ReactNode; label?: string; onPress: () => void; style?: StyleProp<ViewStyle>;
-  disabled?: boolean; selected?: boolean; tab?: boolean; expanded?: boolean; dimDisabled?: boolean;
+  disabled?: boolean; selected?: boolean; checked?: boolean; tab?: boolean; expanded?: boolean; dimDisabled?: boolean; onFocusChange?: (focused: boolean) => void;
 }) {
   const color = usePalette();
   const [focused, setFocused] = useState(false);
-  return <Pressable accessibilityRole={tab ? "tab" : "button"} accessibilityLabel={label}
-    accessibilityState={{ disabled, selected, expanded }} disabled={disabled} onPress={onPress}
-    onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+  return <Pressable accessibilityRole={tab ? "tab" : checked !== undefined ? "switch" : "button"} accessibilityLabel={label}
+    accessibilityState={{ disabled, selected, expanded, checked }} disabled={disabled} onPress={onPress}
+    onFocus={() => { setFocused(true); onFocusChange?.(true); }} onBlur={() => { setFocused(false); onFocusChange?.(false); }}
     style={({ pressed }) => [style, { opacity: disabled && dimDisabled ? 0.54 : pressed ? 0.72 : 1 },
       focused && { outlineColor: color.ink, outlineWidth: 2, outlineOffset: 1 }]}>
     {children}
   </Pressable>;
 }
 
-export function Button({ title, onPress, primary, disabled, icon, kind, busy, style }: {
+export function Button({ title, onPress, primary, disabled, icon, iconBefore = icon === "back", kind, busy, style }: {
   title: string; onPress: () => void; primary?: boolean; disabled?: boolean; icon?: IconName;
-  kind?: "gold" | "quiet"; busy?: boolean; style?: StyleProp<ViewStyle>;
+  kind?: "gold" | "quiet"; busy?: boolean; style?: StyleProp<ViewStyle>; iconBefore?: boolean;
 }) {
   const color = usePalette();
   const background = kind === "gold" ? color.gold : primary ? color.action : kind === "quiet" ? "transparent" : color.panel;
@@ -103,9 +104,9 @@ export function Button({ title, onPress, primary, disabled, icon, kind, busy, st
     backgroundColor: background, borderColor: primary || kind ? background : color.line,
   }, style]}>
     {busy && <ActivityIndicator color={ink} />}
-    {icon === "back" && !busy && <Icon name={icon} size={17} tint={ink} />}
+    {icon && iconBefore && !busy && <Icon name={icon} size={17} tint={ink} />}
     <Label strong size={14} style={{ color: ink, textAlign: "center", flexShrink: 1 }}>{title}</Label>
-    {icon && icon !== "back" && !busy && <Icon name={icon} size={17} tint={ink} />}
+    {icon && !iconBefore && !busy && <Icon name={icon} size={17} tint={ink} />}
   </Press>;
 }
 

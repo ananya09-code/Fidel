@@ -1,20 +1,19 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { View } from "react-native";
-import { submitSentenceAnswer, type SentenceExercise } from "@/lib/api/sentences";
+import type { SentenceAnswerResult, SentenceExercise } from "@/lib/api/sentences";
 import type { LearningLanguage } from "@/lib/languages";
-import type { ApiToken } from "./api";
 import { Character } from "./Character";
 import { Audio, Button, Card, Copy, grow, Heading, Label, Press, Problem, row, usePalette, WordText } from "./ui";
 
-export function SentenceRound({ token, language, exercise, onContinue }: {
-  token: ApiToken; language: LearningLanguage; exercise: SentenceExercise; onContinue: () => void;
+export function SentenceRound({ language, exercise, onSubmit, onContinue }: {
+  language: LearningLanguage; exercise: SentenceExercise; onSubmit: (ids: string[]) => Promise<SentenceAnswerResult>; onContinue: () => void;
 }) {
   const color = usePalette();
   const client = useQueryClient();
   const [selected, setSelected] = useState<string[]>([]);
   const save = useMutation({
-    mutationFn: () => submitSentenceAnswer(token, exercise.id, selected),
+    mutationFn: () => onSubmit(selected),
     onSuccess: () => { void client.invalidateQueries({ queryKey: ["dashboard", language] }); },
   });
   const result = save.data;
@@ -35,7 +34,7 @@ export function SentenceRound({ token, language, exercise, onContinue }: {
       <View style={[row, { flexWrap: "wrap" }]}>
         {selected.length ? selected.map((id) => {
           const tile = exercise.tiles.find((entry) => entry.id === id)!;
-          return <Press key={id} label={`Remove ${tile.text}`} disabled={save.isPending} onPress={() => { setSelected(selected.filter((item) => item !== id)); save.reset(); }}
+          return <Press key={id} label={`Remove ${tile.text}`} disabled={save.isPending || !!result?.is_correct} onPress={() => { setSelected(selected.filter((item) => item !== id)); save.reset(); }}
             style={{ minHeight: 44, paddingHorizontal: 10, justifyContent: "center", borderRadius: 6, backgroundColor: color.tint, borderWidth: 1, borderColor: color.line }}>
             <WordText size={17}>{tile.text}</WordText>
           </Press>;
@@ -55,6 +54,6 @@ export function SentenceRound({ token, language, exercise, onContinue }: {
     </Card>}
     {save.error && <Problem error={save.error} />}
     {!result?.is_correct && <Button title="Check" kind="gold" icon="arrow" disabled={selected.length !== exercise.tiles.length} busy={save.isPending} onPress={() => save.mutate()} />}
-    <Button title={result?.is_correct ? "Continue practice" : "Skip for now"} kind="quiet" onPress={onContinue} />
+    <Button title={result?.is_correct ? "Continue practice" : "Skip for now"} kind="quiet" disabled={save.isPending} onPress={onContinue} />
   </>;
 }
