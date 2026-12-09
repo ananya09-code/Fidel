@@ -10,6 +10,7 @@ import { ReviewHeader, ReviewOverview } from "@/components/learn-ui/review/Revie
 import { MemoryCheck } from "@/components/learn-ui/review/MemoryCheck";
 import { FlashcardDeck } from "@/components/learn-ui/review/FlashcardDeck";
 import { FlashcardDeckEntry } from "@/components/learn-ui/review/FlashcardDeckEntry";
+import { SentenceReviewEntry } from "@/components/learn-ui/sentences/SentenceReviewEntry";
 import { reviewDeckKey, useReviewDeck } from "@/hooks/use-review-deck";
 import { usePreferences } from "@/hooks/use-preferences";
 import type { LearningLanguage } from "@/lib/languages";
@@ -119,7 +120,7 @@ function QuizReviewPage() {
 
   const active = session && session.course === languageCode ? session.value : null;
   if (!active) {
-    return <ReviewOverview data={overview.data} memoryCheck={<MemoryCheck />} deckEntry={<FlashcardDeckEntry />} onStart={() => void begin()} isStarting={isStarting} error={actionError} />;
+    return <ReviewOverview data={overview.data} memoryCheck={<MemoryCheck />} deckEntry={<><FlashcardDeckEntry /><SentenceReviewEntry /></>} onStart={() => void begin()} isStarting={isStarting} error={actionError} />;
   }
 
   const words: FlashcardWord[] = active.words.map((word) => ({

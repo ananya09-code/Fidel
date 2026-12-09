@@ -29,6 +29,7 @@ import { Route as SignInSplatRouteImport } from './routes/sign-in.$'
 import { Route as SignUpSplatRouteImport } from './routes/sign-up.$'
 import { Route as AppLearnIndexRouteImport } from './routes/_app/Learn/index'
 import { Route as AppLearnLessonIdRouteImport } from './routes/_app/Learn/$lessonId'
+import { Route as AppReviewSentencesRouteImport } from './routes/_app/review_.sentences'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -129,6 +130,11 @@ const AppLearnLessonIdRoute = AppLearnLessonIdRouteImport.update({
   path: '/$lessonId',
   getParentRoute: () => AppLearnRouteRoute,
 } as any)
+const AppReviewSentencesRoute = AppReviewSentencesRouteImport.update({
+  id: '/review_/sentences',
+  path: '/review/sentences',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -149,6 +155,7 @@ export interface FileRoutesByFullPath {
   '/sign-in/$': typeof SignInSplatRoute
   '/sign-up/$': typeof SignUpSplatRoute
   '/Learn/$lessonId': typeof AppLearnLessonIdRoute
+  '/review/sentences': typeof AppReviewSentencesRoute
   '/Learn/': typeof AppLearnIndexRoute
 }
 export interface FileRoutesByTo {
@@ -169,6 +176,7 @@ export interface FileRoutesByTo {
   '/sign-in/$': typeof SignInSplatRoute
   '/sign-up/$': typeof SignUpSplatRoute
   '/Learn/$lessonId': typeof AppLearnLessonIdRoute
+  '/review/sentences': typeof AppReviewSentencesRoute
   '/Learn': typeof AppLearnIndexRoute
 }
 export interface FileRoutesById {
@@ -192,6 +200,7 @@ export interface FileRoutesById {
   '/sign-in/$': typeof SignInSplatRoute
   '/sign-up/$': typeof SignUpSplatRoute
   '/_app/Learn/$lessonId': typeof AppLearnLessonIdRoute
+  '/_app/review_/sentences': typeof AppReviewSentencesRoute
   '/_app/Learn/': typeof AppLearnIndexRoute
 }
 export interface FileRouteTypes {
@@ -215,6 +224,7 @@ export interface FileRouteTypes {
     | '/sign-in/$'
     | '/sign-up/$'
     | '/Learn/$lessonId'
+    | '/review/sentences'
     | '/Learn/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -235,6 +245,7 @@ export interface FileRouteTypes {
     | '/sign-in/$'
     | '/sign-up/$'
     | '/Learn/$lessonId'
+    | '/review/sentences'
     | '/Learn'
   id:
     | '__root__'
@@ -257,6 +268,7 @@ export interface FileRouteTypes {
     | '/sign-in/$'
     | '/sign-up/$'
     | '/_app/Learn/$lessonId'
+    | '/_app/review_/sentences'
     | '/_app/Learn/'
   fileRoutesById: FileRoutesById
 }
@@ -412,6 +424,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppLearnLessonIdRouteImport
       parentRoute: typeof AppLearnRouteRoute
     }
+    '/_app/review_/sentences': {
+      id: '/_app/review_/sentences'
+      path: '/review/sentences'
+      fullPath: '/review/sentences'
+      preLoaderRoute: typeof AppReviewSentencesRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
   }
 }
 
@@ -439,6 +458,7 @@ interface AppRouteRouteChildren {
   AppReviewRoute: typeof AppReviewRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppTestRoute: typeof AppTestRoute
+  AppReviewSentencesRoute: typeof AppReviewSentencesRoute
 }
 
 const AppRouteRouteChildren: AppRouteRouteChildren = {
@@ -451,6 +471,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppReviewRoute: AppReviewRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppTestRoute: AppTestRoute,
+  AppReviewSentencesRoute: AppReviewSentencesRoute,
 }
 
 const AppRouteRouteWithChildren = AppRouteRoute._addFileChildren(

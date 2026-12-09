@@ -1,25 +1,38 @@
 # Build a sentence content
 
-Exercises are authored as JSON and must be checked by a fluent speaker before import. No sample translation or sentence is shipped as published learning content.
+Sentences are written as a CSV file, one sentence per row, and imported from the admin **Audio review** page (choose **Sentences** under Record, then **Choose CSV file**). The page checks every row against the approved dictionary before anything is written. The same file can be checked from the command line:
 
-Each item needs `language_code` (`am`, `om`, or `ti`), `sentence` (the full spoken text), `meaning` (English), `meaning_amharic`, `tiles`, and `accepted_order`. A tile has `word` (the exact text of an existing approved vocabulary entry) and `text` (the form shown in the sentence). `accepted_order` lists the zero-based tile indexes in correct order. Repeated words may appear in multiple tiles.
-
-```json
-[
-  {
-    "language_code": "om",
-    "sentence": "<speaker-reviewed sentence>",
-    "meaning": "<speaker-reviewed meaning>",
-    "meaning_amharic": "<speaker-reviewed Amharic meaning>",
-    "tiles": [
-      {"word": "<exact approved word>", "text": "<display form>"},
-      {"word": "<exact approved word>", "text": "<display form>"}
-    ],
-    "accepted_order": [1, 0]
-  }
-]
+```
+uv run python scripts/import_sentences.py --file data/sentences/oromo_first_50.csv          # file checks only
+uv run python scripts/import_sentences.py --file data/sentences/oromo_first_50.csv --write  # check words and import
 ```
 
-Preview with `uv run python scripts/import_sentences.py --file reviewed.json`. After migration `0014_sentence_building` is applied to the intended database and the content is reviewed, add `--write` to insert draft sentences and their exercise definitions. The command is idempotent for an existing sentence; changing an existing exercise requires an editorial review and a separate update. In Audio review, select **Sentences**, generate recordings, and approve each recording. The learner exercise stays locked until the full sentence audio is approved and the learner has learned every required word.
+## Columns
 
-`starter_sentences.json` reuses two already-approved Oromo phrase texts and their English and Amharic meanings from the vocabulary catalog, split into approved word tiles. The sentence audio is new and remains unpublished until it is generated and approved. Amharic and Tigrinya need more approved prerequisite words before comparable sentence exercises can be imported.
+| Column | Required | Notes |
+| --- | --- | --- |
+| `language_code` | yes | `am`, `om` or `ti` |
+| `sentence` | yes | Exactly as it is spoken and shown, with punctuation |
+| `meaning` | yes | English meaning |
+| `meaning_amharic` | yes | Amharic meaning |
+| `words` | yes | The sentence's words in the correct order, separated by `\|`. When a word appears in a different form from its dictionary entry, write `shown=dictionary`, for example `dhugi=dhuguu`. Dictionary words match without regard to capitals |
+| `other_orders` | no | More correct orders as 1-based positions, separated by `;`, for example `2 1 3 4` |
+
+```csv
+language_code,sentence,meaning,meaning_amharic,words,other_orders
+om,"Koottu, buna dhugi.",Come and drink coffee.,ና፣ ቡና ጠጣ።,Koottu|buna|dhugi=dhuguu,
+om,"Ani kaleessa magaalaa deeme.",I went to the city yesterday.,ትናንት ወደ ከተማ ሄድኩ።,Ani|kaleessa|magaalaa|deeme=deemuu,2 1 3 4
+```
+
+## Rules
+
+- Every sentence has **at least three words** (at most twelve). The learner API also leaves out any older sentence with fewer than three words.
+- Every dictionary word must already be an approved word in that language.
+- A row that fails a check is listed with the reason and left out; the other rows can still be imported.
+- Importing never changes an existing sentence. Changing one needs an editorial review and a separate update.
+- Imported sentences are drafts. Generate their voice in Audio review and approve each recording; only then can a learner see the sentence, and only once they have learned every word in it.
+
+## Files
+
+- `oromo_first_50.csv`: the first 50 Afaan Oromoo sentences, built only from words in `../vocabulary/afaan_oromoo_vocabulary.csv`. They were drafted for Fidel and **need a fluent speaker's check** before their audio is approved.
+- `starter_sentences.json`: the two original two-word Oromo exercises in the older JSON format. They are below the three-word minimum, so learners no longer see them.

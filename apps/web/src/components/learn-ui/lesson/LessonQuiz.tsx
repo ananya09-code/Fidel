@@ -17,7 +17,7 @@ import { usePreferences } from "@/hooks/use-preferences";
 import { playFeedbackSound, prepareFeedbackSound } from "@/lib/feedback-sounds";
 import { characterFor, reviewCharacterFor } from "@/lib/character-cast";
 import { playFeedbackHaptic } from "@/lib/feedback-haptics";
-import { getSentenceExercises, type SentenceExercise } from "@/lib/api/sentences";
+import { getSentenceExercises, sentenceQueryKey, type SentenceExercise } from "@/lib/api/sentences";
 import { SentenceRound } from "./SentenceRound";
 import { sentenceUnlockedBy } from "./sentence-plan";
 import { createAnswerSaveQueue, type SaveQueueState } from "./answer-save-queue";
@@ -80,7 +80,7 @@ export function LessonQuiz({
   saveQueue.current ??= createAnswerSaveQueue({ onChange: setSaveState });
   // Loaded once up front so a correct answer can offer a sentence without waiting.
   const sentenceCatalogue = useQuery({
-    queryKey: ["auth", "sentence-exercises", userId, languageCode],
+    queryKey: sentenceQueryKey(userId, languageCode),
     queryFn: ({ signal }) => getSentenceExercises(getToken, languageCode, signal),
     enabled: variant === "practice" && Boolean(onAnswer) && Boolean(userId),
     retry: false,
@@ -177,7 +177,8 @@ export function LessonQuiz({
       questionIndex: currentIndex,
       ...(remembered === undefined ? {} : { questionType: "self_review" as const, remembered }),
     });
-    if (variant === "practice" && right && sentenceCatalogue.data) {
+    // One sentence per practice session keeps the lesson about its words.
+    if (variant === "practice" && right && sentenceCatalogue.data && shownSentences.current.size === 0) {
       const learned = new Set(questions
         .filter((question) => savedAnswers[question.word.id] === question.word.id)
         .map((question) => question.word.word));

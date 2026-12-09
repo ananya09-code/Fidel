@@ -1,6 +1,8 @@
-"""Preview or import editor-reviewed sentence exercises after migration 0014.
+"""Preview or import sentence exercises after migration 0014.
 
-Run from apps/api: uv run python scripts/import_sentences.py --file path.json
+Run from apps/api: uv run python scripts/import_sentences.py --file sentences.csv
+(the admin Audio review page can import the same CSV). Reviewed JSON manifests
+in the older format are still accepted.
 Writing requires an explicit --write. New sentence catalogue entries remain drafts
 until their complete audio recording is approved in the admin review workflow.
 """
@@ -9,13 +11,20 @@ import argparse
 import json
 import sys
 from pathlib import Path
-from uuid import uuid4
 
-from sqlalchemy import JSON, bindparam, text
+from sqlalchemy import text
 
 API_ROOT = Path(__file__).resolve().parents[1]
 if str(API_ROOT) not in sys.path:
     sys.path.insert(0, str(API_ROOT))
+
+from app.services.sentence_csv import (  # noqa: E402
+    MIN_WORDS,
+    check_against_catalogue,
+    import_ready_rows,
+    insert_sentence,
+    parse_sentence_csv,
+)
 
 
 def validate_item(item: dict, index: int) -> dict:
@@ -34,8 +43,8 @@ def validate_item(item: dict, index: int) -> dict:
         raise ValueError(f"{label}: provide an English meaning.")
     if not isinstance(meaning_amharic, str) or not meaning_amharic.strip():
         raise ValueError(f"{label}: provide an Amharic meaning.")
-    if not isinstance(tiles, list) or not 2 <= len(tiles) <= 24:
-        raise ValueError(f"{label}: provide 2–24 tiles.")
+    if not isinstance(tiles, list) or not MIN_WORDS <= len(tiles) <= 24:
+        raise ValueError(f"{label}: a sentence needs {MIN_WORDS}–24 word tiles.")
     for tile in tiles:
         if not isinstance(tile, dict) or not isinstance(tile.get("word"), str) or not tile["word"].strip() or not isinstance(tile.get("text"), str) or not tile["text"].strip():
             raise ValueError(f"{label}: every tile needs an existing word and displayed text.")
@@ -46,6 +55,7 @@ def validate_item(item: dict, index: int) -> dict:
 
 
 def import_items(connection, items: list[dict]) -> tuple[int, int]:
+    """Insert reviewed JSON items as draft sentences with the shared insert step."""
     created = existing = 0
     for item in items:
         word_ids = []
@@ -56,38 +66,50 @@ def import_items(connection, items: list[dict]) -> tuple[int, int]:
             if word_id is None:
                 raise ValueError(f"Missing approved {item['language_code']} prerequisite word: {tile['word']}")
             word_ids.append(word_id)
-        sentence_id = connection.execute(text("""INSERT INTO words (id,language_code,text,content_type,difficulty,status)
-            VALUES (:id,:lang,:sentence,'sentence','beginner','draft')
-            ON CONFLICT (language_code,text) DO NOTHING RETURNING id"""),
-            {"id": uuid4(), "lang": item["language_code"], "sentence": item["sentence"]}).scalar_one_or_none()
-        if sentence_id is None:
-            sentence_id = connection.execute(text("SELECT id FROM words WHERE language_code=:lang AND text=:sentence"),
-                {"lang": item["language_code"], "sentence": item["sentence"]}).scalar_one()
-            existing += 1
-        else:
-            created += 1
-        kind = connection.execute(text("SELECT content_type FROM words WHERE id=:id"), {"id": sentence_id}).scalar_one()
-        if kind != "sentence":
+        kind = connection.execute(text("SELECT content_type FROM words WHERE language_code=:lang AND text=:sentence"),
+            {"lang": item["language_code"], "sentence": item["sentence"]}).scalar_one_or_none()
+        if kind is not None and kind != "sentence":
             raise ValueError(f"Existing catalogue entry is not a sentence: {item['sentence']}")
-        for code, value in (("en", item["meaning"]), ("am", item["meaning_amharic"])):
-            connection.execute(text("""INSERT INTO word_translations (id,word_id,language_code,meaning)
-                VALUES (:id,:word,:lang,:meaning) ON CONFLICT (word_id,language_code,meaning) DO NOTHING"""),
-                {"id": uuid4(), "word": sentence_id, "lang": code, "meaning": value})
-        tiles = [{"id": str(index), "text": tile["text"], "word_id": str(word_ids[index])} for index, tile in enumerate(item["tiles"])]
-        connection.execute(text("""INSERT INTO sentence_exercises (id,sentence_word_id,tiles,accepted_orders)
-            VALUES (:id,:word,:tiles,:orders) ON CONFLICT (sentence_word_id) DO NOTHING""").bindparams(
-                bindparam("tiles", type_=JSON), bindparam("orders", type_=JSON)),
-            {"id": uuid4(), "word": sentence_id, "tiles": tiles,
-             "orders": [[str(index) for index in item["accepted_order"]]]})
+        if insert_sentence(connection, language_code=item["language_code"], sentence=item["sentence"],
+                           meaning=item["meaning"], meaning_amharic=item["meaning_amharic"], word_ids=word_ids,
+                           tile_texts=[tile["text"] for tile in item["tiles"]], orders=[item["accepted_order"]]):
+            created += 1
+        else:
+            existing += 1
     return created, existing
+
+
+def import_csv(path: Path, write: bool) -> int:
+    rows = parse_sentence_csv(path.read_text(encoding="utf-8"))
+    local = [row for row in rows if row.problems]
+    for row in local:
+        print(f"Line {row.line}: {' '.join(row.problems)}", file=sys.stderr)
+    print(f"Read {len(rows)} sentence(s); {len(rows) - len(local)} pass the file checks.")
+    if not write:
+        print("Preview only. Add --write to check words against the database and import.")
+        return 1 if local else 0
+    from app.db.database import engine
+    with engine.begin() as connection:
+        check_against_catalogue(connection, rows)
+        for row in rows:
+            if row.problems and row not in local:
+                print(f"Line {row.line}: {' '.join(row.problems)}", file=sys.stderr)
+        imported = import_ready_rows(connection, rows)
+    skipped = sum(row.status == "problem" for row in rows)
+    existing = sum(row.status == "exists" for row in rows)
+    print(f"Imported {imported} draft sentence(s); {existing} already existed; {skipped} need fixing. "
+          "Generate and approve audio in Audio review before learners see them.")
+    return 1 if skipped else 0
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--file", type=Path, required=True, help="Editor-reviewed JSON manifest")
+    parser.add_argument("--file", type=Path, required=True, help="Sentence CSV file, or a reviewed JSON manifest")
     parser.add_argument("--write", action="store_true", help="Insert drafts and exercises into the configured database")
     args = parser.parse_args()
     try:
+        if args.file.suffix.lower() == ".csv":
+            return import_csv(args.file, args.write)
         raw = json.loads(args.file.read_text(encoding="utf-8"))
         if not isinstance(raw, list):
             raise ValueError("The manifest must be an array.")
@@ -101,7 +123,7 @@ def main() -> int:
             created, existing = import_items(connection, items)
         print(f"Imported {created} draft sentence(s); {existing} already existed. Review audio before learners can use them.")
         return 0
-    except (OSError, ValueError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError, json.JSONDecodeError) as exc:  # SentenceCsvError is a ValueError
         print(f"Import failed: {exc}", file=sys.stderr)
         return 1
 
