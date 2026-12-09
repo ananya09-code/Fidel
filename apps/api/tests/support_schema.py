@@ -67,6 +67,7 @@ words = Table(
         name="words_content_type_check",
     ),
     CheckConstraint("status IN ('draft','approved')", name="words_status_check"),
+    UniqueConstraint("language_code", "text", name="words_language_text_unique"),
 )
 
 word_translations = Table(
@@ -83,6 +84,7 @@ word_translations = Table(
         nullable=False,
         server_default=text("CURRENT_TIMESTAMP"),
     ),
+    UniqueConstraint("word_id", "language_code", "meaning", name="word_translations_unique"),
 )
 
 users = Table(

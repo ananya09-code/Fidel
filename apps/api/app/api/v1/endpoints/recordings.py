@@ -25,6 +25,9 @@ from app.schemas.recordings import (
     RetryRequest,
     RetryResponse,
     ReviewSummary,
+    SentenceImportRequest,
+    SentenceImportResult,
+    SentenceImportRow,
     StartBatchRequest,
     TrimRequest,
 )
@@ -47,6 +50,12 @@ from app.services.audio_batches import (
     retry_failed_recordings,
     run_batch,
     validate_batch_size,
+)
+from app.services.sentence_csv import (
+    SentenceCsvError,
+    check_against_catalogue,
+    import_ready_rows,
+    parse_sentence_csv,
 )
 from app.services.speech import LANGUAGE_CODE, SPEED, resolve_voice, list_available_voices
 from app.services.storage import audio_exists, generate_audio_url
@@ -747,3 +756,33 @@ def get_batch_status(
 
 
 __all__ = ["router", "DEFAULT_BATCH_SIZE"]
+
+
+@router.post("/sentences/import", response_model=SentenceImportResult)
+def import_sentences(
+    payload: SentenceImportRequest,
+    db: Session = Depends(get_db),
+    reviewer: str = Depends(require_admin),
+) -> SentenceImportResult:
+    """Check a sentence CSV against approved words; with ``write`` import the ready rows as drafts."""
+    del reviewer
+    try:
+        rows = parse_sentence_csv(payload.csv)
+    except SentenceCsvError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    connection = db.connection()
+    check_against_catalogue(connection, rows)
+    imported = 0
+    if payload.write:
+        imported = import_ready_rows(connection, rows)
+        db.commit()
+    return SentenceImportResult(
+        rows=[SentenceImportRow(
+            line=row.line, language_code=row.language_code, sentence=row.sentence, meaning=row.meaning,
+            words=[tile.text for tile in row.tiles], status=row.status, problems=row.problems,
+        ) for row in rows],
+        ready=sum(row.status == "ready" for row in rows),
+        existing=sum(row.status == "exists" for row in rows),
+        problems=sum(row.status == "problem" for row in rows),
+        imported=imported,
+    )
