@@ -5,6 +5,7 @@ import { useAuth } from "@clerk/tanstack-react-start";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
 
 import { usePreferences, useUpdatePreferences } from "@/hooks/use-preferences";
+import { NoelGuide } from "@/components/onboarding/NoelGuide";
 import { characterFor } from "@/lib/character-cast";
 import { TOUR_VERSION, UPDATE_VERSION } from "@/lib/first-run";
 import "./guide.css";
@@ -222,18 +223,19 @@ export function GuideExperience() {
   const stop = stops[step];
   const companion = characterFor(preferences.data?.learning_language ?? "om", "student");
   const bubble = mode === "tour"
-    ? tipOpen ? stop.tip : step === 0 ? `Your goal is ${preferences.data?.daily_goal_words ?? 5} words today. I’ll keep count with you.` : stop.bubble
+    ? tipOpen ? stop.tip : step === 0 ? `Your goal is ${preferences.data?.daily_goal_words ?? 5} words today. I’ll keep count with you.` : stop.destination === "Quest" ? `This is ${companion.name}. You’ll meet them in the village.` : stop.bubble
     : tipOpen ? "Try a village conversation after you collect a few words." : "I’ve found a few new ways for us to practise.";
   const position: CSSProperties | undefined = mode === "tour" ? { top: panelPosition.top, left: panelPosition.left } : undefined;
   return <>
   {mode === "tour" && highlight && <div className="guide-spotlight" aria-hidden="true" style={{ top: highlight.top - 6, left: highlight.left - 6, width: highlight.width + 12, height: highlight.height + 12 }} />}
   <aside ref={panel} className={`guide-panel${mode === "tour" ? " is-tour" : ""}`} style={position} role="dialog" aria-modal="false" aria-labelledby="guide-title" aria-describedby="guide-copy">
-    <div className="guide-top"><span className="guide-journey">A little walk with {companion.name}</span><button type="button" className="guide-close" onClick={() => void close()} disabled={update.isPending} aria-label={mode === "tour" ? "Close tour" : "Close what's new"}><X size={18} /></button></div>
+    <div className="guide-top"><span className="guide-journey">A little walk with Noel</span><button type="button" className="guide-close" onClick={() => void close()} disabled={update.isPending} aria-label={mode === "tour" ? "Close tour" : "Close what's new"}><X size={18} /></button></div>
     <div className="guide-scene">
-      <button type="button" className="guide-character" aria-label={`${tipOpen ? "Show message from" : "Ask"} ${companion.name}${tipOpen ? "" : " for a tip"}`} aria-pressed={tipOpen} onClick={() => { setTipOpen((open) => !open); setCharacterBeat((beat) => beat + 1); }}>
-        <img key={characterBeat} src={companion.image} alt="" width="88" height="118" />
+      <button type="button" className="guide-character" aria-label={`${tipOpen ? "Show message from" : "Ask"} Noel${tipOpen ? "" : " for a tip"}`} aria-pressed={tipOpen} onClick={() => { setTipOpen((open) => !open); setCharacterBeat((beat) => beat + 1); }}>
+        <span key={characterBeat} className="guide-noel"><NoelGuide step={tipOpen ? 2 : step === 0 ? 0 : step === stops.length - 1 ? 5 : 1} /></span>
       </button>
-      <div className="guide-speech" aria-live="polite"><strong>{companion.name}</strong><p key={`${mode}-${step}-${tipOpen}`}>{bubble}</p><span>{tipOpen ? "Tap to hear the first thought" : "Tap your guide for a tip"}</span></div>
+      {mode === "tour" && stop.destination === "Quest" && !tipOpen && <img className="guide-companion" src={companion.image} alt={companion.name} width="44" height="59" />}
+      <div className="guide-speech" aria-live="polite"><strong>Noel</strong><p key={`${mode}-${step}-${tipOpen}`}>{bubble}</p><span>{tipOpen ? "Tap to hear the first thought" : "Tap your guide for a tip"}</span></div>
     </div>
     {mode === "tour" ? <>
       <p className="guide-progress">{step + 1} of {stops.length} · {stop.destination}</p>

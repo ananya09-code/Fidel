@@ -80,6 +80,9 @@ body:has(.fidel-app)::before,body:has(.fidel-app)::after { display:none; }
 .app-page-state h2 { font-size:18px; font-weight:500; margin:0; line-height:1.4; }
 .app-page-state p { color:var(--ui-muted); margin:10px 0 0; font-size:14px; line-height:1.6; overflow-wrap:anywhere; }
 .app-page-state button { margin-top:20px; }
+.app-page-state-noel { margin-top:14px; }
+.app-page-state .app-page-state-noel p { margin:1px 0 0; font-size:12px; line-height:1.4; }
+.app-standalone-noel { width:120px; }
 .app-page-state.is-loading { justify-content:center; align-items:center; min-height:240px; background:transparent; }
 .app-page-state.is-loading > svg { color:var(--ui-gold); margin:0; }
 .app-page-state.is-loading.is-compact { min-height:120px; }

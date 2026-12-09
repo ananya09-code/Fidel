@@ -173,7 +173,11 @@ test("expired-session page states offer sign-in while ordinary errors keep retry
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
   }).outputText;
   const exports = {}, realRequire = createRequire(import.meta.url);
-  new Function("require", "exports", code)(name => name === "@/lib/api" ? api : name.endsWith(".css") ? {} : realRequire(name), exports);
+  const noel = {
+    "@/components/onboarding/NoelAside": { NoelAside: ({ children }) => React.createElement("aside", null, children) },
+    "@/lib/noel": { noelStuckLine: () => "Noel stuck note" },
+  };
+  new Function("require", "exports", code)(name => name === "@/lib/api" ? api : name in noel ? noel[name] : name.endsWith(".css") ? {} : realRequire(name), exports);
   const render = description => renderToStaticMarkup(React.createElement(exports.PageState, {
     kind: "error", title: "Couldn’t load reviews", description, actionLabel: "Try again", onAction() {},
   }));
@@ -182,4 +186,6 @@ test("expired-session page states offer sign-in while ordinary errors keep retry
   assert.doesNotMatch(render(api.SESSION_EXPIRED_MESSAGE), /Try again/);
   assert.match(render("Connection interrupted"), /Try again/);
   assert.doesNotMatch(render("Connection interrupted"), /href="\/sign-in"/);
+  assert.match(render("Connection interrupted"), /Noel stuck note/);
+  assert.doesNotMatch(render(api.SESSION_EXPIRED_MESSAGE), /Noel stuck note/);
 });

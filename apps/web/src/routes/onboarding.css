@@ -32,13 +32,6 @@
 .onboarding-speech { position:relative; z-index:2; max-width:245px; margin:0 0 12px; padding:13px 17px; border:1px solid rgb(23 59 48 / .08); border-radius:15px 15px 15px 4px; background:#fff9e9; color:#1c3a30; box-shadow:0 5px 0 rgb(23 59 48 / .07); font-size:15px; line-height:1.35; text-align:center; animation:guide-speech-in 380ms cubic-bezier(.2,.8,.2,1) both; }
 .onboarding-speech::after { content:""; position:absolute; bottom:-10px; left:48%; width:14px; height:14px; background:#fff9e9; clip-path:polygon(0 0,100% 0,50% 100%); }
 .onboarding-guide { position:relative; z-index:1; width:clamp(182px,21vw,275px); animation:guide-arrive 700ms cubic-bezier(.22,1,.36,1) both; }
-.noel-guide { display:block; width:100%; height:auto; overflow:visible; color:#173b30; }
-.guide-figure { transform-origin:140px 230px; animation:guide-idle 3.2s ease-in-out infinite; }
-.guide-face { transform-origin:140px 115px; } .guide-eye { transform-origin:center; animation:guide-blink 3.2s ease-in-out infinite; }
-.guide-arm--right,.guide-hand--right { transform-origin:207px 156px; animation:guide-wave 3.2s ease-in-out infinite; }
-.guide-page { transform-origin:140px 180px; animation:guide-page-turn 3.2s ease-in-out infinite; }
-.noel-guide--1 .guide-face { transform:translateY(4px); } .noel-guide--2 .guide-arm--left,.noel-guide--2 .guide-hand--left { transform:translateY(-10px); }
-.noel-guide--3 .guide-figure { animation-duration:2.8s; } .noel-guide--4 .guide-face { transform:rotate(-4deg); }
 .onboarding-scene-detail { margin-top:-1px; min-height:28px; font-family:"Fidel Onboarding Ethiopic","Fidel Onboarding Serif",serif; font-size:16px; font-weight:700; letter-spacing:.02em; opacity:.8; animation:guide-speech-in 450ms 120ms both; }
 .onboarding-story-bottom { position:relative; z-index:2; } .onboarding-story-bottom h2 { max-width:500px; margin:0; font-family:"Fidel Onboarding Serif",Georgia,serif; font-size:clamp(34px,3.5vw,53px); line-height:1.15; letter-spacing:-.045em; }
 .onboarding-story-bottom p { margin:11px 0 0; font-size:14px; opacity:.76; }
@@ -82,10 +75,6 @@
 .fidel-onboarding :is(a,button,input):focus-visible { outline:3px solid var(--ui-gold); outline-offset:3px; }
 @keyframes guide-arrive { from { opacity:.6; transform:translateY(18px) scale(.92); } to { opacity:1; transform:translateY(0) scale(1); } }
 @keyframes guide-speech-in { from { opacity:0; transform:translateY(9px); } to { opacity:1; transform:translateY(0); } }
-@keyframes guide-idle { 0%,100% { transform:translateY(0); } 45% { transform:translateY(-6px); } }
-@keyframes guide-blink { 0%,42%,47%,100% { transform:scaleY(1); } 44% { transform:scaleY(.12); } }
-@keyframes guide-wave { 0%,55%,100% { transform:rotate(0); } 68% { transform:rotate(-13deg); } 78% { transform:rotate(5deg); } }
-@keyframes guide-page-turn { 0%,60%,100% { transform:scaleX(1); } 75% { transform:scaleX(.65); } }
 @keyframes noel-weave-drift { from { transform:translate(-24px,-12px); } to { transform:translate(24px,12px); } }
 @keyframes noel-weave-travel { from { transform:translateX(-90px); } to { transform:translateX(620px); } }
 @media (max-width:950px) {

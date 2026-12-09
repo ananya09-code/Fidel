@@ -103,7 +103,7 @@ export function LeaderboardView({ board, period, language, onPeriod, onLanguage,
     {period === "week" && <p className="lb-reset">{resetLabel(board.resets_at)}</p>}
 
     {board.entries.length === 0
-      ? <div className="lb-empty"><span className="lb-empty-noel" aria-hidden="true"><NoelGuide step={0} /></span><h2>{period === "week" ? `A fresh week of ${languageName}` : `No ${languageName} words learned yet`}</h2><p>Learn a word in a lesson or review to start the board.</p><Link to="/Learn" className="app-primary lb-empty-cta">Start learning<ArrowRight size={16} aria-hidden="true" /></Link></div>
+      ? <div className="lb-empty"><h2>{period === "week" ? `A fresh week of ${languageName}` : `No ${languageName} words learned yet`}</h2><p>Learn a word in a lesson or review to start the board.</p><Link to="/Learn" className="app-primary lb-empty-cta">Start learning<ArrowRight size={16} aria-hidden="true" /></Link></div>
       : <>
         <Podium entries={board.entries} />
         {rest.length > 0 && <ol className="lb-list" aria-label="More rankings" start={4}>

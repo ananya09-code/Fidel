@@ -1,3 +1,5 @@
+import "./noel-guide.css";
+
 /** A small living book, drawn for the first-run story. The teacher mark remains the Fidel logo. */
 export function NoelGuide({ step }: { step: number }) {
   const mouth = [

@@ -34,6 +34,9 @@
 .guide-scene { display: flex; align-items: center; gap: 9px; min-height: 84px; margin: 3px 0 10px; }
 .guide-character { flex: 0 0 62px; display: grid; place-items: end center; min-height: 80px; padding: 0; border: 0; border-bottom: 3px solid var(--ui-gold); background: transparent; cursor: pointer; }
 .guide-character img { width: 58px; height: 78px; object-fit: contain; object-position: bottom; image-rendering: pixelated; }
+.guide-noel { display: block; width: 60px; }
+.guide-noel .noel-guide * { animation: none; }
+.guide-companion { flex: 0 0 auto; align-self: flex-end; width: 40px; height: 54px; object-fit: contain; object-position: bottom; image-rendering: pixelated; }
 .guide-speech { position: relative; flex: 1; min-width: 0; padding: 8px 10px; background: var(--ui-surface); border-radius: 7px; }
 .guide-speech::before { content: ""; position: absolute; top: 18px; left: -5px; width: 10px; height: 10px; transform: rotate(45deg); background: var(--ui-surface); }
 .guide-speech strong { display: block; font-size: 12px; }
@@ -65,6 +68,6 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .guide-character img { animation: guide-hop .3s steps(4, end); }
+  .guide-character img, .guide-noel { animation: guide-hop .3s steps(4, end); }
   @keyframes guide-hop { 50% { transform: translateY(-5px); } }
 }

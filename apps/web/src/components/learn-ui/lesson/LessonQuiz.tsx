@@ -6,6 +6,8 @@ import type { FlashcardWord } from "./Flashcard";
 import { ArrowLeft, ArrowRight, Check, LoaderCircle, RotateCcw, X } from "lucide-react";
 import { NoelAside } from "@/components/onboarding/NoelAside";
 import { topicLabel } from "@/components/homepage-ui/labels";
+import { NoelGuide } from "@/components/onboarding/NoelGuide";
+import { lessonCompleteLine } from "@/lib/noel";
 import { MatchingRound } from "./MatchingRound";
 import { choiceOptions, listeningIndices, matchingIndices } from "./exercise-plan";
 import { ListeningPrompt } from "./ListeningPrompt";
@@ -32,6 +34,8 @@ type LessonQuizProps = {
   onBack?: () => void;
   onContinue?: () => void;
   remainingWordCount?: number;
+  /** Every word in the lesson, for Noel's note when the lesson is finished. */
+  lessonWordCount?: number;
   onRetryMissed?: (words: FlashcardWord[]) => void;
   onAnswer?: (answer: {
     questionId: string;
@@ -64,6 +68,7 @@ export function LessonQuiz({
   onBack,
   onContinue,
   remainingWordCount = 0,
+  lessonWordCount = 0,
   onRetryMissed,
   onAnswer,
   onFinish,
@@ -250,7 +255,9 @@ export function LessonQuiz({
 
   if (finished) {
     return <div className={"fidel-study" + (variant === "quiz" ? " is-quiz" : "")}><section className="study-milestone">
-      <NoelAside step={5} className="study-result-noel">{variant === "quiz" ? resultSaved ? "Your quiz is saved. Come back when more words are ready." : "You finished this quiz." : lessonCompleted ? "You finished every word in this lesson." : resultSaved ? "This practice is saved. Keep going when you’re ready." : "Practice finished. Keep going when you’re ready."}</NoelAside>
+      {variant !== "quiz" && lessonCompleted
+        ? <div className="study-lesson-noel"><span className="study-lesson-noel-figure" aria-hidden="true"><NoelGuide step={5} /></span><p><strong>Noel</strong>{lessonCompleteLine(topicLabel(category), lessonWordCount)}</p></div>
+        : <NoelAside step={5} className="study-result-noel">{variant === "quiz" ? resultSaved ? "Your quiz is saved. Come back when more words are ready." : "You finished this quiz." : resultSaved ? "This practice is saved. Keep going when you’re ready." : "Practice finished. Keep going when you’re ready."}</NoelAside>}
       <h1>{variant === "quiz" ? "Quiz complete." : lessonCompleted ? "Lesson complete." : score === questions.length ? "Every word remembered." : "A little more familiar."}</h1>
       <p>{variant === "quiz" ? score === questions.length ? "A perfect score. You remembered every word." : resultSaved ? "Your score is saved. Words you missed will return for another quiz." : "Words you missed are listed below." : score === questions.length ? "You recalled every word in this practice." : "Keep coming back. Familiarity grows with practice."}</p>
       <dl className="study-results"><div><dt>Correct</dt><dd>{score}/{questions.length}</dd></div><div><dt>Accuracy</dt><dd>{accuracy}%</dd></div><div><dt>To revisit</dt><dd>{missedWords.length}</dd></div></dl>
