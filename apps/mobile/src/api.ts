@@ -4,6 +4,13 @@ type TokenGetter = (options?: { skipCache?: boolean }) => Promise<string | null>
 export type ApiToken = string | TokenGetter;
 type ApiOptions = RequestInit & { session?: ApiToken };
 
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
 export function authenticatedRequest(session: ApiToken): ApiOptions {
   return { session };
 }
@@ -32,7 +39,7 @@ export async function apiFetch<T>(path: string, schema: ZodType<T>, options: Api
     const detail = payload && typeof payload === "object" && "detail" in payload && typeof payload.detail === "string"
       ? payload.detail
       : null;
-    throw new Error(detail ?? `Fidel could not complete the request (${response.status}).`);
+    throw new ApiError(detail ?? `Fidel could not complete the request (${response.status}).`, response.status);
   }
   return schema.parse(payload);
 }

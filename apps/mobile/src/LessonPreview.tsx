@@ -70,7 +70,7 @@ function PreviewSession({ lessonId, back, onStepChange }: { lessonId: string; ba
       {matching !== undefined && <Button title="Matching" onPress={() => jump("practice", matching)} />}
     </View>}
     {!attempt && listening === undefined && <Label size={12} muted>Voice-only practice needs an approved recording. The other exercises are ready.</Label>}
-    <LessonSession key={version} language="om" category={category} title={title} words={words}
+    <LessonSession key={version} language="om" title={title} words={words}
       practiced={practiced} attempt={attempt} preview back={back} onStepChange={onStepChange}
       onStart={async (size) => freshAttempt(size)}
       onCheckpoint={async (id, stage, index) => ({ ...requireAttempt(id), stage, question_index: index })}

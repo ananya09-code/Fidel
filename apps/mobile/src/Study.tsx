@@ -110,13 +110,13 @@ export function Lesson({ token, language, lessonId, back, onStepChange }: Course
   const error = lesson.error ?? progress.error ?? attemptQuery.error;
   if (error) return <Problem error={error} retry={() => { void Promise.all([lesson.refetch(), progress.refetch(), attemptQuery.refetch()]); }} />;
   const data = lesson.data;
-  if (!data?.words.length || !progress.data) return <LessonMilestone title="No words available yet" detail="This lesson doesn?t have any approved vocabulary words yet.">
+  if (!data?.words.length || !progress.data) return <LessonMilestone title="No words available yet" detail="This lesson doesn’t have any approved vocabulary words yet.">
     <Button title="Back to learning" onPress={back} />
   </LessonMilestone>;
   const practiced = new Set(progress.data.practiced_word_ids_by_lesson[lessonId] ?? []);
   const title = topicName(data.lesson.category);
 
-  return <LessonSession language={language} category={data.lesson.category} title={title}
+  return <LessonSession language={language} title={title}
     words={data.words.map(toLessonCard)} practiced={practiced} attempt={attempt} choiceWords={choices.data?.words}
     choicesLoading={attempt?.stage === "practice" && choices.isPending} choicesError={choices.error}
     retryChoices={() => void choices.refetch()} back={back} onStepChange={onStepChange}
@@ -146,7 +146,7 @@ export function Lesson({ token, language, lessonId, back, onStepChange }: Course
 }
 
 type LessonSessionProps = {
-  language: LearningLanguage; category: string; title: string; words: LessonCardWord[];
+  language: LearningLanguage; title: string; words: LessonCardWord[];
   practiced: ReadonlySet<string>; attempt?: LessonAttempt; choiceWords?: LessonCardWord[];
   choicesLoading?: boolean; choicesError?: Error | null; retryChoices?: () => void; preview?: boolean;
   back: () => void; onStepChange: () => void;
@@ -160,7 +160,7 @@ type LessonSessionProps = {
   onUpdate: (result: LessonAttempt) => void;
 };
 
-export function LessonSession({ language, category, title, words, practiced, attempt, choiceWords = [],
+export function LessonSession({ language, title, words, practiced, attempt, choiceWords = [],
   choicesLoading, choicesError, retryChoices, preview, back, onStepChange, onStart, onCheckpoint,
   onAnswer, onFinish, onContinueLesson, getSentences, submitSentence, onUpdate }: LessonSessionProps) {
   const color = usePalette();
@@ -199,7 +199,7 @@ export function LessonSession({ language, category, title, words, practiced, att
     const missed = finished.words.filter((word) => result.answers.some((answer) => answer.question_id === word.id && !answer.is_correct));
     const accuracy = Math.round(result.correct_count / result.question_count * 100);
     return <LessonMilestone title={preview ? "Sample practice complete." : finished.remaining ? "A little more familiar." : "Lesson complete."}
-      detail={preview ? "You finished this sample session." : "Your practice is saved. Keep going when you?re ready."}>
+      detail={preview ? "You finished this sample session." : "Your practice is saved. Keep going when you’re ready."}>
       <View style={[row, { justifyContent: "space-between", flexWrap: "wrap" }]}>
         {([["Correct", `${result.correct_count}/${result.question_count}`], ["Accuracy", `${accuracy}%`], ["To revisit", missed.length]] as const).map(([label, value]) =>
           <View key={label} style={{ minWidth: 60 }}><Label size={12} muted>{label}</Label><Label size={23}>{value}</Label></View>)}
@@ -216,15 +216,17 @@ export function LessonSession({ language, category, title, words, practiced, att
           void onContinueLesson().then(() => {
             setFinished(undefined); setReserved(undefined); setCardIndex(undefined); setMatchingStarted(false);
             shownSentences.current.clear(); clearQuestion();
-          }).catch((error) => setContinueError(error instanceof Error ? error : new Error("Couldn?t load the remaining words.")))
+          }).catch((error) => setContinueError(error instanceof Error ? error : new Error("Couldn’t load the remaining words.")))
             .finally(() => setContinuing(false));
         }} />}
       <Button title="Back to learning" onPress={back} disabled={continuing} />
     </LessonMilestone>;
   }
 
+  const exit = <LessonExit label="Exit session" title={title} back={back} disabled={pending} />;
   if (!available.length) return <LessonMilestone title="No words available yet" detail="Try another lesson."><Button title="Back to learning" onPress={back} /></LessonMilestone>;
   if (!attempt) return <>
+    {exit}
     <LessonSetup title={title} available={available.length} size={size} onSize={setWordLimit} pending={pending}
       onStart={() => save.mutate(() => onStart(size), { onSuccess: (result) => {
         setReserved({ id: result.id, words: available.slice(0, result.question_count) });
@@ -232,7 +234,7 @@ export function LessonSession({ language, category, title, words, practiced, att
       } })} />
     {save.error && <Problem error={save.error} />}
   </>;
-  if (session.length !== attempt.question_count) return <LessonMilestone title="This session?s words are unavailable" detail="Return to Learn and try opening the lesson again.">
+  if (session.length !== attempt.question_count) return <LessonMilestone title="This session’s words are unavailable" detail="Return to Learn and try opening the lesson again.">
     <Button title="Back to learning" onPress={back} />
   </LessonMilestone>;
 
@@ -251,18 +253,16 @@ export function LessonSession({ language, category, title, words, practiced, att
       detail={`You explored ${session.length} ${session.length === 1 ? "word" : "words"} in ${title}. Now see what you remember.`}>
       <Button title="Continue to practice" kind="gold" icon="arrow" busy={pending} onPress={() => move("practice", 0)} />
       <Button title="Look through the cards again" disabled={pending} onPress={() => { setCardIndex(0); setDirection(0); onStepChange(); }} />
+      <Button title="Exit session" kind="quiet" disabled={pending} onPress={back} />
       {save.error && <Problem error={save.error} />}
     </LessonMilestone>;
     return <>
-      <LessonFlashcard word={session[index]} index={index} total={session.length} title={title} direction={direction} pending={pending}
+      <LessonFlashcard word={session[index]} index={index} total={session.length} title={title} direction={direction} pending={pending} back={back}
         previous={index > 0 && !pending ? () => { setDirection(-1); setCardIndex(index - 1); } : undefined}
         next={pending ? undefined : () => move("vocabulary", index + 1)} />
       {save.error && <Problem error={save.error} />}
     </>;
   }
-
-  if (choicesLoading) return <Loading label="Preparing your practice" />;
-  if (choicesError) return <Problem error={choicesError} retry={retryChoices} />;
 
   const nextUnanswered = firstUnansweredWord(session, attempt.answers);
   const index = heldIndex ?? nextUnanswered;
@@ -286,11 +286,12 @@ export function LessonSession({ language, category, title, words, practiced, att
   }
 
   if (showSentence && nextSentence) return <SentenceRound key={nextSentence.id} language={language} exercise={nextSentence}
-    onSubmit={(order) => submitSentence(nextSentence.id, order)} onContinue={() => { clearQuestion(); }} />;
+    onSubmit={(order) => submitSentence(nextSentence.id, order)} onContinue={clearQuestion} onExit={back} />;
   if (inRound) {
     const roundWords = round.map((position) => session[position]);
     const initialAnswers = Object.fromEntries(attempt.answers.filter((answer) => roundWords.some((item) => item.id === answer.question_id)).map((answer) => [answer.question_id, answer.is_correct]));
     return <>
+      {exit}
       <StudyHeader title="Match the pairs" detail={title} value={attempt.answers.length} total={session.length} />
       <MatchingRound key={attempt.id + round.join("|")} words={roundWords.map((item) => ({ ...item, text: item.word }))}
         initialAnswers={initialAnswers} onAnswer={async (wordId, selectedWordId) => {
@@ -300,30 +301,34 @@ export function LessonSession({ language, category, title, words, practiced, att
             question_index: session.findIndex((item) => item.id === wordId), question_type: "matching",
           }));
         }}
-        onComplete={() => { setMatchingStarted(false); if (done) finish(); else onStepChange(); }} />
-      {save.error && <Problem error={save.error} />}
+        completing={pending} continueLabel={done ? buttonLabel : undefined}
+        onComplete={() => { if (done) finish(); else { setMatchingStarted(false); onStepChange(); } }} />
+      {done && save.error && <Problem error={save.error} />}
     </>;
   }
   if (!target) return <>
+    {exit}
     <StudyHeader title="Practise" detail={title} value={session.length} total={session.length} />
     {save.error && <Problem error={save.error} />}
     <Button title="See my results" kind="gold" icon="arrow" busy={pending} disabled={!done} onPress={finish} />
   </>;
 
-  const listening = listeningIndices(session, "practice").includes(index);
   const options = choiceOptions(target, session, choiceWords);
+  if (options.length < 4 && choicesLoading) return <>{exit}<Loading label="Preparing your practice" /></>;
+  const listening = listeningIndices(session, "practice").includes(index) && readInstead !== target.id;
   const recall = options.length < 2;
   const answered = attempt.answers.some((answer) => answer.question_id === target.id);
 
   function answer(selected: string, remembered?: boolean) {
     if (!target || !attempt || pending || answered) return;
-    const correct = remembered ?? selected === target.id;
     save.mutate(() => onAnswer(attempt.id, {
       question_id: target.id, word_id: target.id, selected_word_id: selected, question_index: index,
       question_type: remembered === undefined ? "multiple_choice" : "self_review", remembered,
     }), { onSuccess: (saved) => {
-      const actualCorrect = saved.answers.find((item) => item.question_id === target.id)?.is_correct ?? correct;
-      setHeldIndex(index); setSelectedId(selected); setFeedback({ correct: actualCorrect, word: target.word, meaning: target.meaning, amharic: target.amharic });
+      const event = lessonAnswerFeedback(target.id, saved.answers);
+      if (!event) return;
+      const actualCorrect = event.outcome === "correct";
+      setHeldIndex(index); setSelectedId(selected); setFeedback({ event, word: target.word, meaning: target.meaning, amharic: target.amharic });
       void playFeedback(actualCorrect ? "correct" : "retry");
       onStepChange();
       if (!actualCorrect) return;
@@ -336,15 +341,15 @@ export function LessonSession({ language, category, title, words, practiced, att
   }
 
   return <>
+    {exit}
     <StudyHeader title={recall ? "Recall this word" : listening ? "Listening challenge" : "Find the matching word"} detail={title}
       value={index + 1} total={session.length} />
-    {feedback && <Status feedback={feedback} reveal={listening} />}
+    {feedback && <Status feedback={feedback} companion={listening ? language : undefined} />}
     {recall ? <Card style={{ backgroundColor: color.tint }}>
       <Copy>Think of the word for this meaning before you reveal it.</Copy><Meanings {...target} />
       {(revealed === target.id || answered) && <WordText size={25}>{target.word}</WordText>}
-    </Card> : listening ? !answered && (readInstead === target.id || !target.audioUrl ?
-      <Card style={{ backgroundColor: color.tint }}><WordText size={25}>{target.word}</WordText></Card> :
-      <ListeningCard key={target.id} audioUrl={target.audioUrl} language={language} category={category} onRead={() => setReadInstead(target.id)} />)
+    </Card> : listening ? !answered && target.audioUrl &&
+      <ListeningCard key={target.id} audioUrl={target.audioUrl} language={language} saving={pending} onRead={() => setReadInstead(target.id)} />
       : <Card style={{ backgroundColor: color.tint }}><Meanings {...target} /></Card>}
     {recall ? !answered && (revealed === target.id ?
       <View style={[row, { flexWrap: "wrap" }]}>
@@ -354,6 +359,7 @@ export function LessonSession({ language, category, title, words, practiced, att
       <Choices options={options.map((word) => ({ ...word, text: word.word }))} mode={listening ? "meaning" : "word"}
         pending={pending || answered} answered={answered} correctId={target.id} selectedId={selectedId} choose={(option) => answer(option.id)} />}
     {save.error && <Problem error={save.error} />}
+    {recall && !answered && choicesError && <Button title="Retry loading answer choices" kind="quiet" onPress={() => retryChoices?.()} />}
     {answered && <Button title={sentenceLoading ? "Checking sentence practice" : nextSentence ? "Continue to sentence" : buttonLabel}
       kind="gold" icon="arrow" busy={pending || sentenceLoading} onPress={() => {
         if (nextSentence) { setShowSentence(true); onStepChange(); return; }
@@ -500,7 +506,13 @@ export function ReviewPractice({ active, isQuiz, preview = false, onBack, onStep
         mode={listening ? "meaning" : "word"} pending={save.isPending || active.answers.some((answer) => answer.word_id === word.id)}
         answered={active.answers.some((answer) => answer.word_id === word.id)} correctId={word.id} selectedId={selectedId}
         choose={(option) => save.mutate(() => onAnswer(word.id, option.id), {
-          onSuccess: () => { setHeldWordId(word.id); setSelectedId(option.id); setFeedback({ correct: option.id === word.id, word: word.text, meaning: word.meaning, amharic: word.amharic }); void playFeedback(option.id === word.id ? "correct" : "retry"); },
+          onSuccess: (saved) => {
+            const event = lessonAnswerFeedback(word.id, saved.answers.map(({ word_id, is_correct }) => ({ question_id: word_id, is_correct })));
+            if (!event) return;
+            setHeldWordId(word.id); setSelectedId(option.id);
+            setFeedback({ event, word: word.text, meaning: word.meaning, amharic: word.amharic });
+            void playFeedback(event.outcome === "correct" ? "correct" : "retry");
+          },
         })} />
       {active.answers.some((answer) => answer.word_id === word.id) && <Button title="Continue" kind="gold" icon="arrow"
         onPress={() => { setHeldWordId(undefined); setSelectedId(undefined); setFeedback(undefined); setReadInstead(undefined); onStepChange(); }} />}

@@ -83,4 +83,4 @@ export function TeacherFeedback({ event, children, companion, animate = true }: 
   </View>;
 }
 
-const styles = StyleSheet.create({ layer: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%", resizeMode: "contain" } });
+const styles = StyleSheet.create({ layer: { ...StyleSheet.absoluteFill, width: "100%", height: "100%", resizeMode: "contain" } });

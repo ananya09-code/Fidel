@@ -5,19 +5,27 @@ import type { SentenceAnswerResult, SentenceExercise } from "@/lib/api/sentences
 import type { LearningLanguage } from "@/lib/languages";
 import { Character } from "./Character";
 import { Audio, Button, Card, Copy, grow, Heading, Label, Press, Problem, row, usePalette, WordText } from "./ui";
+import { useFeedback } from "./feedback";
+import { TeacherFeedback } from "./TeacherFeedback";
 
-export function SentenceRound({ language, exercise, onSubmit, onContinue }: {
+export function SentenceRound({ language, exercise, onSubmit, onContinue, onExit }: {
   language: LearningLanguage; exercise: SentenceExercise; onSubmit: (ids: string[]) => Promise<SentenceAnswerResult>; onContinue: () => void;
+  onExit: () => void;
 }) {
   const color = usePalette();
   const client = useQueryClient();
+  const playFeedback = useFeedback();
   const [selected, setSelected] = useState<string[]>([]);
   const save = useMutation({
     mutationFn: () => onSubmit(selected),
-    onSuccess: () => { void client.invalidateQueries({ queryKey: ["dashboard", language] }); },
+    onSuccess: (answer) => {
+      void client.invalidateQueries({ queryKey: ["dashboard", language] });
+      void playFeedback(answer.is_correct ? "correct" : "retry");
+    },
   });
   const result = save.data;
   return <>
+    <Button title="Exit session" icon="back" kind="quiet" disabled={save.isPending} onPress={onExit} style={{ alignSelf: "flex-start", paddingHorizontal: 0 }} />
     <Heading>Build a sentence</Heading>
     <Card style={{ backgroundColor: color.tint }}>
       <View style={[row, { alignItems: "flex-start" }]}>
@@ -48,10 +56,12 @@ export function SentenceRound({ language, exercise, onSubmit, onContinue }: {
         <WordText size={17}>{tile.text}</WordText>
       </Press>)}
     </View></Card>
-    {result && <Card style={{ backgroundColor: result.is_correct ? color.tint : color.errorBg }}>
-      <Heading>{result.is_correct ? "You built it." : "Try another order."}</Heading>
-      <Copy>{result.is_correct ? result.sentence ?? "Your sentence is saved." : result.hint ?? "Choose a different order."}</Copy>
-    </Card>}
+    {result && <TeacherFeedback companion={language} event={{ id: result.attempt_id, outcome: result.is_correct ? "correct" : "incorrect", turn: 0 }}>
+      {result.is_correct && result.sentence && <WordText size={19}>{result.sentence}</WordText>}
+      {result.is_correct && result.meaning && <Label>{result.meaning}</Label>}
+      {result.is_correct && result.meaning_amharic && <WordText size={15}>{result.meaning_amharic}</WordText>}
+      {!result.is_correct && <Copy>{result.hint ?? "Choose a different order."}</Copy>}
+    </TeacherFeedback>}
     {save.error && <Problem error={save.error} />}
     {!result?.is_correct && <Button title="Check" kind="gold" icon="arrow" disabled={selected.length !== exercise.tiles.length} busy={save.isPending} onPress={() => save.mutate()} />}
     <Button title={result?.is_correct ? "Continue practice" : "Skip for now"} kind="quiet" disabled={save.isPending} onPress={onContinue} />

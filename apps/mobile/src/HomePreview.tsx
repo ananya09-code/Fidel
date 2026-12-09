@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentRef } from "react";
-import { Alert, BackHandler, ScrollView, Text, TextInput, View } from "react-native";
+import { Alert, BackHandler, ScrollView, StatusBar, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { DashboardSummary } from "@/lib/api/dashboard";
 import type { DictionaryWord } from "@/lib/api/words";
@@ -18,7 +18,12 @@ import type { AccountSettingsDraft } from "./account-settings-state";
 import { PracticePattern, ProfileScreen } from "./ProfileScreen";
 import { SettingsScreen } from "./SettingsScreen";
 import { LessonPreview } from "./LessonPreview";
-import { Button, Icon, IconButton, Label, palettes, Press, Progress, row, Teacher, Theme, usePalette, WordText } from "./ui";
+import { FeedbackControl } from "./FeedbackControl";
+import { feedbackPagePath } from "./feedback-form";
+import { BottomNavigation, type BottomTab } from "./BottomNavigation";
+import { LearnerTour } from "./LearnerTour";
+import type { CompletedSetup } from "./OnboardingScreen";
+import { Button, grow, IconButton, Label, palettes, Press, Progress, row, Teacher, Theme, usePalette, WordText } from "./ui";
 
 const today = new Date();
 const date = (offset: number) => { const day = new Date(today); day.setDate(day.getDate() + offset); return day.toISOString().slice(0, 10); };
@@ -76,12 +81,14 @@ const previewQuests: QuestOverview = {
   bank: [{ id: "00000000-0000-4000-8000-000000000001", text: "Akkam", meaning: "hello", amharic: "ሰላም", category: "greetings", audio_url: null }],
 };
 
-export function HomePreview() {
+export function HomePreview({ onPreviewAccount, finishedSetup }: { onPreviewAccount: () => void; finishedSetup?: CompletedSetup }) {
   const devicePalette = usePalette();
-  const [page, setPage] = useState<"Home" | "Learn" | "Quest" | "Review" | "Dictionary" | "Profile">("Learn");
+  const [page, setPage] = useState<BottomTab | "Quest">(finishedSetup ? "Home" : "Learn");
+  const [tourOpen, setTourOpen] = useState(!!finishedSetup);
+  const [navigationHeight, setNavigationHeight] = useState(0);
   const [lessonId, setLessonId] = useState<string>();
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [preferences, setPreferences] = useState(sampleSettings);
+  const [preferences, setPreferences] = useState<AccountSettingsDraft>(() => ({ ...sampleSettings, ...finishedSetup }));
   const [appearanceDraft, setAppearanceDraft] = useState<AccountSettingsDraft["appearance"]>();
   const appearance = appearanceDraft ?? preferences.appearance;
   const color = appearance === "system" ? devicePalette : palettes[appearance];
@@ -93,6 +100,7 @@ export function HomePreview() {
   const [practiceWordId, setPracticeWordId] = useState<string>();
   const [dictionaryStates, setDictionaryStates] = useState<DictionaryStates>(sampleDictionaryStates);
   const tab = page === "Quest" ? "Learn" : page;
+  const hasBottomNavigation = !settingsOpen && !lessonId;
   const openLesson = (id: string) => { setPage("Learn"); setLessonId(id); };
   const closeLesson = () => setLessonId(undefined);
   const scrollTop = () => scroll.current?.scrollTo({ y: 0, animated: false });
@@ -109,18 +117,28 @@ export function HomePreview() {
     const back = BackHandler.addEventListener("hardwareBackPress", () => { setLessonId(undefined); return true; });
     return () => back.remove();
   }, [lessonId]);
-  return <Theme.Provider value={color}><SafeAreaView style={{ flex: 1, backgroundColor: color.tint }}>
+  return <Theme.Provider value={color}><SafeAreaView edges={hasBottomNavigation ? ["top", "left", "right"] : undefined} style={{ flex: 1, backgroundColor: color.tint }}>
+    <StatusBar barStyle={color.dark ? "light-content" : "dark-content"} />
     <View style={{ paddingHorizontal: 18, minHeight: 58, borderBottomWidth: 1, borderColor: color.line, justifyContent: "center" }}>
-      {lessonId ? <View style={row}><IconButton name="back" label="Back to Learn" onPress={closeLesson} /><Label size={16} strong>Lesson preview</Label></View> :
-        settingsOpen ? <View style={row}><IconButton name="back" label="Close settings" onPress={closeSettings} /><Label size={16} strong>Settings</Label></View> :
-        <View style={[row, { justifyContent: "space-between" }]}><View style={row}><Teacher size={35} />
-        <Text style={{ color: color.ink, fontFamily: "Manrope", fontSize: 23 }}>Fidel<Text style={{ color: "#c65b1d" }}>.</Text></Text></View>
-        <View style={row}><Label size={12} muted>{page} preview</Label><IconButton name="settings" label="Open settings" onPress={() => setSettingsOpen(true)} /></View>
-      </View>}
+      <View style={[row, { gap: 6 }]}>
+        {lessonId || settingsOpen ? <>
+          <IconButton name="back" label={lessonId ? "Back to Learn" : "Close settings"} onPress={lessonId ? closeLesson : closeSettings} />
+          <Label size={16} strong style={grow}>{lessonId ? "Lesson preview" : "Settings"}</Label>
+        </> : <>
+          <Teacher size={35} />
+          <Text style={[grow, { color: color.ink, fontFamily: "Manrope", fontSize: 23 }]}>Fidel<Text style={{ color: "#c65b1d" }}>.</Text></Text>
+          <Label size={12} muted style={{ flexShrink: 1 }}>{page} preview</Label>
+          <IconButton name="settings" label="Open settings" onPress={() => setSettingsOpen(true)} />
+        </>}
+        <FeedbackControl pagePath={feedbackPagePath(settingsOpen ? "Settings" : page, lessonId)} />
+      </View>
     </View>
     <ScrollView ref={scroll} key={lessonId ?? (settingsOpen ? "Settings" : `${page}-${conversation}`)} style={{ backgroundColor: color.paper }} keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{ width: "100%", alignSelf: "center", maxWidth: lessonId ? 680 : settingsOpen || page === "Profile" || page === "Review" || page === "Dictionary" ? 1164 : 560, padding: 18, paddingBottom: 40 }}>
+      contentContainerStyle={{ width: "100%", alignSelf: "center", maxWidth: lessonId ? 680 : settingsOpen || page === "Profile" || page === "Review" || page === "Dictionary" ? 1164 : 560,
+        padding: 18, paddingBottom: 40 + (hasBottomNavigation ? navigationHeight : 0) }}>
       <View style={{ marginBottom: 18 }}><Label size={12} muted>Sample data · design preview</Label></View>
+      {page === "Learn" && !lessonId && !settingsOpen && <Button title="Preview sign-in and setup" icon="arrow" onPress={onPreviewAccount}
+        style={{ alignSelf: "flex-start", marginBottom: 16 }} />}
       {lessonId ? <LessonPreview lessonId={lessonId} back={closeLesson} onStepChange={scrollTop} /> :
         settingsOpen ? <SettingsScreen initial={preferences} preview onAppearance={setAppearanceDraft}
         onSave={async (next) => { setPreferences(next); setAppearanceDraft(undefined); return next; }}
@@ -132,7 +150,9 @@ export function HomePreview() {
         page === "Dictionary" ? <DictionaryPreview initialTopic={topic} states={dictionaryStates} onSave={saveWord} onPractice={openReview} /> :
         page === "Review" ? <ReviewPreview goLearn={() => setPage("Learn")} goDictionary={openDictionary} practiceWordId={practiceWordId}
         scrollTop={() => scroll.current?.scrollTo({ y: 0, animated: false })} /> :
-        page === "Home" ? <HomeScreen data={data} language="om" word={{ data: word }} quiz={{ data: { due_count: 0 } }}
+        page === "Home" ? <HomeScreen data={finishedSetup ? { ...data, daily_word_goal: finishedSetup.daily_goal_words, words_learned_today: 0,
+          learned_words: 0, lessons_completed: 0, current_lesson: null } : data}
+          language={finishedSetup?.learning_language ?? "om"} word={{ data: !finishedSetup || finishedSetup.learning_language === "om" ? word : null }} quiz={{ data: { due_count: 0 } }}
         topics={{ data: [{ name: "adjectives", word_count: 1 }, { name: "animals", word_count: 4 }, { name: "body", word_count: 17 }, { name: "common_expressions", word_count: 23 }, { name: "food", word_count: 8 }] }}
         quest={{ id: "intro", title: "Meet your guide", locked: false, missingWords: 0, name: "Hawwii" }}
         openLesson={openLesson} goLearn={() => setPage("Learn")} goReview={openReview} goProfile={() => setPage("Profile")} openDictionary={openDictionary} goQuest={() => { setConversation(false); setPage("Quest"); }} /> :
@@ -163,17 +183,14 @@ export function HomePreview() {
           </View> : <QuestVillageScreen overview={previewQuests} language="om" onEnter={() => { setQuestStep(0); setPreviewName(""); setConversation(true); }} goDictionary={openDictionary} />}
         </View>}
     </ScrollView>
-    {!settingsOpen && !lessonId && <View style={[row, { borderTopWidth: 1, borderColor: color.line, paddingHorizontal: 8, paddingTop: 5 }]}>
-      {(["Home", "Learn", "Review", "Dictionary", "Profile"] as const).map((name, index) => <Press key={name} label={name} tab selected={name === tab} onPress={() => {
-        if (name === tab && page !== "Quest") return;
-        setConversation(false);
-        if (name === "Review") openReview();
-        else if (name === "Dictionary") openDictionary();
-        else setPage(name);
-      }} style={{ flex: 1, minHeight: 62, alignItems: "center", justifyContent: "center", gap: 2 }}>
-        <View style={{ borderRadius: 20, backgroundColor: name === tab ? color.line : "transparent", minWidth: 43, height: 29, alignItems: "center", justifyContent: "center" }}><Icon name={(["home", "learn", "review", "search", "profile"] as const)[index]} size={20} /></View>
-        <Label size={11} strong={name === tab} muted={name !== tab}>{name}</Label>
-      </Press>)}
-    </View>}
+    {hasBottomNavigation && <BottomNavigation active={tab} onLayout={({ nativeEvent }) => setNavigationHeight(nativeEvent.layout.height)} onSelect={(name) => {
+      if (name === tab && page !== "Quest") return;
+      setConversation(false);
+      if (name === "Review") openReview();
+      else if (name === "Dictionary") openDictionary();
+      else setPage(name);
+    }} />}
+    {tourOpen && <LearnerTour language={preferences.learning_language} goal={preferences.daily_goal_words}
+      onVisit={setPage} onClose={async () => setTourOpen(false)} />}
   </SafeAreaView></Theme.Provider>;
 }

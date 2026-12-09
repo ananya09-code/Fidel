@@ -25,7 +25,7 @@ const icons = {
   volume: require("../assets/ui/volume.png"), chevron: require("../assets/ui/chevron.png"),
   bookmark: require("../assets/ui/bookmark.png"), alert: require("../assets/ui/alert.png"),
   heart: require("../assets/ui/heart.png"), heartFilled: require("../assets/ui/heart-filled.png"),
-  close: require("../assets/ui/close.png"),
+  close: require("../assets/ui/close.png"), feedback: require("../assets/ui/feedback.png"),
 };
 
 export type IconName = keyof typeof icons;
@@ -78,13 +78,14 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
   return <View style={[styles.card, { backgroundColor: color.panel, borderColor: color.line }, style]}>{children}</View>;
 }
 
-export function Press({ children, label, onPress, style, disabled = false, selected, checked, tab, expanded, dimDisabled = true, onFocusChange }: {
+export function Press({ children, label, onPress, style, disabled = false, selected, checked, tab, expanded, dimDisabled = true, onFocusChange, checkRole = "switch" }: {
   children: ReactNode; label?: string; onPress: () => void; style?: StyleProp<ViewStyle>;
-  disabled?: boolean; selected?: boolean; checked?: boolean; tab?: boolean; expanded?: boolean; dimDisabled?: boolean; onFocusChange?: (focused: boolean) => void;
+  disabled?: boolean; selected?: boolean; checked?: boolean; tab?: boolean; expanded?: boolean; dimDisabled?: boolean;
+  onFocusChange?: (focused: boolean) => void; checkRole?: "switch" | "checkbox";
 }) {
   const color = usePalette();
   const [focused, setFocused] = useState(false);
-  return <Pressable accessibilityRole={tab ? "tab" : checked !== undefined ? "switch" : "button"} accessibilityLabel={label}
+  return <Pressable accessibilityRole={tab ? "tab" : checked !== undefined ? checkRole : "button"} accessibilityLabel={label}
     accessibilityState={{ disabled, selected, expanded, checked }} disabled={disabled} onPress={onPress}
     onFocus={() => { setFocused(true); onFocusChange?.(true); }} onBlur={() => { setFocused(false); onFocusChange?.(false); }}
     style={({ pressed }) => [style, { opacity: disabled && dimDisabled ? 0.54 : pressed ? 0.72 : 1 },

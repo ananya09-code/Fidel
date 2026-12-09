@@ -14,6 +14,8 @@ For a local APK, generate the Android project with `expo prebuild --platform and
 
 Clerk requires its Native API to be enabled in the chosen instance. Register package and bundle ID `et.fidelapp.mobile` in that instance when preparing the standalone app. For an API with `CLERK_AUTHORIZED_PARTIES` configured, deploy this branch’s API code and enable `CLERK_ALLOW_NATIVE_SESSIONS=true` on the test API. It verifies the Clerk signature and issuer and enforces the existing allowlist on tokens with a browser origin. See the [Clerk hosted authentication guide](https://clerk.com/docs/expo/guides/account-portal/hosted-auth) for callback requirements.
 
+For **Continue with Google** in an installed Fidel build, enable Google in the same Clerk instance and allow the Expo OAuth redirect URI `et.fidelapp.mobile://sso-callback`. The Expo Go design preview uses sample interactions.
+
 ## Week of testing
 
 - Use an existing Fidel account and verify the selected language, theme, and goal match the web.

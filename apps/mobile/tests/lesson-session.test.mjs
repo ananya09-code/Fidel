@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { availableLessonWords, firstUnansweredWord, mayFinishLesson } from "../src/lesson-session-state.ts";
+import { availableLessonWords, firstUnansweredWord, lessonAnswerFeedback, mayFinishLesson } from "../src/lesson-session-state.ts";
 import { choiceOptions, listeningIndices, matchingIndices } from "../../web/src/components/learn-ui/lesson/exercise-plan.ts";
 
 test("resuming keeps the current session's saved words and skips finished sessions' words", () => {
@@ -29,4 +29,16 @@ test("choice labels are distinct and single-word lessons can use the wider choic
   const choice = { id: "4", word: "Bishaan", meaning: "Water" };
   assert.deepEqual(choiceOptions(target, [target, duplicate], [sameMeaning, choice]).map(({ id }) => id).sort(), ["1", "4"]);
   assert.deepEqual(choiceOptions(target, [target], []), [target]);
+});
+
+test("teacher feedback uses the saved result and continues the streak across a resume", () => {
+  const answers = [
+    { question_id: "first", is_correct: true },
+    { question_id: "missed", is_correct: false },
+    { question_id: "third", is_correct: true },
+    { question_id: "fourth", is_correct: true },
+  ];
+  assert.deepEqual(lessonAnswerFeedback("fourth", answers), { id: "fourth", outcome: "correct", turn: 4, streak: 2 });
+  assert.equal(lessonAnswerFeedback("missed", answers)?.outcome, "incorrect");
+  assert.equal(lessonAnswerFeedback("unsaved", answers), undefined);
 });

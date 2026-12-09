@@ -142,7 +142,9 @@ export function LessonFlashcard({ word, title, index, total, direction, pending,
       const action = dx < 0 ? next : previous;
       if (action && (Math.abs(dx) > 64 || (Math.abs(dx) > 22 && Math.abs(vx) > 0.55))) {
         action();
-        if (!reduced) Animated.timing(drag, { toValue: 0, duration: 160, easing: cardEase, useNativeDriver: true }).start();
+        if (!reduced) Animated.timing(drag, { toValue: 0, duration: 160, easing: cardEase, useNativeDriver: true }).start(({ finished }) => {
+          if (finished) offset.current = 0;
+        });
       } else resetDrag();
     },
     onPanResponderTerminate: resetDrag,
@@ -203,6 +205,7 @@ export function ListeningCard({ audioUrl, language, onRead, saving }: {
   const player = useAudioPlayer(audioUrl);
   const status = useAudioPlayerStatus(player);
   const [error, setError] = useState(false);
+  useEffect(() => { if (saving) player.pause(); }, [saving, player]);
 
   async function play(rate: number) {
     setError(false);

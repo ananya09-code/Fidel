@@ -1,6 +1,24 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { hasReminders, reminderTimeInput, settingsDraft, validReminderTime } from "../src/account-settings-state.ts";
+import { canAdvanceSetup, hasReminders, onboardingDraft, reminderTimeInput, settingsDraft, validReminderTime } from "../src/account-settings-state.ts";
+
+test("onboarding starts with saved choices and leaves unrelated preferences out of the draft", () => {
+  const initial = {
+    learning_language: "ti", proficiency_level: null, daily_goal_words: 15, appearance: "dark",
+    motivations: ["family"], reminders_enabled: true, tour_completed_version: 3,
+  };
+  assert.deepEqual(onboardingDraft(initial), {
+    learning_language: "ti", proficiency_level: null, daily_goal_words: 15, appearance: "dark", motivations: ["family"],
+  });
+  assert.equal(onboardingDraft({ ...initial, proficiency_level: "some" }).proficiency_level, "some");
+});
+
+test("setup requires an explicit level and at least one motivation", () => {
+  assert.equal(canAdvanceSetup(1, { proficiency_level: null, motivations: ["family"] }), false);
+  assert.equal(canAdvanceSetup(1, { proficiency_level: "beginner", motivations: [] }), true);
+  assert.equal(canAdvanceSetup(2, { proficiency_level: "beginner", motivations: [] }), false);
+  assert.equal(canAdvanceSetup(2, { proficiency_level: "beginner", motivations: ["family"] }), true);
+});
 
 test("settings writes preserve onboarding and other account metadata", () => {
   const draft = settingsDraft({

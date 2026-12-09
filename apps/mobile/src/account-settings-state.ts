@@ -9,6 +9,18 @@ export function settingsDraft(prefs: UserPreferences) {
 
 export type AccountSettingsDraft = ReturnType<typeof settingsDraft>;
 
+type SetupPreferences = Pick<UserPreferences, "learning_language" | "daily_goal_words" | "appearance" | "motivations" | "proficiency_level">;
+
+export function onboardingDraft({ learning_language, daily_goal_words, appearance, motivations, proficiency_level }: SetupPreferences) {
+  return { learning_language, daily_goal_words, appearance, motivations, proficiency_level };
+}
+
+export function canAdvanceSetup(step: number, choices: Pick<SetupPreferences, "proficiency_level" | "motivations">) {
+  if (step === 1) return choices.proficiency_level !== null;
+  if (step === 2) return choices.motivations.length > 0;
+  return true;
+}
+
 export const proficiencyOptions = {
   beginner: "Just starting", some: "I know a little", conversational: "I can have a conversation", improving: "I’m polishing my skills",
 } as const satisfies Record<NonNullable<UserPreferences["proficiency_level"]>, string>;
