@@ -41,6 +41,9 @@ def test_parses_shown_forms_dictionary_words_and_other_orders():
     ('om,"Koottu, buna dhugi.",Come.,ና።,Koottu|shaayii|dhugi=dhuguu,', "Not found in the sentence"),
     ('om,"Koottu, buna dhugi.",Come.,ና።,Koottu||dhugi=dhuguu,', "empty entry"),
     ('om,"Koottu, buna dhugi.",Come.,ና።,Koottu|buna|dhugi=dhuguu,1 1 3', "each position"),
+    ('om,"Koottu, buna dhugi.",Come.,ና።,"Koottu,|buna|dhugi=dhuguu",', "Leave punctuation out"),
+    ('ti,ንዓ፣ ቡን ስተ።,Come.,,ንዓ|ቡን|ስተ,', "Amharic meaning"),
+    ('am,ና፣ ቡና ጠጣ።,Come.,,ና፣|ቡና|ጠጣ,', "Leave punctuation out"),
 ])
 def test_row_problems_are_reported_in_plain_words(line, problem):
     row = parse_sentence_csv(HEADER + line + "\n")[0]
@@ -51,6 +54,12 @@ def test_row_problems_are_reported_in_plain_words(line, problem):
 def test_word_case_may_differ_from_the_sentence():
     row = parse_sentence_csv(HEADER + 'om,"Buna, koottu dhugi.",Coffee: come and drink.,ቡና፣ ና ጠጣ።,buna|koottu|dhugi=dhuguu,\n')[0]
     assert row.problems == []
+
+
+def test_amharic_sentences_need_no_amharic_meaning():
+    row = parse_sentence_csv(HEADER + "am,ና፣ ቡና ጠጣ።,Come and drink coffee.,,ና|ቡና|ጠጣ,\n")[0]
+    assert row.problems == []
+    assert [tile.text for tile in row.tiles] == ["ና", "ቡና", "ጠጣ"]
 
 
 def test_repeated_sentence_and_bad_columns():
@@ -104,13 +113,35 @@ def test_unreadable_file_is_a_clear_error(admin_client):
     assert response.status_code == 422 and "Missing column" in response.json()["detail"]
 
 
-def test_first_oromo_file_passes_the_file_checks():
-    path = Path(__file__).resolve().parents[1] / "data" / "sentences" / "oromo_first_50.csv"
-    rows = parse_sentence_csv(path.read_text(encoding="utf-8"))
-    assert len(rows) == 50
+DATA = Path(__file__).resolve().parents[1] / "data"
+
+
+@pytest.mark.parametrize(("sentences", "vocabulary", "language", "count"), [
+    ("oromo_first_50.csv", "afaan_oromoo_vocabulary.csv", "om", 50),
+    ("amharic_first_50.csv", "amharic_sentence_words.csv", "am", 50),
+    ("tigrinya_first_40.csv", "tigrinya_sentence_words.csv", "ti", 40),
+])
+def test_first_sentence_files_pass_the_checks_and_use_only_their_vocabulary(sentences, vocabulary, language, count):
+    rows = parse_sentence_csv((DATA / "sentences" / sentences).read_text(encoding="utf-8"))
+    assert len(rows) == count
+    assert {row.language_code for row in rows} == {language}
     assert [row.problems for row in rows if row.problems] == []
-    vocabulary = Path(__file__).resolve().parents[1] / "data" / "vocabulary" / "afaan_oromoo_vocabulary.csv"
-    with vocabulary.open(encoding="utf-8") as handle:
-        known = {row["text"].casefold() for row in csv.DictReader(handle)}
+    with (DATA / "vocabulary" / vocabulary).open(encoding="utf-8") as handle:
+        known = {row["text"].casefold() for row in csv.DictReader(handle) if row["language_code"] == language}
     unknown = sorted({tile.word for row in rows for tile in row.tiles if tile.word.casefold() not in known})
     assert unknown == []
+
+
+def test_ethiopic_sentence_imports_with_its_tiles(admin_client, db_session):
+    for value in ("ና", "ቡና", "ጠጣ"):
+        db_session.execute(text("INSERT INTO words (id,language_code,text,status) VALUES (:id,'am',:text,'approved')"),
+                           {"id": uuid4(), "text": value})
+    db_session.commit()
+    result = admin_client.post(BASE, json={"csv": HEADER + "am,ና፣ ቡና ጠጣ።,Come and drink coffee.,,ና|ቡና|ጠጣ,\n",
+                                           "write": True}).json()
+    assert result["imported"] == 1
+    tiles = db_session.execute(text("SELECT tiles FROM sentence_exercises")).scalar_one()
+    tiles = json.loads(tiles) if isinstance(tiles, str) else tiles
+    assert [tile["text"] for tile in tiles] == ["ና", "ቡና", "ጠጣ"]
+    meanings = db_session.execute(text("SELECT language_code FROM word_translations")).scalars().all()
+    assert meanings == ["en"]

@@ -11,6 +11,9 @@ When a word appears in a different form from the dictionary entry it depends
 on, write ``shown=dictionary`` (``dhugi=dhuguu``). Dictionary words are matched
 without regard to capitals. ``other_orders`` is optional: further correct
 orders as 1-based positions, separated by ``;`` (``2 1 3;3 1 2``).
+``meaning_amharic`` may be left empty for Amharic sentences, which need no
+translation into their own language. Words carry no punctuation: the sentence
+keeps its commas and stops (``,`` ``.`` ``?`` ``፣`` ``።`` ``፧``), the tiles do not.
 
 Imported sentences start as drafts. They reach learners only after their audio
 is generated and approved in Audio review, exactly like words.
@@ -34,6 +37,8 @@ MIN_WORDS = 3
 MAX_WORDS = 12
 MAX_SENTENCE_LENGTH = 200
 MAX_ROWS = 500
+# Sentence punctuation, Latin and Ethiopic. The apostrophe is a letter in Afaan Oromoo, so it is allowed.
+PUNCTUATION = frozenset(".,!?;:\"“”«»።፣፤፥፦፧፨፠፡")
 
 RowStatus = Literal["ready", "exists", "problem"]
 
@@ -131,7 +136,7 @@ def parse_sentence_csv(content: str) -> list[SentenceRow]:
             row.problems.append(f"Keep the sentence under {MAX_SENTENCE_LENGTH} characters.")
         if not row.meaning:
             row.problems.append("Add the English meaning.")
-        if not row.meaning_amharic:
+        if not row.meaning_amharic and language != "am":
             row.problems.append("Add the Amharic meaning.")
         if len(tiles) < MIN_WORDS:
             row.problems.append(f"A sentence needs at least {MIN_WORDS} words; this one has {len(tiles)}.")
@@ -139,6 +144,8 @@ def parse_sentence_csv(content: str) -> list[SentenceRow]:
             row.problems.append(f"Keep a sentence to {MAX_WORDS} words or fewer.")
         if any(not tile.text or not tile.word for tile in tiles):
             row.problems.append("Every word needs text; check for an empty entry between | signs.")
+        elif marked := [tile.text for tile in tiles if PUNCTUATION.intersection(tile.text)]:
+            row.problems.append(f"Leave punctuation out of the words: {', '.join(marked)}.")
         elif sentence:
             absent = [tile.text for tile in tiles if tile.text.casefold() not in sentence.casefold()]
             if absent:
@@ -208,6 +215,8 @@ def insert_sentence(connection: Connection, *, language_code: str, sentence: str
     if sentence_id is None:
         return False
     for code, value in (("en", meaning), ("am", meaning_amharic)):
+        if not value:
+            continue
         connection.execute(text("""INSERT INTO word_translations (id,word_id,language_code,meaning)
             VALUES (:id,:word,:lang,:meaning) ON CONFLICT (word_id,language_code,meaning) DO NOTHING"""),
             {"id": uuid4(), "word": sentence_id, "lang": code, "meaning": value})
