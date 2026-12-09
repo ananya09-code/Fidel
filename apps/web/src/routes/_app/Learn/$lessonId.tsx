@@ -188,6 +188,7 @@ function LessonPage() {
         )}
         onBack={goBack}
         remainingWordCount={lesson.data.words.filter((word) => !practicedIds.has(word.id)).length}
+        lessonWordCount={lesson.data.words.length}
         onContinue={() => {
           setLocalAttempt(null);
           setSessionWordIds(null);

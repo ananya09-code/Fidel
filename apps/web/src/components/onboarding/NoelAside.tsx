@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { NoelGuide } from "./NoelGuide";
+import { NoelGuide } from "@/components/onboarding/NoelGuide";
 import "./noel-aside.css";
 
 /** A quiet guide note; language characters remain the speakers in lessons and Quest. */
