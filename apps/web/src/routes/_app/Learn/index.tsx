@@ -3,6 +3,7 @@ import { LearningPath } from "@/components/learn-ui/LearningPath";
 import { ArrowUpRight } from "lucide-react";
 import { LeaderboardLearnCard } from "@/components/leaderboard-ui/LeaderboardLearnCard";
 import { leaderboardEnabled } from "@/lib/leaderboard";
+import { SentenceLearnCard } from "@/components/learn-ui/sentences/SentenceLearnCard";
 
 const showLeaderboard = leaderboardEnabled(import.meta.env.VITE_LEADERBOARD_ENABLED);
 
@@ -31,6 +32,7 @@ function LearnPage() {
     </Link>
     {showLeaderboard && <LeaderboardLearnCard />}
     </div>
+    <SentenceLearnCard />
     <LearningPath />
   </div>;
 }

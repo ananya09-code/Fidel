@@ -1,0 +1,36 @@
+/* Learn page: a calm strip that leads into sentence building. */
+.learn-sentences-card { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:24px; margin:-12px 0 32px; padding:18px 24px; border:1px solid var(--learn-line); border-radius:8px; background:var(--learn-panel); color:var(--learn-ink); text-decoration:none; transition:border-color 160ms ease, transform 180ms ease; }
+.learn-sentences-card:hover { border-color:var(--learn-ink); }
+.learn-sentences-card:focus-visible { outline:3px solid var(--learn-gold); outline-offset:4px; }
+.learn-sentences-tiles { display:flex; align-items:center; gap:6px; min-width:0; }
+.learn-sentences-tiles > span { display:inline-flex; align-items:center; min-width:44px; min-height:34px; padding:4px 11px; border:1px solid var(--learn-line); border-bottom-width:3px; border-radius:7px; background:var(--learn-ground); font-size:15px; white-space:nowrap; }
+.learn-sentences-tiles > span:empty { border-style:dashed; border-bottom-width:1px; background:transparent; }
+.learn-sentences-card:hover .learn-sentences-tiles > span:not(:empty) { animation:learn-tile-hop 420ms cubic-bezier(.2,.75,.25,1) both; animation-delay:calc(var(--tile-index, 0) * 55ms); }
+.learn-sentences-copy { display:grid; gap:2px; min-width:0; }
+.learn-sentences-kicker { color:var(--learn-muted); font-size:13px; font-weight:600; }
+.learn-sentences-copy strong { font-size:19px; font-weight:500; line-height:1.2; letter-spacing:-.025em; }
+.learn-sentences-copy > span:last-child { color:var(--learn-muted); font-size:13px; }
+.learn-sentences-direction { display:inline-flex; align-items:center; gap:8px; padding-bottom:2px; border-bottom:1px solid currentColor; font-weight:600; white-space:nowrap; }
+@keyframes learn-tile-hop { 0%,100% { transform:translateY(0); } 45% { transform:translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .learn-sentences-card:hover .learn-sentences-tiles > span { animation:none; } }
+@media (max-width:760px) {
+  .learn-sentences-card { grid-template-columns:minmax(0,1fr) auto; gap:12px 16px; margin-top:0; padding:16px; }
+  .learn-sentences-tiles { grid-column:1 / -1; overflow:hidden; }
+  .learn-sentences-copy strong { font-size:17px; }
+}
+
+/* Sentence session: the finish and waiting screens share the study desk. */
+.sentence-session-done { display:grid; grid-template-columns:116px minmax(0,1fr); gap:28px; align-items:start; padding-top:48px; }
+.sentence-session-done > img { width:116px; height:140px; object-fit:contain; image-rendering:pixelated; }
+.sentence-session-done h1 { margin:4px 0 10px; font-size:clamp(24px,3.4vw,32px); font-weight:500; line-height:1.15; letter-spacing:-.035em; }
+.sentence-session-done p { max-width:520px; margin:0 0 10px; color:var(--study-muted); font-size:15px; }
+.sentence-session-kicker { color:var(--study-muted); font-size:13px !important; }
+.sentence-session-close { padding:12px 16px; border-left:3px solid var(--study-gold); background:var(--study-surface); color:var(--study-ink) !important; }
+.sentence-session-close strong { font-weight:600; }
+.sentence-session-actions { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-top:24px; }
+.sentence-session-actions a { text-decoration:none; }
+@media (max-width:640px) {
+  .sentence-session-done { grid-template-columns:1fr; gap:12px; padding-top:24px; }
+  .sentence-session-done > img { width:84px; height:100px; }
+  .sentence-session-actions > * { flex:1; }
+}
