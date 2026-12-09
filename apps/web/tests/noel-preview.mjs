@@ -1,5 +1,5 @@
 // Visual fixture only: node tests/noel-preview.mjs, then open http://127.0.0.1:4177/
-// Add ?home (returning learner), ?first (brand-new learner), ?lesson (lesson finished), ?tour=0..4, ?error, ?missing, and ?dark.
+// Add ?home (returning learner), ?first (brand-new learner), ?lesson (lesson finished), ?error, ?missing, and ?dark.
 // No auth or backend requests are made: preferences, routing and Clerk are stubbed.
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
@@ -44,7 +44,6 @@ const server = await createServer({
         import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
         import { HomeDashboard } from '/src/components/homepage-ui/HomeDashboard.tsx';
         import { LessonQuiz } from '/src/components/learn-ui/lesson/LessonQuiz.tsx';
-        import { GuideExperience, openGuide } from '/src/components/guide/GuideExperience.tsx';
         import { PageState } from '/src/components/common-ui/PageState.tsx';
         import { NoelGuide } from '/src/components/onboarding/NoelGuide.tsx';
         import '/src/styles.css';
@@ -60,14 +59,8 @@ const server = await createServer({
           weekly_activity: days(first ? [] : [1, 2]), recent_activity: [] };
         const words = [{ id: 'w1', word: 'ሰላም', transliteration: 'selam', meaning: 'hello' }, { id: 'w2', word: 'አመሰግናለሁ', transliteration: 'ameseginalehu', meaning: 'thank you' }];
         const client = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } });
-        const target = (name) => h('div', { 'data-guide-target': name, style: { margin: '24px', padding: '28px', border: '1px dashed var(--ui-line)', borderRadius: 8 } }, name + ' (page area)');
-        function Tour() {
-          useEffect(() => { const stop = Number(params.get('tour') || 0); openGuide('tour'); if (stop) setTimeout(() => { for (let i = 0; i < stop; i++) setTimeout(() => document.querySelector('.guide-next')?.click(), 250 * (i + 1)); }, 300); }, []);
-          return h('main', null, ['Home', 'Learn', 'Dictionary', 'Review', 'Quest'].map((name) => h(React.Fragment, { key: name }, target(name))), h(GuideExperience));
-        }
         const view = params.has('lesson')
           ? h(LessonQuiz, { words, choiceWords: words, category: 'Greetings', languageCode: 'am', lessonWordCount: 8, onBack() {}, onAnswer: async () => {}, onFinish: async () => ({ saved: true, lessonCompleted: true }) })
-          : params.has('tour') ? h(Tour)
           : params.has('error') ? h('div', { style: { padding: 24 } }, h(PageState, { kind: 'error', title: 'Couldn’t load your dictionary', description: 'Something went wrong while loading vocabulary.', actionLabel: 'Try again', onAction() {} }))
           : params.has('missing') ? h('main', { className: 'app-standalone' }, h('span', { className: 'app-standalone-noel', 'aria-hidden': true }, h(NoelGuide, { step: 4 })), h('h1', null, 'That page wandered off.'), h('p', null, 'Let’s find your way back.'), h('a', { className: 'app-primary', href: '/' }, 'Back to Fidel'))
           : h(HomeDashboard, { data, languageCode: 'am', topics: null, dailyWord: null });
