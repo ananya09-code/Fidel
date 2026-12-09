@@ -1,5 +1,5 @@
 // Isolated visual fixture: node tests/sentences-preview.mjs
-// Open http://127.0.0.1:4176/?view=session (also: learn, waiting, admin; add &dark or &reduced).
+// Open http://127.0.0.1:4176/?view=session (also: review, waiting, admin; add &dark or &reduced).
 // Uses the real components and styles with sample sentences, a stubbed Clerk and
 // router, and an in-page fake API. Nothing here is saved or sent anywhere.
 // Optional: PREVIEW_IMPORT_FIXTURE=/path/result.json shows a real import check result.
@@ -39,7 +39,9 @@ const server = await createServer({
         import { createRoot } from 'react-dom/client';
         import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
         import { SentenceSession } from '/src/components/learn-ui/sentences/SentenceSession.tsx';
-        import { SentenceLearnCardView } from '/src/components/learn-ui/sentences/SentenceLearnCard.tsx';
+        import { SentenceReviewEntryView } from '/src/components/learn-ui/sentences/SentenceReviewEntry.tsx';
+        import '/src/components/learn-ui/review/review.css';
+        import '/src/components/learn-ui/review/flashcard-deck.css';
         import SentenceImportPanel from '/src/components/audio-review/SentenceImportPanel.tsx';
         import { characterForTopic } from '/src/lib/character-cast.ts';
         import '/src/components/learn-ui/learn-path.css';
@@ -92,19 +94,20 @@ const server = await createServer({
 
         const banner = text => React.createElement('p', { style: { margin: 0, padding: '8px 16px', fontSize: 12, background: '#eda334', color: '#193b31' } }, text);
         const character = characterForTopic('om', 'coffee');
-        const learn = React.createElement('div', { className: 'fidel-learn' },
-          React.createElement('a', { className: 'learn-quest-feature', href: '#' },
-            React.createElement('span', { className: 'learn-quest-feature-copy' },
-              React.createElement('span', { className: 'learn-quest-kicker' }, 'Fidel Quest'),
-              React.createElement('strong', null, 'The village is waiting.'),
-              React.createElement('span', { className: 'learn-quest-description' }, 'Use the words you’ve learned in short conversations. Each new word opens another door.'),
-              React.createElement('span', { className: 'learn-quest-direction' }, 'Explore the village'))),
-          React.createElement(SentenceLearnCardView, { exercises: params.has('none') ? waiting : exercises, languageCode: 'om' }),
-          React.createElement('header', { className: 'learn-page-title' }, React.createElement('div', null,
-            React.createElement('h1', null, 'Your learning path'), React.createElement('p', null, 'Afaan Oromoo · One conversation at a time.'))));
+        const review = React.createElement('div', { className: 'fidel-review' },
+          React.createElement('header', { className: 'review-heading' }, React.createElement('h1', null, 'Review'), React.createElement('p', null, 'Bring familiar words back to mind.')),
+          React.createElement('section', { className: 'review-start-panel' },
+            React.createElement('div', { className: 'review-start-copy' }, React.createElement('h2', null, '6 words to reconnect with'), React.createElement('p', null, 'A short practice with words that need another look.')),
+            React.createElement('a', { className: 'review-primary', href: '#' }, 'Start review')),
+          React.createElement('a', { className: 'deck-entry', href: '#' },
+            React.createElement('span', { className: 'deck-entry-stack', 'aria-hidden': true }, React.createElement('span'), React.createElement('span'), React.createElement('span', null, 'ፊ')),
+            React.createElement('div', { className: 'deck-entry-copy' }, React.createElement('h2', null, 'Your flashcards'), React.createElement('p', null, '42 words learned. Flip through them, or hide the meaning and test yourself.')),
+            React.createElement('span', { className: 'deck-entry-cta' }, React.createElement('span', null, 'Browse cards'))),
+          React.createElement(SentenceReviewEntryView, { exercises: params.has('none') ? waiting : exercises, languageCode: 'om' }),
+          React.createElement('p', { style: { color: 'var(--review-muted)' } }, 'Words to revisit continue below.'));
         const admin = React.createElement('main', { className: 'mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6' },
           React.createElement(SentenceImportPanel, { onImported() {} }));
-        const body = view === 'learn' ? learn : view === 'admin' ? admin
+        const body = view === 'review' ? review : view === 'admin' ? admin
           : React.createElement(SentenceSession, { exercises: view === 'waiting' ? waiting : exercises, character });
         createRoot(document.getElementById('root')).render(React.createElement(QueryClientProvider, { client: new QueryClient() },
           React.createElement('div', { className: view === 'admin' ? 'min-h-screen bg-[var(--sand)]' : 'fidel-app', style: { minHeight: '100vh', background: view === 'admin' ? undefined : 'var(--ui-ground)' } },

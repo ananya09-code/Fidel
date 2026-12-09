@@ -32,7 +32,7 @@ export function SentenceSession({ exercises, character }: { exercises: SentenceE
         <p>{built === 1 ? "It came from words you learned." : built > 1 ? "Every one came from words you learned." : "Sentences get easier with every word you learn. Come back any time."}</p>
         <div className="sentence-session-actions">
           <button type="button" className="study-primary" onClick={() => { setSession(pickSentenceSession(exercises, SESSION_SIZE)); setIndex(0); setBuilt(0); setRound(round + 1); }}>Practise again<ArrowRight size={18} aria-hidden="true" /></button>
-          <Link to="/Learn" className="study-secondary">Back to Learn</Link>
+          <Link to="/review" search={{ start: false }} className="study-secondary">Back to Review</Link>
         </div>
       </div>
     </section>;
@@ -59,7 +59,7 @@ function SentenceWaiting({ exercises, character }: { exercises: SentenceExercise
         {[...new Set(close.flatMap((exercise) => exercise.missing_words))].slice(0, 4).map((word, position, list) =>
           <span key={word}><strong lang={exercises[0]?.language_code}>{word}</strong>{position < list.length - 1 ? ", " : "."}</span>)}
       </p>}
-      <div className="sentence-session-actions"><Link to="/Learn" className="study-primary">Back to Learn<ArrowRight size={18} aria-hidden="true" /></Link></div>
+      <div className="sentence-session-actions"><Link to="/Learn" className="study-primary">Go to lessons<ArrowRight size={18} aria-hidden="true" /></Link><Link to="/review" search={{ start: false }} className="study-secondary">Back to Review</Link></div>
     </div>
   </section>;
 }

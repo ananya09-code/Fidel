@@ -1,22 +1,21 @@
-/* Learn page: a calm strip that leads into sentence building. */
-.learn-sentences-card { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:24px; margin:-12px 0 32px; padding:18px 24px; border:1px solid var(--learn-line); border-radius:8px; background:var(--learn-panel); color:var(--learn-ink); text-decoration:none; transition:border-color 160ms ease, transform 180ms ease; }
-.learn-sentences-card:hover { border-color:var(--learn-ink); }
-.learn-sentences-card:focus-visible { outline:3px solid var(--learn-gold); outline-offset:4px; }
-.learn-sentences-tiles { display:flex; align-items:center; gap:6px; min-width:0; }
-.learn-sentences-tiles > span { display:inline-flex; align-items:center; min-width:44px; min-height:34px; padding:4px 11px; border:1px solid var(--learn-line); border-bottom-width:3px; border-radius:7px; background:var(--learn-ground); font-size:15px; white-space:nowrap; }
-.learn-sentences-tiles > span:empty { border-style:dashed; border-bottom-width:1px; background:transparent; }
-.learn-sentences-card:hover .learn-sentences-tiles > span:not(:empty) { animation:learn-tile-hop 420ms cubic-bezier(.2,.75,.25,1) both; animation-delay:calc(var(--tile-index, 0) * 55ms); }
-.learn-sentences-copy { display:grid; gap:2px; min-width:0; }
-.learn-sentences-kicker { color:var(--learn-muted); font-size:13px; font-weight:600; }
-.learn-sentences-copy strong { font-size:19px; font-weight:500; line-height:1.2; letter-spacing:-.025em; }
-.learn-sentences-copy > span:last-child { color:var(--learn-muted); font-size:13px; }
-.learn-sentences-direction { display:inline-flex; align-items:center; gap:8px; padding-bottom:2px; border-bottom:1px solid currentColor; font-weight:600; white-space:nowrap; }
-@keyframes learn-tile-hop { 0%,100% { transform:translateY(0); } 45% { transform:translateY(-4px); } }
-@media (prefers-reduced-motion: reduce) { .learn-sentences-card:hover .learn-sentences-tiles > span { animation:none; } }
-@media (max-width:760px) {
-  .learn-sentences-card { grid-template-columns:minmax(0,1fr) auto; gap:12px 16px; margin-top:0; padding:16px; }
-  .learn-sentences-tiles { grid-column:1 / -1; overflow:hidden; }
-  .learn-sentences-copy strong { font-size:17px; }
+/* Review page: sits under the flashcard entry and shares its shape. */
+.sentence-entry { display:flex; align-items:center; gap:20px; padding:20px 24px; margin:-16px 0 28px; border:1px solid var(--review-line); border-radius:8px; color:inherit; text-decoration:none; transition:border-color 160ms ease; }
+.sentence-entry:hover { border-color:var(--review-gold); }
+.sentence-entry:focus-visible { outline:2px solid var(--review-ink); outline-offset:4px; }
+.sentence-entry-tiles { display:flex; flex:none; align-items:center; gap:5px; }
+.sentence-entry-tiles > span { display:inline-flex; align-items:center; justify-content:center; min-width:38px; height:30px; padding:0 9px; border:1px solid var(--review-line); border-bottom-width:3px; border-radius:6px; background:var(--deck-paper, #fff); font-size:13px; white-space:nowrap; }
+.sentence-entry-tiles > span:empty { border-style:dashed; border-bottom-width:1px; background:transparent; }
+.sentence-entry:hover .sentence-entry-tiles > span:not(:empty) { animation:sentence-tile-hop 420ms cubic-bezier(.2,.75,.25,1) both; animation-delay:calc(var(--tile-index, 0) * 55ms); }
+.sentence-entry-copy { flex:1; min-width:0; }
+.sentence-entry-copy h2 { margin:0; font-size:15px; font-weight:600; }
+.sentence-entry-copy p { margin:4px 0 0; color:var(--review-muted); font-size:13px; }
+.sentence-entry-cta { display:inline-flex; align-items:center; gap:8px; font-weight:600; font-size:13px; white-space:nowrap; text-decoration:underline; text-decoration-color:var(--review-gold); text-underline-offset:5px; }
+@keyframes sentence-tile-hop { 0%,100% { transform:translateY(0); } 45% { transform:translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .sentence-entry:hover .sentence-entry-tiles > span { animation:none; } }
+@media (max-width:720px) {
+  .sentence-entry { flex-wrap:wrap; padding:16px; gap:12px 14px; }
+  .sentence-entry-tiles { flex-basis:100%; }
+  .sentence-entry-cta > span { display:none; }
 }
 
 /* Sentence session: the finish and waiting screens share the study desk. */

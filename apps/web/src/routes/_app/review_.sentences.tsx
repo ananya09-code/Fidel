@@ -6,7 +6,7 @@ import { usePreferences } from "@/hooks/use-preferences";
 import { useSentences } from "@/hooks/use-sentences";
 import { characterForTopic } from "@/lib/character-cast";
 
-export const Route = createFileRoute("/_app/Learn/sentences")({ component: SentencesPage });
+export const Route = createFileRoute("/_app/review_/sentences")({ component: SentencesPage });
 
 function SentencesPage() {
   const preferences = usePreferences();
