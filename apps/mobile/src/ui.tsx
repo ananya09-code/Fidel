@@ -26,6 +26,7 @@ const icons = {
   bookmark: require("../assets/ui/bookmark.png"), alert: require("../assets/ui/alert.png"),
   heart: require("../assets/ui/heart.png"), heartFilled: require("../assets/ui/heart-filled.png"),
   close: require("../assets/ui/close.png"), feedback: require("../assets/ui/feedback.png"),
+  bell: require("../assets/ui/bell.png"), help: require("../assets/ui/help.png"), logout: require("../assets/ui/logout.png"),
 };
 
 export type IconName = keyof typeof icons;
@@ -41,11 +42,11 @@ export function Teacher({ size = 58 }: { size?: number }) {
     resizeMode="contain" style={{ width: size, height: size * 1.08 }} />;
 }
 
-export function Label({ children, size = 15, strong = false, muted = false, style }: {
-  children: ReactNode; size?: number; strong?: boolean; muted?: boolean; style?: StyleProp<TextStyle>;
+export function Label({ children, size = 15, strong = false, muted = false, style, numberOfLines }: {
+  children: ReactNode; size?: number; strong?: boolean; muted?: boolean; style?: StyleProp<TextStyle>; numberOfLines?: number;
 }) {
   const color = usePalette();
-  return <Text style={[{ color: muted ? color.muted : color.ink, fontFamily: "Manrope", fontSize: size, lineHeight: Math.round(size * 1.4) },
+  return <Text numberOfLines={numberOfLines} style={[{ color: muted ? color.muted : color.ink, fontFamily: "Manrope", fontSize: size, lineHeight: Math.round(size * 1.4) },
     strong && { fontFamily: "ManropeBold" }, style]}>{children}</Text>;
 }
 

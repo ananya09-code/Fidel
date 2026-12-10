@@ -1,12 +1,16 @@
-import { ClerkProvider, useAuth } from "@clerk/expo";
+import { ClerkProvider, useAuth, useClerk, useUser } from "@clerk/expo";
+import { AppHeader } from "./AppHeader";
 import { tokenCache } from "@clerk/expo/token-cache";
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
+import { reloadAppAsync } from "expo";
 import * as Application from "expo-application";
 import { makeRedirectUri } from "expo-auth-session";
 import Constants, { ExecutionEnvironment } from "expo-constants";
 import { useFonts } from "expo-font";
-import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
-import { BackHandler, Platform, ScrollView, StatusBar, StyleSheet, useColorScheme, View } from "react-native";
+import { getNetworkStateAsync, useNetworkState } from "expo-network";
+import * as SplashScreen from "expo-splash-screen";
+import { Component, useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
+import { BackHandler, Linking, Platform, ScrollView, StatusBar, StyleSheet, useColorScheme, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { getPreferences, updatePreferences } from "@/lib/api/preferences";
 import { TOUR_VERSION } from "@/lib/first-run";
@@ -28,7 +32,9 @@ import type { AuthStep } from "./auth-flow";
 import { OnboardingScreen, type CompletedSetup } from "./OnboardingScreen";
 import { LearnerTour } from "./LearnerTour";
 import { sampleSettings } from "./account-preview-data";
-import { Button, grow, IconButton, Label, Loading, palettes, Problem, row, Teacher, Theme, Title, usePalette } from "./ui";
+import { StartupPreview, StartupScreen } from "./StartupScreen";
+import { isOffline, startupIssue, startupRequest } from "./startup-state";
+import { Button, grow, IconButton, Label, palettes, row, Teacher, Theme, usePalette } from "./ui";
 
 const previewClient = new QueryClient();
 
@@ -37,6 +43,22 @@ const applicationId = Application.applicationId;
 const expoGo = applicationId
   ? applicationId.toLowerCase() === "host.exp.exponent"
   : Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
+
+if (!expoGo) void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
+async function checkStartupConnection() {
+  if (isOffline(await getNetworkStateAsync())) {
+    throw new Error("You’re still offline. Reconnect and try again.");
+  }
+}
+
+async function restartFidel() {
+  try {
+    await reloadAppAsync("Retry Fidel startup");
+  } catch {
+    throw new Error("Close Fidel and open it again to retry.");
+  }
+}
 
 function signInCallback() {
   if (expoGo) return makeRedirectUri({ path: "hosted-auth-callback", isTripleSlashed: true });
@@ -56,16 +78,36 @@ const fonts = {
 export default function App() {
   const systemDark = useColorScheme() === "dark";
   const [ready, fontError] = useFonts(fonts);
+  const splashHidden = useRef(false);
   return <SafeAreaProvider>
     <Theme.Provider value={systemDark ? palettes.dark : palettes.light}>
-      {!ready && !fontError ? <Frame><Loading /></Frame> :
-        __DEV__ && expoGo ? <QueryClientProvider client={previewClient}><AppPreview /></QueryClientProvider> :
-        publicKey ? <ClerkProvider publishableKey={publicKey} tokenCache={tokenCache}><Session /></ClerkProvider> :
-          <Frame><ScrollView contentContainerStyle={styles.body}>
-            <Teacher /><Title>Fidel</Title><Problem error={new Error("Set up the mobile Clerk publishable key to sign in.")} />
-          </ScrollView></Frame>}
+      <View style={grow} onLayout={() => {
+        if (expoGo || splashHidden.current) return;
+        splashHidden.current = true;
+        void SplashScreen.hideAsync().catch(() => undefined);
+      }}>
+        <StartupBoundary>
+          {!ready && !fontError ? <Frame><StartupScreen fontsReady={false} handleDeadline onRetry={restartFidel} /></Frame> :
+            __DEV__ && expoGo ? <QueryClientProvider client={previewClient}><AppPreview /></QueryClientProvider> :
+            publicKey ? <ClerkProvider publishableKey={publicKey} tokenCache={tokenCache}><Session /></ClerkProvider> :
+              <Frame><StartupScreen state="configuration" actionLabel="Open Fidel on the web"
+                onRetry={() => Linking.openURL("https://fidel.vercel.app").catch(() => { throw new Error("Couldn’t open the Fidel website."); })} /></Frame>}
+        </StartupBoundary>
+      </View>
     </Theme.Provider>
   </SafeAreaProvider>;
+}
+
+class StartupBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    return this.state.failed ? <Frame><StartupScreen state="error" onRetry={restartFidel} /></Frame> : this.props.children;
+  }
 }
 
 function Frame({ children, hasBottomNavigation }: { children: ReactNode; hasBottomNavigation?: boolean }) {
@@ -78,14 +120,25 @@ function Frame({ children, hasBottomNavigation }: { children: ReactNode; hasBott
 
 function Session() {
   const auth = useAuth();
-  if (!auth.isLoaded) return <Frame><Loading /></Frame>;
+  const clerk = useClerk();
+  const offline = isOffline(useNetworkState());
+  const [status, setStatus] = useState(clerk.status);
+  useEffect(() => {
+    clerk.on("status", setStatus, { notify: true });
+    return () => { clerk.off("status", setStatus); };
+  }, [clerk]);
+
+  if (!auth.isLoaded || (!auth.isSignedIn && (offline || status === "error"))) {
+    return <Frame><StartupScreen phase="account" state={offline ? "offline" : status === "error" ? "error" : "loading"}
+      handleDeadline onRetry={async () => { await checkStartupConnection(); await restartFidel(); }} /></Frame>;
+  }
   if (!auth.isSignedIn) return <Frame><AccountAccess getHostedCallback={signInCallback} /></Frame>;
-  return <Account key={auth.userId} token={auth.getToken} onSignOut={() => auth.signOut()} />;
+  return <Account key={auth.userId} token={auth.getToken} offline={offline} onSignOut={() => auth.signOut()} />;
 }
 
 function AppPreview() {
   const system = useColorScheme();
-  const [screen, setScreen] = useState<"app" | AuthMode | "setup">("app");
+  const [screen, setScreen] = useState<"app" | AuthMode | "setup" | "launch">("app");
   const [authStep, setAuthStep] = useState<AuthStep>({ kind: "email" });
   const [appearance, setAppearance] = useState(sampleSettings.appearance);
   const [finishedSetup, setFinishedSetup] = useState<CompletedSetup>();
@@ -94,18 +147,20 @@ function AppPreview() {
   useEffect(() => {
     if (screen === "app") return;
     const back = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (screen !== "setup" && authStep.kind !== "email") {
+      if (screen !== "setup" && screen !== "launch" && authStep.kind !== "email") {
         setAuthStep({ kind: "email" });
         return true;
       }
       setAppearance(sampleSettings.appearance);
       setAuthStep({ kind: "email" });
-      setScreen(screen === "sign-in" ? "app" : "sign-in");
+      setScreen(screen === "sign-in" || screen === "launch" ? "app" : "sign-in");
       return true;
     });
     return () => back.remove();
   }, [screen, authStep.kind]);
-  if (screen === "app") return <HomePreview finishedSetup={finishedSetup} onPreviewAccount={() => setScreen("sign-in")} />;
+  if (screen === "app") return <HomePreview finishedSetup={finishedSetup} onPreviewAccount={() => setScreen("sign-in")}
+    onPreviewStartup={() => setScreen("launch")} />;
+  if (screen === "launch") return <Frame><StartupPreview onExit={() => setScreen("app")} /></Frame>;
 
   return <Theme.Provider value={dark ? palettes.dark : palettes.light}><Frame>
     {screen === "setup" ? <OnboardingScreen initial={{ ...sampleSettings, daily_goal_words: 5, proficiency_level: null, motivations: [] }}
@@ -122,15 +177,18 @@ function AppPreview() {
   </Frame></Theme.Provider>;
 }
 
-function Account({ token, onSignOut }: { token: ApiToken; onSignOut: () => Promise<void> }) {
+function Account({ token, onSignOut, offline }: { token: ApiToken; onSignOut: () => Promise<void>; offline: boolean }) {
   const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 15_000 } } }));
-  return <QueryClientProvider client={client}><Learner token={token} onSignOut={onSignOut} /></QueryClientProvider>;
+  return <QueryClientProvider client={client}><Learner token={token} onSignOut={onSignOut} offline={offline} /></QueryClientProvider>;
 }
 
-function Learner({ token, onSignOut }: { token: ApiToken; onSignOut: () => Promise<void> }) {
+function Learner({ token, onSignOut, offline }: { token: ApiToken; onSignOut: () => Promise<void>; offline: boolean }) {
   const client = useQueryClient();
   const system = useColorScheme();
-  const prefs = useQuery({ queryKey: ["preferences"], queryFn: ({ signal }) => getPreferences(token, signal) });
+  const prefs = useQuery({
+    queryKey: ["preferences"], enabled: !offline,
+    queryFn: ({ signal }) => startupRequest(signal, (requestSignal) => getPreferences(token, requestSignal)),
+  });
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const [tab, setTab] = useState<BottomTab>("Home");
   const [navigationHeight, setNavigationHeight] = useState(0);
@@ -140,10 +198,11 @@ function Learner({ token, onSignOut }: { token: ApiToken; onSignOut: () => Promi
   const [appearanceDraft, setAppearanceDraft] = useState<"light" | "dark" | "system">();
   const [topic, setTopic] = useState<string>();
   const [startReviewFromDictionary, setStartReviewFromDictionary] = useState(false);
+  const [tourAgain, setTourAgain] = useState(false);
+  const { user } = useUser();
   const appearance = appearanceDraft ?? prefs.data?.appearance;
   const dark = appearance === "dark" || ((appearance === "system" || !appearance) && system === "dark");
   const color = dark ? palettes.dark : palettes.light;
-  const language = prefs.data?.learning_language;
   const ready = prefs.data?.onboarding_completed;
   const tourPreferences = prefs.data?.onboarding_completed && !prefs.error && prefs.data.tour_completed_version < TOUR_VERSION ? prefs.data : undefined;
   const hasBottomNavigation = !!ready && !lesson && !settings && !quest;
@@ -162,7 +221,18 @@ function Learner({ token, onSignOut }: { token: ApiToken; onSignOut: () => Promi
     return () => sub.remove();
   }, [lesson, quest, settings, tab]);
 
-  if (prefs.data && !ready && !prefs.error) {
+  const setupIssue = startupIssue(prefs.error, offline);
+  if (!prefs.data || (prefs.isError && setupIssue === "session-expired")) {
+    return <Theme.Provider value={color}><Frame>
+      <StartupScreen phase="setup" state={offline ? "offline" : prefs.isFetching || prefs.isPending ? "loading" : setupIssue}
+        actionLabel={setupIssue === "session-expired" ? "Sign in again" : "Try again"}
+        onRetry={setupIssue === "session-expired" ? onSignOut : async () => { await checkStartupConnection(); await prefs.refetch(); }}
+        secondary={setupIssue !== "session-expired" && <SignOut onSignOut={onSignOut} />} />
+    </Frame></Theme.Provider>;
+  }
+
+  const language = prefs.data.learning_language;
+  if (!ready) {
     return <Theme.Provider value={color}><Frame><Onboarding token={token} prefs={prefs.data} onSignOut={onSignOut}
       onAppearancePreview={setAppearanceDraft} /></Frame></Theme.Provider>;
   }
@@ -174,26 +244,25 @@ function Learner({ token, onSignOut }: { token: ApiToken; onSignOut: () => Promi
           {lesson || settings || quest ? <>
             <IconButton name="back" label={lesson || quest ? "Back to Learn" : "Close settings"} onPress={back} />
             <Label strong size={16} style={grow}>{lesson ? "Lesson" : quest ? "Fidel Quest" : "Settings"}</Label>
-          </> : <>
-            <Teacher size={28} />
-            <Label strong size={19} style={grow}>Fidel</Label>
-            {!!ready && language && <Label muted size={12}>{learningLanguages[language].name}</Label>}
-            {!!ready && <IconButton name="settings" label="Open settings" onPress={() => setSettings(true)} />}
-          </>}
-          {!!ready && <FeedbackControl token={token} pagePath={feedbackPagePath(settings ? "Settings" : quest ? "Quest" : tab, lesson)} />}
+            {!!ready && <FeedbackControl token={token} pagePath={feedbackPagePath(settings ? "Settings" : quest ? "Quest" : tab, lesson)} />}
+          </> : <View style={grow}>
+            <AppHeader token={token} language={ready && language ? learningLanguages[language].name : undefined}
+              account={{ name: user?.fullName || user?.username || "Fidel learner", email: user?.primaryEmailAddress?.emailAddress, imageUrl: user?.hasImage ? user.imageUrl : undefined }}
+              feedbackPath={feedbackPagePath(tab, lesson)} onHome={() => setTab("Home")} onProfile={() => setTab("Profile")}
+              onSettings={() => setSettings(true)} onTour={() => { setTab("Home"); setTourAgain(true); }}
+              onSignOut={() => void onSignOut()} onReminder={setTab} />
+          </View>}
         </View>
       </View>
     </View>
     <ScrollView ref={scroll} key={lesson ?? (settings ? "Settings" : quest ? "Quest" : `${tab}-${topic ?? ""}`)} style={{ backgroundColor: color.paper }}
       contentContainerStyle={[styles.body, ready && !lesson && !quest && (settings || tab === "Review" || tab === "Dictionary" || tab === "Profile") && styles.wideBody,
         hasBottomNavigation && { paddingBottom: styles.body.paddingBottom + navigationHeight }]} keyboardShouldPersistTaps="handled">
-      {prefs.isPending ? <Loading label="Loading your setup" /> : prefs.error || !prefs.data || !language ?
-        <><Title>We couldn’t load your setup</Title><Problem error={prefs.error} retry={() => void prefs.refetch()} /><SignOut onSignOut={onSignOut} /></> :
-        lesson ? <Lesson key={lesson} token={token} language={language} lessonId={lesson} back={back} onStepChange={scrollTop} /> :
+      {lesson ? <Lesson key={lesson} token={token} language={language} lessonId={lesson} back={back} onStepChange={scrollTop} /> :
         settings ? <Settings token={token} prefs={prefs.data} onSignOut={onSignOut}
           onAppearancePreview={setAppearanceDraft} /> :
         quest ? <Quest token={token} language={language} goDictionary={() => { setQuest(false); openDictionary(); }} /> :
-        tab === "Home" ? <Home key={language} token={token} language={language} openLesson={openLesson} goLearn={() => setTab("Learn")}
+        tab === "Home" ? <Home key={language} token={token} language={language} offline={offline} openLesson={openLesson} goLearn={() => setTab("Learn")}
           goReview={() => setTab("Review")} goProfile={() => setTab("Profile")} openDictionary={openDictionary} goQuest={() => { setTab("Learn"); setQuest(true); }} /> :
         tab === "Learn" ? <Learn key={language} token={token} language={language} openLesson={openLesson} goReview={() => setTab("Review")}
           goDictionary={() => openDictionary()} goQuest={() => setQuest(true)} /> :
@@ -208,11 +277,13 @@ function Learner({ token, onSignOut }: { token: ApiToken; onSignOut: () => Promi
       setTopic(undefined);
       setTab(name);
     }} />}
-    {tourPreferences && language && <LearnerTour language={language} goal={tourPreferences.daily_goal_words} onVisit={(destination) => {
+    {(tourPreferences || tourAgain) && language && <LearnerTour language={language} goal={prefs.data.daily_goal_words} onVisit={(destination) => {
       setTopic(undefined);
       setQuest(destination === "Quest");
       setTab(destination === "Quest" ? "Learn" : destination);
     }} onClose={async () => {
+      setTourAgain(false);
+      if (!tourPreferences) return;
       const updated = await updatePreferences(token, { tour_completed_version: TOUR_VERSION });
       client.setQueryData(["preferences"], updated);
     }} />}

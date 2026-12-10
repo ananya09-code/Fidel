@@ -26,7 +26,7 @@ export async function apiFetch<T>(path: string, schema: ZodType<T>, options: Api
   async function send(refresh: boolean) {
     if (session) {
       const token = typeof session === "function" ? await session({ skipCache: refresh }) : session;
-      if (!token) throw new Error("Please sign in again to continue.");
+      if (!token) throw new ApiError("Please sign in again to continue.", 401);
       headers.set("Authorization", `Bearer ${token}`);
     }
     return fetch(base + path, { ...init, headers });

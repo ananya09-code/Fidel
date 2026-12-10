@@ -13,6 +13,7 @@ import type { ApiToken } from "./api";
 import { Character } from "./Character";
 import { HomeScreen } from "./HomeScreen";
 import { LearnScreen } from "./LearnScreen";
+import { startupIssue, startupRequest } from "./startup-state";
 import { Button, Card, Copy, grow, Heading, Icon, Label, Loading, PageHeading, Press, Problem, Progress, row, Title, usePalette } from "./ui";
 
 export type Course = { token: ApiToken; language: LearningLanguage };
@@ -52,11 +53,15 @@ export function Streak({ data, onProfile }: { data: DashboardSummary; onProfile:
   </View>;
 }
 
-export function Home({ token, language, openLesson, goLearn, goReview, goProfile, openDictionary, goQuest }: Course & {
+export function Home({ token, language, offline, openLesson, goLearn, goReview, goProfile, openDictionary, goQuest }: Course & {
+  offline: boolean;
   openLesson: (id: string) => void; goLearn: () => void; goReview: () => void; goProfile: () => void; goQuest: () => void;
   openDictionary: (topic?: string) => void;
 }) {
-  const dashboard = useQuery({ queryKey: ["dashboard", language], queryFn: ({ signal }) => getDashboard(token, language, signal) });
+  const dashboard = useQuery({
+    queryKey: ["dashboard", language], enabled: !offline,
+    queryFn: ({ signal }) => startupRequest(signal, (requestSignal) => getDashboard(token, language, requestSignal)),
+  });
   const topics = useQuery({ queryKey: ["categories", language], queryFn: ({ signal }) => getWordCategories(language, signal), staleTime: 300_000 });
   const quiz = useQuery({ queryKey: ["spaced", language], queryFn: ({ signal }) => getSpacedReviews(token, language, signal) });
   const quests = useQuery({ queryKey: ["quests", language], queryFn: ({ signal }) => getQuests(token, language, signal) });
@@ -66,8 +71,17 @@ export function Home({ token, language, openLesson, goLearn, goReview, goProfile
     const day = Number(new Date().toISOString().slice(0, 10).replaceAll("-", ""));
     return available[day % available.length] ?? null;
   } });
-  if (dashboard.isPending) return <Loading label="Loading your dashboard" />;
-  if (dashboard.error || !dashboard.data) return <Problem error={dashboard.error} retry={() => void dashboard.refetch()} />;
+  if (!dashboard.data) {
+    if (!offline && (dashboard.isPending || dashboard.isFetching)) return <HomeLoading />;
+    const issue = startupIssue(dashboard.error, offline);
+    const title = issue === "offline" ? "You’re offline" : "Your day couldn’t load";
+    const detail = issue === "offline" ? "Reconnect to see today’s goal and lessons."
+      : issue === "connection" ? "Check your connection and try again."
+        : "Try again to load your goal and next lesson.";
+    return <Card><PageHeading title={title} detail={detail} />
+      <Button title="Try again" onPress={() => void dashboard.refetch()} busy={dashboard.isFetching} />
+    </Card>;
+  }
   const nextQuest = quests.data?.quests.find((item) => !item.state?.completed);
   const cast = nextQuest && characterForQuest(language, nextQuest.id, nextQuest.character);
   return <HomeScreen data={dashboard.data} language={language}
@@ -78,6 +92,24 @@ export function Home({ token, language, openLesson, goLearn, goReview, goProfile
       missingWords: nextQuest.missing_words.length, name: cast.name } : undefined}
     openLesson={openLesson} goLearn={goLearn} goReview={goReview} goProfile={goProfile}
     openDictionary={openDictionary} goQuest={goQuest} />;
+}
+
+function HomeLoading() {
+  const color = usePalette();
+  return <View style={{ gap: 14 }} accessibilityLiveRegion="polite">
+    <PageHeading title="Getting your day ready" />
+    <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ gap: 13 }}>
+      <Card style={{ gap: 14 }}>
+        <View style={{ backgroundColor: color.line, borderRadius: 6, width: "42%", height: 15 }} />
+        <View style={{ backgroundColor: color.tint, borderRadius: 8, width: "25%", height: 28 }} />
+        <View style={{ backgroundColor: color.tint, borderRadius: 5, height: 6 }} />
+      </Card>
+      <Card style={{ gap: 11 }}>
+        <View style={{ backgroundColor: color.line, borderRadius: 6, width: "32%", height: 15 }} />
+        <View style={{ backgroundColor: color.tint, borderRadius: 8, height: 45 }} />
+      </Card>
+    </View>
+  </View>;
 }
 
 export function Learn({ token, language, openLesson, goReview, goQuest }: Course & { openLesson: (id: string) => void; goReview: () => void; goDictionary: () => void; goQuest: () => void }) {

@@ -19,6 +19,18 @@
       "bundleIdentifier": "et.fidelapp.mobile"
     },
     "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#edf2ec",
+          "image": "./assets/ui/teacher.png",
+          "imageWidth": 112,
+          "dark": {
+            "backgroundColor": "#1c231e",
+            "image": "./assets/ui/teacher-dark.png"
+          }
+        }
+      ],
       "expo-secure-store",
       "@clerk/expo",
       [

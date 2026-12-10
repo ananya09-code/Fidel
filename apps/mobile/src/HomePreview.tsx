@@ -19,6 +19,8 @@ import { PracticePattern, ProfileScreen } from "./ProfileScreen";
 import { SettingsScreen } from "./SettingsScreen";
 import { LessonPreview } from "./LessonPreview";
 import { FeedbackControl } from "./FeedbackControl";
+import { AppHeader } from "./AppHeader";
+import { learningLanguages } from "@/lib/languages";
 import { feedbackPagePath } from "./feedback-form";
 import { BottomNavigation, type BottomTab } from "./BottomNavigation";
 import { LearnerTour } from "./LearnerTour";
@@ -81,7 +83,9 @@ const previewQuests: QuestOverview = {
   bank: [{ id: "00000000-0000-4000-8000-000000000001", text: "Akkam", meaning: "hello", amharic: "ሰላም", category: "greetings", audio_url: null }],
 };
 
-export function HomePreview({ onPreviewAccount, finishedSetup }: { onPreviewAccount: () => void; finishedSetup?: CompletedSetup }) {
+export function HomePreview({ onPreviewAccount, onPreviewStartup, finishedSetup }: {
+  onPreviewAccount: () => void; onPreviewStartup: () => void; finishedSetup?: CompletedSetup;
+}) {
   const devicePalette = usePalette();
   const [page, setPage] = useState<BottomTab | "Quest">(finishedSetup ? "Home" : "Learn");
   const [tourOpen, setTourOpen] = useState(!!finishedSetup);
@@ -119,26 +123,29 @@ export function HomePreview({ onPreviewAccount, finishedSetup }: { onPreviewAcco
   }, [lessonId]);
   return <Theme.Provider value={color}><SafeAreaView edges={hasBottomNavigation ? ["top", "left", "right"] : undefined} style={{ flex: 1, backgroundColor: color.tint }}>
     <StatusBar barStyle={color.dark ? "light-content" : "dark-content"} />
-    <View style={{ paddingHorizontal: 18, minHeight: 58, borderBottomWidth: 1, borderColor: color.line, justifyContent: "center" }}>
+    <View style={{ paddingLeft: 14, paddingRight: 8, minHeight: 58, borderBottomWidth: 1, borderColor: color.line, justifyContent: "center" }}>
       <View style={[row, { gap: 6 }]}>
         {lessonId || settingsOpen ? <>
           <IconButton name="back" label={lessonId ? "Back to Learn" : "Close settings"} onPress={lessonId ? closeLesson : closeSettings} />
           <Label size={16} strong style={grow}>{lessonId ? "Lesson preview" : "Settings"}</Label>
-        </> : <>
-          <Teacher size={35} />
-          <Text style={[grow, { color: color.ink, fontFamily: "Manrope", fontSize: 23 }]}>Fidel<Text style={{ color: "#c65b1d" }}>.</Text></Text>
-          <Label size={12} muted style={{ flexShrink: 1 }}>{page} preview</Label>
-          <IconButton name="settings" label="Open settings" onPress={() => setSettingsOpen(true)} />
-        </>}
-        <FeedbackControl pagePath={feedbackPagePath(settingsOpen ? "Settings" : page, lessonId)} />
+          <FeedbackControl pagePath={feedbackPagePath(settingsOpen ? "Settings" : page, lessonId)} />
+        </> : <View style={grow}>
+          <AppHeader language={learningLanguages[preferences.learning_language].name} account={{ name: sampleIdentity.name, email: sampleIdentity.email }}
+            feedbackPath={feedbackPagePath(page, lessonId)} onHome={() => setPage("Home")} onProfile={() => setPage("Profile")}
+            onSettings={() => setSettingsOpen(true)} onTour={() => { setPage("Home"); setTourOpen(true); }}
+            onSignOut={() => Alert.alert("Sample account", "This preview has no signed-in session.")}
+            onReminder={(destination) => destination === "Review" ? openReview() : setPage(destination)} />
+        </View>}
       </View>
     </View>
     <ScrollView ref={scroll} key={lessonId ?? (settingsOpen ? "Settings" : `${page}-${conversation}`)} style={{ backgroundColor: color.paper }} keyboardShouldPersistTaps="handled"
       contentContainerStyle={{ width: "100%", alignSelf: "center", maxWidth: lessonId ? 680 : settingsOpen || page === "Profile" || page === "Review" || page === "Dictionary" ? 1164 : 560,
         padding: 18, paddingBottom: 40 + (hasBottomNavigation ? navigationHeight : 0) }}>
       <View style={{ marginBottom: 18 }}><Label size={12} muted>Sample data · design preview</Label></View>
-      {page === "Learn" && !lessonId && !settingsOpen && <Button title="Preview sign-in and setup" icon="arrow" onPress={onPreviewAccount}
-        style={{ alignSelf: "flex-start", marginBottom: 16 }} />}
+      {page === "Learn" && !lessonId && !settingsOpen && <View style={[row, { flexWrap: "wrap", marginBottom: 16 }]}>
+        <Button title="Preview sign-in and setup" icon="arrow" onPress={onPreviewAccount} />
+        <Button title="Preview launch states" onPress={onPreviewStartup} />
+      </View>}
       {lessonId ? <LessonPreview lessonId={lessonId} back={closeLesson} onStepChange={scrollTop} /> :
         settingsOpen ? <SettingsScreen initial={preferences} preview onAppearance={setAppearanceDraft}
         onSave={async (next) => { setPreferences(next); setAppearanceDraft(undefined); return next; }}
