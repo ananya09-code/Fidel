@@ -1,21 +1,29 @@
 import { useEffect } from "react";
 import { SignIn, SignUp, useAuth } from "@clerk/tanstack-react-start";
-import { LoaderCircle } from "lucide-react";
 
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { getPostAuthTarget } from "@/lib/auth-redirect";
 
 const appearance = {
+  layout: {
+    // Apple and Google first, like the mobile app; email underneath.
+    socialButtonsPlacement: "top",
+    socialButtonsVariant: "blockButton",
+    // The orange "Development mode" badge only appears with development keys
+    // and reads as "is this site real?" to learners.
+    unsafe_disableDevelopmentModeWarnings: true,
+  },
   variables: {
     colorPrimary: "var(--auth-action)",
-    colorText: "var(--auth-ink)",
-    colorTextSecondary: "var(--auth-muted)",
+    colorPrimaryForeground: "var(--auth-action-text)",
+    colorForeground: "var(--auth-ink)",
+    colorMutedForeground: "var(--auth-muted)",
     colorBackground: "var(--auth-paper)",
-    colorInputBackground: "var(--auth-paper)",
-    colorInputText: "var(--auth-ink)",
-    borderRadius: "0.5rem",
+    colorInput: "var(--auth-input)",
+    colorInputForeground: "var(--auth-ink)",
+    borderRadius: "0.875rem",
     fontFamily: "Manrope, sans-serif",
-    fontSize: "0.875rem",
+    fontSize: "1rem",
   },
   elements: {
     rootBox: "auth-clerk-root",
@@ -24,6 +32,7 @@ const appearance = {
     headerTitle: "auth-clerk-title",
     headerSubtitle: "auth-clerk-subtitle",
     formButtonPrimary: "auth-clerk-primary",
+    buttonArrowIcon: "auth-clerk-arrow",
     socialButtonsBlockButton: "auth-clerk-social",
     formFieldInput: "auth-clerk-input",
     footerActionLink: "auth-clerk-link",
@@ -57,7 +66,19 @@ export function ClerkAuthPage({ mode, redirect }: ClerkAuthPageProps) {
       ? alternatePath
       : `${alternatePath}?redirect=${encodeURIComponent(target)}`;
 
-  const loading = <div className="auth-form-loading"><h1>{isSignIn ? "Welcome back." : "Begin with a hello."}</h1><div role="status"><LoaderCircle size={24} aria-hidden="true" /><span className="sr-only">Opening secure authentication</span></div></div>;
+  // Same shape and position as the Clerk form, so nothing jumps when it mounts.
+  const loading = (
+    <div className="auth-form-loading" role="status">
+      <h1>{isSignIn ? "Welcome back." : "Begin with a hello."}</h1>
+      <p>{isSignIn ? "Sign in to continue learning." : "Create your Fidel account."}</p>
+      <span className="auth-skeleton" />
+      <span className="auth-skeleton auth-skeleton-rule" />
+      <span className="auth-skeleton auth-skeleton-label" />
+      <span className="auth-skeleton" />
+      <span className="auth-skeleton auth-skeleton-action" />
+      <span className="sr-only">Opening secure authentication</span>
+    </div>
+  );
 
   return (
     <AuthLayout variant={mode}>
