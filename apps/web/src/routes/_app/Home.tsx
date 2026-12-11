@@ -4,6 +4,7 @@ import { useAuth } from "@clerk/tanstack-react-start";
 import { useQuery } from "@tanstack/react-query";
 
 import { HomeDashboard } from "@/components/homepage-ui/HomeDashboard";
+import { StreakCelebration } from "@/components/homepage-ui/StreakCelebration";
 import { PageState } from "@/components/common-ui/PageState";
 import { ExploreTopics } from "@/components/homepage-ui/ExploreTopics";
 import { WordOfTheDay } from "@/components/homepage-ui/WordOfTheDay";
@@ -38,7 +39,8 @@ function HomePage() {
     return <div className="fidel-home"><header className="home-title"><h1>Your learning, today.</h1></header><PageState kind="error" title="Couldn't load your dashboard" description={error?.message ?? "No dashboard data was returned."} actionLabel="Try again" onAction={() => { void dashboard.refetch(); void preferences.refetch(); }} /></div>;
   }
 
-  return (
+  return (<>
+    <StreakCelebration userId={userId} streakDays={dashboard.data.streak_days} activity={dashboard.data.weekly_activity} language={learningLanguages[languageCode].name} />
     <HomeDashboard data={dashboard.data} languageCode={languageCode} nextQuest={nextQuest} memoryCheck={<MemoryCheck />} topics={<ExploreTopics />} dailyWord={
       dailyWord.isPending ? (
         <PageState kind="loading" title="Loading the word of the day" compact />
@@ -57,5 +59,5 @@ function HomePage() {
         <PageState kind="empty" title="No daily word available" description="Approved vocabulary will appear here when it is ready." compact />
       )
     } />
-  );
+  </>);
 }

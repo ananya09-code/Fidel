@@ -1,5 +1,5 @@
 // Visual fixture only: node tests/noel-preview.mjs, then open http://127.0.0.1:4177/
-// Add ?home (returning learner), ?first (brand-new learner), ?lesson (lesson finished), ?error, ?missing, and ?dark.
+// Add ?home (returning learner), ?first (brand-new learner), ?lesson (lesson finished), ?streak=7 (milestone: 3, 7, 14, 30 or 100), ?error, ?missing, and ?dark.
 // No auth or backend requests are made: preferences, routing and Clerk are stubbed.
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
@@ -46,6 +46,7 @@ const server = await createServer({
         import { LessonQuiz } from '/src/components/learn-ui/lesson/LessonQuiz.tsx';
         import { PageState } from '/src/components/common-ui/PageState.tsx';
         import { NoelGuide } from '/src/components/onboarding/NoelGuide.tsx';
+        import { StreakCelebrationDialog } from '/src/components/homepage-ui/StreakCelebration.tsx';
         import '/src/styles.css';
         import '/src/components/common-ui/app-ui.css';
         const params = new URLSearchParams(location.search);
@@ -63,6 +64,7 @@ const server = await createServer({
           ? h(LessonQuiz, { words, choiceWords: words, category: 'Greetings', languageCode: 'am', lessonWordCount: 8, onBack() {}, onAnswer: async () => {}, onFinish: async () => ({ saved: true, lessonCompleted: true }) })
           : params.has('error') ? h('div', { style: { padding: 24 } }, h(PageState, { kind: 'error', title: 'Couldn’t load your dictionary', description: 'Something went wrong while loading vocabulary.', actionLabel: 'Try again', onAction() {} }))
           : params.has('missing') ? h('main', { className: 'app-standalone' }, h('span', { className: 'app-standalone-noel', 'aria-hidden': true }, h(NoelGuide, { step: 4 })), h('h1', null, 'That page wandered off.'), h('p', null, 'Let’s find your way back.'), h('a', { className: 'app-primary', href: '/' }, 'Back to Fidel'))
+          : params.has('streak') ? h(React.Fragment, null, h(HomeDashboard, { data, languageCode: 'am', topics: null, dailyWord: null }), h(StreakCelebrationDialog, { milestone: Number(params.get('streak')) || 7, activity: days([0, 1, 2, 3, 4, 5, 6]), language: 'Amharic', onClose() {} }))
           : h(HomeDashboard, { data, languageCode: 'am', topics: null, dailyWord: null });
         createRoot(document.getElementById('root')).render(h(QueryClientProvider, { client }, h('div', { className: 'fidel-app', style: { minHeight: '100vh', background: 'var(--ui-ground)' } }, view)));
       `;
