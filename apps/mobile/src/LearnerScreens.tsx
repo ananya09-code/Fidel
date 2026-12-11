@@ -5,7 +5,7 @@ import { getDashboard, type DashboardSummary } from "@/lib/api/dashboard";
 import { getLearningPath, getProgress } from "@/lib/api/learning";
 import { getSpacedReviews } from "@/lib/api/reviews";
 import { getQuests } from "@/lib/api/quests";
-import { getWordCategories, getWords } from "@/lib/api/words";
+import { getWords } from "@/lib/api/words";
 import { learningLanguages, type LearningLanguage } from "@/lib/languages";
 import { studyWeek } from "@/lib/weekly-streak";
 import { characterForQuest } from "@/lib/character-cast";
@@ -53,16 +53,15 @@ export function Streak({ data, onProfile }: { data: DashboardSummary; onProfile:
   </View>;
 }
 
-export function Home({ token, language, offline, openLesson, goLearn, goReview, goProfile, openDictionary, goQuest }: Course & {
+export function Home({ token, language, name, offline, openLesson, goLearn, goReview, goProfile, goQuest }: Course & {
+  name?: string;
   offline: boolean;
   openLesson: (id: string) => void; goLearn: () => void; goReview: () => void; goProfile: () => void; goQuest: () => void;
-  openDictionary: (topic?: string) => void;
 }) {
   const dashboard = useQuery({
     queryKey: ["dashboard", language], enabled: !offline,
     queryFn: ({ signal }) => startupRequest(signal, (requestSignal) => getDashboard(token, language, requestSignal)),
   });
-  const topics = useQuery({ queryKey: ["categories", language], queryFn: ({ signal }) => getWordCategories(language, signal), staleTime: 300_000 });
   const quiz = useQuery({ queryKey: ["spaced", language], queryFn: ({ signal }) => getSpacedReviews(token, language, signal) });
   const quests = useQuery({ queryKey: ["quests", language], queryFn: ({ signal }) => getQuests(token, language, signal) });
   const word = useQuery({ queryKey: ["daily-word", language], staleTime: 60 * 60_000, queryFn: async ({ signal }) => {
@@ -84,14 +83,12 @@ export function Home({ token, language, offline, openLesson, goLearn, goReview, 
   }
   const nextQuest = quests.data?.quests.find((item) => !item.state?.completed);
   const cast = nextQuest && characterForQuest(language, nextQuest.id, nextQuest.character);
-  return <HomeScreen data={dashboard.data} language={language}
+  return <HomeScreen data={dashboard.data} language={language} name={name}
     word={{ data: word.data, pending: word.isPending, error: word.error, retry: () => void word.refetch() }}
-    topics={{ data: topics.data?.data, pending: topics.isPending, error: topics.error, retry: () => void topics.refetch() }}
     quiz={{ data: quiz.data, pending: quiz.isPending, error: quiz.error, retry: () => void quiz.refetch() }}
     quest={nextQuest && cast ? { id: nextQuest.id, title: nextQuest.title, locked: nextQuest.locked,
       missingWords: nextQuest.missing_words.length, name: cast.name } : undefined}
-    openLesson={openLesson} goLearn={goLearn} goReview={goReview} goProfile={goProfile}
-    openDictionary={openDictionary} goQuest={goQuest} />;
+    openLesson={openLesson} goLearn={goLearn} goReview={goReview} goProfile={goProfile} goQuest={goQuest} />;
 }
 
 function HomeLoading() {

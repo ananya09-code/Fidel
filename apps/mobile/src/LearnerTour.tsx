@@ -1,23 +1,28 @@
 import { useMutation } from "@tanstack/react-query";
-import { useRef, useState } from "react";
-import { Modal, ScrollView, StyleSheet, View } from "react-native";
-import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { useEffect, useRef, useState } from "react";
+import { Animated, Easing, Modal, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { characterFor } from "@/lib/character-cast";
 import type { LearningLanguage } from "@/lib/languages";
-import { Character } from "./Character";
+import { getTabRect, onTabRects, type BottomTab, type TabRect } from "./BottomNavigation";
+import { CharacterAvatar } from "./Character";
 import { useReducedLessonMotion } from "./lesson-motion";
-import { Button, grow, IconButton, Label, PageHeading, Press, Problem, row, usePalette, WordText } from "./ui";
+import { Button, IconButton, Label, Press, Problem, row, usePalette } from "./ui";
 
 const stops = [
-  { destination: "Home", title: "Your day starts here", body: "Your goal, next lesson, and recent practice live on Home.", tip: "Your goal counts new words. You can change it anytime in Settings." },
-  { destination: "Learn", title: "Follow your learning path", body: "Choose a topic and finish its words to move forward.", bubble: "See that path? Each stop has words to collect.", tip: "Leave a lesson halfway through and you can continue it later." },
-  { destination: "Dictionary", title: "Keep words close", body: "Find a word, hear it, and save it for later.", bubble: "The Dictionary is our word shelf.", tip: "Mark a word for review when you want more practice with it." },
-  { destination: "Review", title: "Bring words back", body: "Practise familiar words and see what is ready for review.", bubble: "Let’s see what you remember.", tip: "Your answers are saved so words can return when you need them." },
-  { destination: "Quest", title: "Take your words into the village", body: "Use words you’ve learned in short Quest conversations.", bubble: "There’s someone waiting at the next door.", tip: "Choose a word from your bank to reply. More words open more doors." },
+  { destination: "Home", title: "Your day starts here", body: "Your next lesson, today’s word goal and recent practice live on Home." },
+  { destination: "Learn", title: "Follow your path", body: "Pick a topic and finish its words to move forward. You can pause a lesson and continue later." },
+  { destination: "Dictionary", title: "Keep words close", body: "Search any word, hear it, and add it to your reviews." },
+  { destination: "Review", title: "Bring words back", body: "Quizzes return words right when you’re about to forget them." },
+  { destination: "Quest", title: "Use words in the village", body: "Short Quest conversations let you reply with words you’ve learned." },
 ] as const;
 
 export type TourDestination = typeof stops[number]["destination"];
 
+const pad = 5;
+const gap = 14;
+const sideMargin = 14;
+
+/** A coach-mark tour: the screen dims, the matching tab is lit up, and a small card points at it. */
 export function LearnerTour({ language, goal, onVisit, onClose }: {
   language: LearningLanguage;
   goal: number;
@@ -26,17 +31,30 @@ export function LearnerTour({ language, goal, onVisit, onClose }: {
 }) {
   const color = usePalette();
   const reduced = useReducedLessonMotion();
+  const screen = useWindowDimensions();
   const [index, setIndex] = useState(0);
-  const [tipOpen, setTipOpen] = useState(false);
+  const [, setVersion] = useState(0);
+  const [cardHeight, setCardHeight] = useState(180);
   const closing = useRef(false);
   const close = useMutation({ mutationFn: onClose, onSettled: () => { closing.current = false; } });
+  const fade = useRef(new Animated.Value(0)).current;
   const stop = stops[index];
   const guide = characterFor(language, "student");
-  const message = tipOpen ? stop.tip : "bubble" in stop ? stop.bubble : `Your goal is ${goal} words today. I’ll keep count with you.`;
   const lastStop = index === stops.length - 1;
+  const spot: TabRect | undefined = stop.destination === "Quest" ? undefined : getTabRect(stop.destination as BottomTab);
+  const body = stop.destination === "Home" ? `${stop.body} Your goal is ${goal} words a day.` : stop.body;
+
+  useEffect(() => onTabRects(() => setVersion((value) => value + 1)), []);
+
+  useEffect(() => {
+    if (reduced) { fade.setValue(1); return; }
+    fade.setValue(0);
+    const motion = Animated.timing(fade, { toValue: 1, duration: 240, easing: Easing.out(Easing.cubic), useNativeDriver: true });
+    motion.start();
+    return () => motion.stop();
+  }, [fade, index, reduced]);
 
   function visit(next: number) {
-    setTipOpen(false);
     setIndex(next);
     onVisit(stops[next].destination);
   }
@@ -47,60 +65,74 @@ export function LearnerTour({ language, goal, onVisit, onClose }: {
     close.mutate();
   }
 
+  // The lit-up box around the tab, kept inside the screen.
+  const hole = spot && {
+    left: Math.max(2, spot.x - pad), top: spot.y - pad,
+    width: Math.min(spot.width + pad * 2, screen.width - 4), height: spot.height + pad * 2,
+  };
+  const cardWidth = Math.min(300, screen.width - sideMargin * 2);
+  const centerX = hole ? hole.left + hole.width / 2 : screen.width / 2;
+  const cardLeft = Math.min(Math.max(centerX - cardWidth / 2, sideMargin), screen.width - cardWidth - sideMargin);
+  const caretLeft = Math.min(Math.max(centerX - cardLeft - 8, 18), cardWidth - 34);
+  const dim = "rgba(7, 18, 12, 0.66)";
+
   return <Modal transparent statusBarTranslucent navigationBarTranslucent animationType={reduced ? "none" : "fade"} onRequestClose={finish}>
-    <SafeAreaProvider style={styles.overlay}>
-      <SafeAreaView style={styles.safeArea}>
-        <View accessibilityViewIsModal style={[styles.sheet, { backgroundColor: color.panel, borderColor: color.line }]}>
-          <ScrollView bounces={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-            <View style={row}>
-              <Label muted size={12} style={grow}>A little walk with {guide.name}</Label>
-              <IconButton name="close" label="Close tour" disabled={close.isPending} onPress={finish} />
-            </View>
-            <View style={row}>
-              <Press label={tipOpen ? "Show the first message from " + guide.name : "Ask " + guide.name + " for a tip"}
-                selected={tipOpen} onPress={() => setTipOpen(!tipOpen)} style={[styles.guide, { borderColor: color.gold }]}>
-                <Character language={language} width={58} />
-              </Press>
-              <View accessibilityLiveRegion="polite" style={[grow, styles.bubble, { backgroundColor: color.tint }]}>
-                <WordText size={13} selectable={false}>{guide.name}</WordText>
-                <Label size={13}>{message}</Label>
-                <Label muted size={11}>{tipOpen ? "Tap your guide to go back" : "Tap your guide for a tip"}</Label>
-              </View>
-            </View>
-            <Label muted size={12}>{index + 1} of {stops.length} · {stop.destination}</Label>
-            <PageHeading title={stop.title} detail={stop.body} />
-            <View style={styles.markers}>
-              {stops.map(({ destination }, position) => <Press key={destination} label={"Go to " + destination} selected={position === index}
-                disabled={close.isPending} onPress={() => visit(position)} style={styles.marker}>
-                <View style={[styles.markerLine, { backgroundColor: position === index ? color.gold : color.line }]} />
-              </Press>)}
-            </View>
-            {close.error && <Problem error={close.error} />}
-            <View style={[row, styles.actions]}>
-              <Button title="Skip tour" kind="quiet" onPress={finish} disabled={close.isPending} />
-              <View style={[row, styles.steps]}>
-                {index > 0 && <Button title="Back" icon="back" kind="quiet" disabled={close.isPending} onPress={() => visit(index - 1)} />}
-                <Button title={lastStop ? "Finish" : "Next"} icon="arrow" primary busy={close.isPending}
-                  onPress={lastStop ? finish : () => visit(index + 1)} />
-              </View>
-            </View>
-          </ScrollView>
+    <View style={StyleSheet.absoluteFill}>
+      {hole ? <>
+        <View style={[styles.shade, { backgroundColor: dim, left: 0, right: 0, top: 0, height: Math.max(0, hole.top) }]} />
+        <View style={[styles.shade, { backgroundColor: dim, left: 0, right: 0, top: hole.top + hole.height, bottom: 0 }]} />
+        <View style={[styles.shade, { backgroundColor: dim, left: 0, width: hole.left, top: hole.top, height: hole.height }]} />
+        <View style={[styles.shade, { backgroundColor: dim, left: hole.left + hole.width, right: 0, top: hole.top, height: hole.height }]} />
+        <Animated.View pointerEvents="none" style={[styles.ring, hole, { borderColor: color.gold, opacity: fade }]} />
+      </> : <View style={[StyleSheet.absoluteFill, { backgroundColor: dim }]} />}
+
+      <Animated.View accessibilityViewIsModal onLayout={(event) => setCardHeight(event.nativeEvent.layout.height)}
+        style={[styles.card, { width: cardWidth, left: cardLeft, backgroundColor: color.panel, borderColor: color.line, opacity: fade },
+          hole ? { top: Math.max(sideMargin, hole.top - gap - cardHeight) } : { top: screen.height * 0.34 },
+          !reduced && { transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}>
+        <View style={[row, styles.top]}>
+          <CharacterAvatar size={34} language={language} background={color.tint} />
+          <Text style={[styles.kicker, { color: color.muted }]}>{guide.name.toUpperCase()} · {index + 1} OF {stops.length}</Text>
+          <IconButton name="close" label="Close tour" disabled={close.isPending} onPress={finish} />
         </View>
-      </SafeAreaView>
-    </SafeAreaProvider>
+        <View accessibilityLiveRegion="polite" style={styles.copy}>
+          <Text accessibilityRole="header" style={[styles.title, { color: color.ink }]}>{stop.title}</Text>
+          <Label muted size={13}>{body}</Label>
+        </View>
+        {close.error && <Problem error={close.error} />}
+        <View style={[row, styles.footer]}>
+          <View style={[row, styles.dots]}>
+            {stops.map(({ destination }, position) => <Press key={destination} label={"Go to " + destination} selected={position === index}
+              disabled={close.isPending} onPress={() => visit(position)} style={styles.dotHit}>
+              <View style={[styles.dot, position === index
+                ? { width: 16, backgroundColor: color.gold }
+                : { backgroundColor: position < index ? color.ink : color.line }]} />
+            </Press>)}
+          </View>
+          {index > 0 && <Button title="Back" kind="quiet" disabled={close.isPending} onPress={() => visit(index - 1)} />}
+          <Button title={lastStop ? "Finish" : "Next"} primary busy={close.isPending} style={styles.next}
+            onPress={lastStop ? finish : () => visit(index + 1)} />
+        </View>
+        {hole && <View style={[styles.caret, { left: caretLeft, backgroundColor: color.panel, borderColor: color.line }]} />}
+      </Animated.View>
+    </View>
   </Modal>;
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: "rgba(7, 18, 12, 0.62)" },
-  safeArea: { flex: 1, justifyContent: "flex-end", alignItems: "center", paddingHorizontal: 15, paddingBottom: 14 },
-  sheet: { width: "100%", maxWidth: 440, maxHeight: "95%", borderRadius: 15, borderWidth: 1, overflow: "hidden" },
-  content: { gap: 13, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 15 },
-  guide: { minWidth: 60, borderBottomWidth: 3, paddingBottom: 3 },
-  bubble: { padding: 10, borderRadius: 10, gap: 2 },
-  markers: { flexDirection: "row", gap: 7 },
-  marker: { flex: 1, minHeight: 44, justifyContent: "center" },
-  markerLine: { height: 5, borderRadius: 4 },
-  actions: { justifyContent: "space-between", flexWrap: "wrap", gap: 3 },
-  steps: { flexShrink: 1, marginLeft: "auto", flexWrap: "wrap", gap: 2 },
+  shade: { position: "absolute" },
+  ring: { position: "absolute", borderWidth: 2.5, borderRadius: 16 },
+  card: { position: "absolute", borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 14, paddingTop: 8, paddingBottom: 10, gap: 6,
+    shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
+  top: { gap: 8, marginRight: -8 },
+  kicker: { flex: 1, fontFamily: "ManropeBold", fontSize: 11, letterSpacing: 1.2 },
+  copy: { gap: 3 },
+  title: { fontFamily: "Merriweather", fontSize: 17, lineHeight: 24, letterSpacing: -0.3 },
+  footer: { gap: 4, marginTop: 2 },
+  dots: { flex: 1, gap: 0 },
+  dotHit: { minWidth: 16, minHeight: 36, alignItems: "center", justifyContent: "center" },
+  dot: { width: 6, height: 6, borderRadius: 3 },
+  next: { minWidth: 88 },
+  caret: { position: "absolute", bottom: -7, width: 14, height: 14, borderRightWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth,
+    transform: [{ rotate: "45deg" }] },
 });

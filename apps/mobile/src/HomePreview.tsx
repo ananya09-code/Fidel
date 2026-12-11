@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentRef } from "react";
-import { Alert, BackHandler, ScrollView, StatusBar, Text, TextInput, View } from "react-native";
+import { Alert, BackHandler, ScrollView, StatusBar, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { DashboardSummary } from "@/lib/api/dashboard";
 import type { DictionaryWord } from "@/lib/api/words";
@@ -8,33 +8,36 @@ import type { QuestOverview } from "@/lib/api/quests";
 import type { VocabularyStateUpdate } from "@/lib/api/vocabulary";
 import { HomeScreen } from "./HomeScreen";
 import { LearnScreen } from "./LearnScreen";
+import { QuestChat } from "./QuestChat";
 import { QuestVillageScreen } from "./QuestVillageScreen";
-import { Character } from "./Character";
 import { ReviewPreview } from "./ReviewPreview";
 import { DictionaryPreview, sampleDictionaryStates } from "./DictionaryPreview";
 import type { DictionaryStates } from "./dictionary-state";
 import { sampleIdentity, sampleProfileProgress, sampleSettings, sampleStudyActivity } from "./account-preview-data";
 import type { AccountSettingsDraft } from "./account-settings-state";
-import { PracticePattern, ProfileScreen } from "./ProfileScreen";
+import { PracticePattern, ProfileLinks, ProfileScreen } from "./ProfileScreen";
 import { SettingsScreen } from "./SettingsScreen";
 import { LessonPreview } from "./LessonPreview";
 import { FeedbackControl } from "./FeedbackControl";
 import { AppHeader } from "./AppHeader";
-import { learningLanguages } from "@/lib/languages";
 import { feedbackPagePath } from "./feedback-form";
 import { BottomNavigation, type BottomTab } from "./BottomNavigation";
 import { LearnerTour } from "./LearnerTour";
 import type { CompletedSetup } from "./OnboardingScreen";
-import { Button, grow, IconButton, Label, palettes, Press, Progress, row, Teacher, Theme, usePalette, WordText } from "./ui";
+import { Button, grow, IconButton, Label, palettes, Press, row, Teacher, Theme, usePalette } from "./ui";
 
 const today = new Date();
 const date = (offset: number) => { const day = new Date(today); day.setDate(day.getDate() + offset); return day.toISOString().slice(0, 10); };
 const data: DashboardSummary = {
-  daily_word_goal: 5, words_learned_today: 1, study_minutes_today: 4, streak_days: 1,
-  learned_words: 1, needs_review_words: 0, lessons_completed: 1, reviews_completed: 0, correct_answers: 3,
-  current_lesson: { lesson_key: "animals", title: "Animals", stage: "flashcards", question_index: 0, question_count: 3 },
-  weekly_activity: Array.from({ length: 7 }, (_, index) => ({ date: date(index - 6), minutes: index === 6 ? 4 : 0, events: index === 6 ? 1 : 0 })),
-  recent_activity: [{ kind: "lesson", title: "Greetings", occurred_at: today.toISOString(), correct_count: 3, total_count: 3 }],
+  daily_word_goal: 5, words_learned_today: 2, study_minutes_today: 4, streak_days: 3,
+  learned_words: 2, needs_review_words: 0, lessons_completed: 0, reviews_completed: 0, correct_answers: 3,
+  // Matches the preview learning path, where Greetings is the first open lesson.
+  current_lesson: { lesson_key: "greetings", title: "Greetings", stage: "flashcards", question_index: 2, question_count: 5 },
+  weekly_activity: Array.from({ length: 7 }, (_, index) => ({ date: date(index - 6), minutes: index >= 4 ? 4 : 0, events: index >= 4 ? 1 : 0 })),
+  recent_activity: [
+    { kind: "lesson", title: "Greetings", occurred_at: today.toISOString(), correct_count: 3, total_count: 3 },
+    { kind: "review", title: "Greetings", occurred_at: `${date(-1)}T12:00:00.000Z`, correct_count: 4, total_count: 5 },
+  ],
 };
 const word: DictionaryWord = {
   id: "preview-word", language_code: "om", text: "baga gammaddan", transliteration: null,
@@ -80,7 +83,18 @@ const previewQuests: QuestOverview = {
     state: null, locked: index > 0, reasons: index > 0 ? ["Finish the previous conversation to open this door."] : [],
     missing_words: [], unavailable_words: [],
   })),
-  bank: [{ id: "00000000-0000-4000-8000-000000000001", text: "Akkam", meaning: "hello", amharic: "ሰላም", category: "greetings", audio_url: null }],
+  bank: [
+    { id: "00000000-0000-4000-8000-000000000001", text: "Akkam", meaning: "hello", amharic: "ሰላም", category: "greetings", audio_url: null },
+    { id: "00000000-0000-4000-8000-000000000002", text: "Galatoomi", meaning: "thank you", amharic: "አመሰግናለሁ", category: "greetings", audio_url: null },
+    { id: "00000000-0000-4000-8000-000000000003", text: "Bishaan", meaning: "water", amharic: "ውሃ", category: "food", audio_url: null },
+  ],
+};
+const previewChatItem = {
+  ...previewQuests.quests[0],
+  steps: [
+    { id: "name", prompt: "Welcome! I’m your village guide. What’s your name?", accepts: [], kind: "name" as const },
+    { id: "hello", prompt: "Lovely to meet you, {name}. Choose a word to say hello.", accepts: ["hello"], kind: "word" as const },
+  ],
 };
 
 export function HomePreview({ onPreviewAccount, onPreviewStartup, finishedSetup }: {
@@ -100,6 +114,7 @@ export function HomePreview({ onPreviewAccount, onPreviewStartup, finishedSetup 
   const [conversation, setConversation] = useState(false);
   const [questStep, setQuestStep] = useState(0);
   const [previewName, setPreviewName] = useState("");
+  const [previewFeedback, setPreviewFeedback] = useState<string>();
   const [topic, setTopic] = useState<string>();
   const [practiceWordId, setPracticeWordId] = useState<string>();
   const [dictionaryStates, setDictionaryStates] = useState<DictionaryStates>(sampleDictionaryStates);
@@ -128,20 +143,17 @@ export function HomePreview({ onPreviewAccount, onPreviewStartup, finishedSetup 
         {lessonId || settingsOpen ? <>
           <IconButton name="back" label={lessonId ? "Back to Learn" : "Close settings"} onPress={lessonId ? closeLesson : closeSettings} />
           <Label size={16} strong style={grow}>{lessonId ? "Lesson preview" : "Settings"}</Label>
-          <FeedbackControl pagePath={feedbackPagePath(settingsOpen ? "Settings" : page, lessonId)} />
+          {!settingsOpen && <FeedbackControl pagePath={feedbackPagePath(page, lessonId)} />}
         </> : <View style={grow}>
-          <AppHeader language={learningLanguages[preferences.learning_language].name} account={{ name: sampleIdentity.name, email: sampleIdentity.email }}
-            feedbackPath={feedbackPagePath(page, lessonId)} onHome={() => setPage("Home")} onProfile={() => setPage("Profile")}
-            onSettings={() => setSettingsOpen(true)} onTour={() => { setPage("Home"); setTourOpen(true); }}
-            onSignOut={() => Alert.alert("Sample account", "This preview has no signed-in session.")}
+          <AppHeader onHome={() => setPage("Home")} onSettings={() => setSettingsOpen(true)}
             onReminder={(destination) => destination === "Review" ? openReview() : setPage(destination)} />
         </View>}
       </View>
     </View>
     <ScrollView ref={scroll} key={lessonId ?? (settingsOpen ? "Settings" : `${page}-${conversation}`)} style={{ backgroundColor: color.paper }} keyboardShouldPersistTaps="handled"
       contentContainerStyle={{ width: "100%", alignSelf: "center", maxWidth: lessonId ? 680 : settingsOpen || page === "Profile" || page === "Review" || page === "Dictionary" ? 1164 : 560,
-        padding: 18, paddingBottom: 40 + (hasBottomNavigation ? navigationHeight : 0) }}>
-      <View style={{ marginBottom: 18 }}><Label size={12} muted>Sample data · design preview</Label></View>
+        padding: 18, paddingBottom: 40 + (hasBottomNavigation ? navigationHeight : 0), flexGrow: page === "Home" && !lessonId && !settingsOpen ? 1 : 0 }}>
+      {page !== "Home" && <View style={{ marginBottom: 18 }}><Label size={12} muted>Sample data · design preview</Label></View>}
       {page === "Learn" && !lessonId && !settingsOpen && <View style={[row, { flexWrap: "wrap", marginBottom: 16 }]}>
         <Button title="Preview sign-in and setup" icon="arrow" onPress={onPreviewAccount} />
         <Button title="Preview launch states" onPress={onPreviewStartup} />
@@ -153,42 +165,31 @@ export function HomePreview({ onPreviewAccount, onPreviewStartup, finishedSetup 
         onDelete={async () => { Alert.alert("Sample account", "No learner data is stored in this preview."); }} /> :
         page === "Profile" ? <ProfileScreen {...sampleIdentity} language={preferences.learning_language}
           dashboard={{ ...sampleProfileProgress, daily_word_goal: preferences.daily_goal_words }} activity={<PracticePattern activity={sampleStudyActivity} />}
-          openSettings={() => setSettingsOpen(true)} goLearn={() => setPage("Learn")} /> :
+          openSettings={() => setSettingsOpen(true)} goLearn={() => setPage("Learn")}
+          more={<ProfileLinks openSettings={() => setSettingsOpen(true)} onTour={() => { setPage("Home"); setTourOpen(true); }}
+            onSignOut={() => Alert.alert("Sample account", "This preview has no signed-in session.")}
+            feedback={(trigger) => <FeedbackControl pagePath={feedbackPagePath("Profile")} trigger={trigger} />} />} /> :
         page === "Dictionary" ? <DictionaryPreview initialTopic={topic} states={dictionaryStates} onSave={saveWord} onPractice={openReview} /> :
         page === "Review" ? <ReviewPreview goLearn={() => setPage("Learn")} goDictionary={openDictionary} practiceWordId={practiceWordId}
         scrollTop={() => scroll.current?.scrollTo({ y: 0, animated: false })} /> :
         page === "Home" ? <HomeScreen data={finishedSetup ? { ...data, daily_word_goal: finishedSetup.daily_goal_words, words_learned_today: 0,
           learned_words: 0, lessons_completed: 0, current_lesson: null } : data}
-          language={finishedSetup?.learning_language ?? "om"} word={{ data: !finishedSetup || finishedSetup.learning_language === "om" ? word : null }} quiz={{ data: { due_count: 0 } }}
-        topics={{ data: [{ name: "adjectives", word_count: 1 }, { name: "animals", word_count: 4 }, { name: "body", word_count: 17 }, { name: "common_expressions", word_count: 23 }, { name: "food", word_count: 8 }] }}
+          language={finishedSetup?.learning_language ?? "om"} name={sampleIdentity.name}
+          word={{ data: !finishedSetup || finishedSetup.learning_language === "om" ? word : null }} quiz={{ data: { due_count: 0 } }}
         quest={{ id: "intro", title: "Meet your guide", locked: false, missingWords: 0, name: "Hawwii" }}
-        openLesson={openLesson} goLearn={() => setPage("Learn")} goReview={openReview} goProfile={() => setPage("Profile")} openDictionary={openDictionary} goQuest={() => { setConversation(false); setPage("Quest"); }} /> :
+        openLesson={openLesson} goLearn={() => setPage("Learn")} goReview={openReview} goProfile={() => setPage("Profile")} goQuest={() => { setConversation(false); setPage("Quest"); }} /> :
         page === "Learn" ? <LearnScreen path={previewPath} progress={previewProgress} openLesson={openLesson} goReview={openReview} goQuest={() => { setConversation(false); setPage("Quest"); }} /> :
         <View style={{ gap: 16 }}><Press label={conversation ? "Back to village" : "Back to Learn"} onPress={() => conversation ? setConversation(false) : setPage("Learn")}>
           <Label muted size={13}>← Back to {conversation ? "village" : "Learn"}</Label></Press>
-          {conversation ? <View style={{ gap: 16 }}>
-            <View style={[row, { padding: 16, gap: 12, backgroundColor: color.tint, borderRadius: 8 }]}>
-              <Character language="om" questId="intro" width={43} />
-              <View style={{ flex: 1 }}><Label strong size={16}>Hawwii</Label><Label muted size={12}>Meet your guide · {questStep} / 2 replies</Label></View>
-            </View>
-            <Progress value={questStep} total={2} label="Sample conversation progress" />
-            <View style={{ minHeight: 180, padding: 18, backgroundColor: color.tint, borderRadius: 8, gap: 14 }}>
-              <Character language="om" questId="intro" width={72} />
-              {questStep > 0 && <View style={{ alignSelf: "flex-end", padding: 11, backgroundColor: color.panel, borderRadius: 8 }}><Label muted size={11}>You · sample reply</Label><WordText size={18}>{previewName}</WordText></View>}
-              <View style={{ alignSelf: "flex-start", padding: 13, backgroundColor: color.panel, borderRadius: 8 }}>
-                <Label size={15}>{questStep === 0 ? "Welcome! I’m your village guide. What’s your name?" : questStep === 1 ? `Lovely to meet you, ${previewName}. Choose a word to say hello.` : "A little conversation, a new connection."}</Label>
-              </View>
-            </View>
-            {questStep === 0 ? <View style={{ gap: 10 }}><Label strong>Your name in Qubee</Label><Label muted size={12}>Your own spelling is welcome.</Label>
-              <TextInput accessibilityLabel="Your name" value={previewName} onChangeText={setPreviewName} maxLength={40}
-                style={{ minHeight: 48, paddingHorizontal: 12, borderWidth: 1, borderColor: color.line, borderRadius: 7, backgroundColor: color.panel, color: color.ink, fontSize: 17 }} />
-              <Button kind="gold" title="Reply" icon="arrow" disabled={!previewName.trim()} onPress={() => setQuestStep(1)} /></View> :
-              questStep === 1 ? <View style={{ gap: 10 }}><Label strong>Reply from your word bank</Label><Label muted size={12}>Choose a collected word. No typing needed.</Label>
-                <Press label="Akkam, hello" onPress={() => setQuestStep(2)} style={{ padding: 13, borderWidth: 1, borderColor: color.line, borderRadius: 8, backgroundColor: color.panel }}>
-                  <WordText size={19}>Akkam</WordText><Label muted size={12}>hello · ሰላም</Label></Press></View> :
-              <View style={{ gap: 10 }}><Label strong>Sample conversation finished.</Label><Button kind="gold" title="Back to village" onPress={() => setConversation(false)} /></View>}
-          </View> : <QuestVillageScreen overview={previewQuests} language="om" onEnter={() => { setQuestStep(0); setPreviewName(""); setConversation(true); }} goDictionary={openDictionary} />}
+          {conversation ? <QuestChat sample language="om" item={previewChatItem} bank={previewQuests.bank} ownName={previewName}
+            state={{ version: 1, step_index: questStep, completed: questStep >= 2,
+              answers: [{ step_id: "name", value: previewName, text: previewName }, { step_id: "hello", value: previewQuests.bank[0].id, text: "Akkam" }].slice(0, questStep) }}
+            pending={false} feedback={previewFeedback} onLeave={() => setConversation(false)}
+            onName={(name) => { setPreviewName(name); setPreviewFeedback(undefined); setQuestStep(1); }}
+            onWord={(id) => { if (id === previewQuests.bank[0].id) { setPreviewFeedback(undefined); setQuestStep(2); } else setPreviewFeedback("Close! To greet someone, try the word for hello."); }} />
+            : <QuestVillageScreen overview={previewQuests} language="om" onEnter={() => { setQuestStep(0); setPreviewName(""); setPreviewFeedback(undefined); setConversation(true); }} goDictionary={openDictionary} />}
         </View>}
+      {page === "Home" && !lessonId && !settingsOpen && <Label size={11} muted style={{ marginTop: 22, textAlign: "center" }}>Sample data · design preview</Label>}
     </ScrollView>
     {hasBottomNavigation && <BottomNavigation active={tab} onLayout={({ nativeEvent }) => setNavigationHeight(nativeEvent.layout.height)} onSelect={(name) => {
       if (name === tab && page !== "Quest") return;

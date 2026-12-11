@@ -21,8 +21,14 @@ export function canAdvanceSetup(step: number, choices: Pick<SetupPreferences, "p
   return true;
 }
 
+// Same wording as onboarding, so a learner sees one name for their level everywhere.
 export const proficiencyOptions = {
-  beginner: "Just starting", some: "I know a little", conversational: "I can have a conversation", improving: "I’m polishing my skills",
+  beginner: "Complete beginner", some: "I know a little", conversational: "I can have simple conversations", improving: "I want to improve",
+} as const satisfies Record<NonNullable<UserPreferences["proficiency_level"]>, string>;
+
+/** Short level names for the value column of a settings row. */
+export const proficiencyShort = {
+  beginner: "Beginner", some: "A little", conversational: "Conversational", improving: "Improving",
 } as const satisfies Record<NonNullable<UserPreferences["proficiency_level"]>, string>;
 
 export function hasReminders(settings: AccountSettingsDraft) {

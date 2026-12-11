@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import { useUser } from "@clerk/expo";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getDashboard, getStudyActivity } from "@/lib/api/dashboard";
@@ -15,7 +15,7 @@ import { alarmSupported } from "./alarms";
 import { OnboardingScreen } from "./OnboardingScreen";
 import { Button, Loading, Problem } from "./ui";
 
-export function Profile({ token, language, openSettings, goLearn }: Course & { openSettings: () => void; goLearn: () => void }) {
+export function Profile({ token, language, openSettings, goLearn, more }: Course & { openSettings: () => void; goLearn: () => void; more?: ReactNode }) {
   const { user } = useUser();
   const dashboard = useQuery({ queryKey: ["dashboard", language], queryFn: ({ signal }) => getDashboard(token, language, signal) });
   const activity = useQuery({ queryKey: ["activity", language], queryFn: ({ signal }) => getStudyActivity(token, language, signal) });
@@ -32,7 +32,7 @@ export function Profile({ token, language, openSettings, goLearn }: Course & { o
     `Joined ${new Intl.DateTimeFormat("en", { month: "long", year: "numeric", timeZone: "UTC" }).format(joined)}`;
   return <ProfileScreen name={name} username={user?.username ?? local.username}
     email={user?.primaryEmailAddress?.emailAddress ?? local.email} imageUrl={user?.hasImage ? user.imageUrl : local.image_url}
-    language={language} joinedLabel={joinedLabel} dashboard={dashboard.data} openSettings={openSettings} goLearn={goLearn}
+    language={language} joinedLabel={joinedLabel} dashboard={dashboard.data} openSettings={openSettings} goLearn={goLearn} more={more}
     activity={activity.isPending ? <Loading label="Loading study activity" /> : activity.isError ?
       <Problem error={activity.error} retry={() => void activity.refetch()} /> :
       <PracticePattern key={`${activity.data.start_date}:${activity.data.timezone}`} activity={activity.data} />} />;

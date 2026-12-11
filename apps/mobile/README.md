@@ -16,6 +16,8 @@ Clerk requires its Native API to be enabled in the chosen instance. Register pac
 
 For **Continue with Google** in an installed Fidel build, enable Google in the same Clerk instance and allow the Expo OAuth redirect URI `et.fidelapp.mobile://sso-callback`. The Expo Go design preview uses sample interactions.
 
+Enable Apple in the same Clerk instance to support **Continue with Apple**. Set `EXPO_PUBLIC_TERMS_URL` and `EXPO_PUBLIC_PRIVACY_URL` to Fidel’s published policy URLs to display the consent links on the email entry screens.
+
 ## Week of testing
 
 - Use an existing Fidel account and verify the selected language, theme, and goal match the web.

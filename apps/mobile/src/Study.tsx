@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ActivityIndicator, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Text, useWindowDimensions, View } from "react-native";
 import {
   checkpointLesson, completeLesson, getLessonAttempt, getLessonWords, getPracticeChoices, getProgress,
   saveLessonAnswer, startLesson, type LessonAnswerInput, type LessonAttempt, type LessonWordsResponse,
@@ -12,7 +12,7 @@ import { choiceOptions, listeningIndices, matchingIndices, shuffleExercise } fro
 import { sentenceAfterWord } from "../../web/src/components/learn-ui/lesson/sentence-plan";
 import { getSentenceExercises, submitSentenceAnswer, type SentenceAnswerResult, type SentenceExercise } from "@/lib/api/sentences";
 import { availableLessonWords, firstUnansweredWord, lessonAnswerFeedback, mayFinishLesson } from "./lesson-session-state";
-import { LessonExit, LessonFlashcard, LessonMilestone, LessonSetup, ListeningCard, Meanings, type LessonCardWord } from "./LessonViews";
+import { DoneMark, LessonExit, LessonFlashcard, LessonMilestone, LessonSetup, ListeningCard, Meanings, type LessonCardWord } from "./LessonViews";
 import { MatchingRound } from "./MatchingRound";
 import { SentenceRound } from "./SentenceRound";
 import { TeacherFeedback } from "./TeacherFeedback";
@@ -61,10 +61,13 @@ function Choices({ options, pending, choose, mode = "word", answered = false, co
       const label = mode === "meaning" ? `${option.meaning}, ${option.amharic ?? "Amharic translation unavailable"}` : option.text ?? option.id;
       return <Press key={option.id} onPress={() => choose(option)} disabled={pending} dimDisabled={!answered}
         label={correct ? `${label}, correct answer` : wrong ? `${label}, incorrect answer` : label}
-        style={[row, { width: wide ? "49%" : "100%", minHeight: wide ? 72 : 58, gap: 14, borderWidth: 1,
-          borderColor: correct || wrong ? tone : color.line, borderRadius: 8,
-          backgroundColor: correct ? color.dark ? "#23382a" : "#eaf3ec" : wrong ? color.errorBg : color.panel, paddingHorizontal: 16, paddingVertical: 14 }]}>
-        <Label muted size={12}>{String.fromCharCode(65 + index)}</Label>
+        style={[row, { width: wide ? "49%" : "100%", minHeight: wide ? 72 : 62, gap: 13, borderWidth: correct || wrong ? 2 : 1,
+          borderColor: correct || wrong ? tone : color.line, borderRadius: 16,
+          backgroundColor: correct ? color.dark ? "#23382a" : "#eaf3ec" : wrong ? color.errorBg : color.panel, paddingHorizontal: 14, paddingVertical: 12 }]}>
+        <View style={{ width: 28, height: 28, borderRadius: 9, alignItems: "center", justifyContent: "center",
+          backgroundColor: correct || wrong ? tone : color.tint }}>
+          <Label strong size={12} style={{ color: correct || wrong ? color.panel : color.muted }}>{String.fromCharCode(65 + index)}</Label>
+        </View>
         <View style={grow}>{mode === "meaning" ? <><Label strong size={16} style={{ color: tone }}>{option.meaning}</Label>
           <WordText size={12} regular style={{ color: correct || wrong ? tone : color.muted }}>{option.amharic ?? "Amharic translation unavailable"}</WordText></> :
           <WordText size={16} regular selectable={false} style={{ color: tone }}>{option.text ?? option.id}</WordText>}</View>
@@ -75,9 +78,14 @@ function Choices({ options, pending, choose, mode = "word", answered = false, co
 }
 
 function StudyHeader({ title, detail, value, total, matching = false }: { title: string; detail?: string; value: number; total: number; matching?: boolean }) {
-  return <View style={{ gap: 8 }}>
-    <View style={row}><View style={grow}><Label size={20}>{title}</Label>{!!detail && <Label muted size={13}>{detail}</Label>}</View>
-      <Label muted size={13}>{matching ? `${value} / ${total} answered` : `${value} of ${total}`}</Label></View>
+  const color = usePalette();
+  return <View style={{ gap: 9 }}>
+    <View style={[row, { alignItems: "flex-end" }]}><View style={grow}>
+      <Text accessibilityRole="header" style={{ fontFamily: "Merriweather", fontSize: 21, lineHeight: 29, letterSpacing: -0.4, color: color.ink }}>{title}</Text>
+      {!!detail && <Label muted size={13}>{detail}</Label>}</View>
+      <View style={{ borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3, backgroundColor: color.tint }}>
+        <Label strong size={12} style={{ fontVariant: ["tabular-nums"] }}>{matching ? `${value} / ${total} answered` : `${value} of ${total}`}</Label>
+      </View></View>
     <Progress label={title + " progress"} value={value} total={total} />
   </View>;
 }
@@ -473,8 +481,8 @@ export function ReviewPractice({ active, isQuiz, preview = false, onBack, onStep
     && readInstead !== word?.id;
   const backButton = <Button title="Back to review" kind="quiet" icon="back" disabled={save.isPending}
     onPress={onBack} style={{ alignSelf: "flex-start", paddingHorizontal: 0 }} />;
-  if (active.status === "completed") return <Card style={{ backgroundColor: color.tint }}>
-    <Teacher /><PageHeading title={preview ? "Sample session finished" : isQuiz ? "Quiz saved" : "Review saved"} detail={`${active.correct_count} of ${active.total_count} correct.`} />
+  if (active.status === "completed") return <Card style={{ backgroundColor: color.tint, borderRadius: 20, padding: 20, gap: 14 }}>
+    <DoneMark /><PageHeading title={preview ? "Sample session finished" : isQuiz ? "Quiz saved" : "Review saved"} detail={`${active.correct_count} of ${active.total_count} correct.`} />
     <Button title="Back to review" primary onPress={onBack} />
   </Card>;
   if (inRound) {

@@ -1,14 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
-import { ActivityIndicator, Animated, Image, Modal, Pressable, StyleSheet, Text, View, useAnimatedValue } from "react-native";
+import { ActivityIndicator, Animated, Modal, Pressable, StyleSheet, Text, View, useAnimatedValue } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getNotificationInbox, type NotificationInboxItem } from "@/lib/api/notifications";
 import type { ApiToken } from "./api";
-import { FeedbackControl } from "./FeedbackControl";
 import { useReducedLessonMotion } from "./lesson-motion";
 import { grow, Icon, Label, Press, row, Teacher, usePalette, type IconName } from "./ui";
 
-export type HeaderAccount = { name: string; email?: string; imageUrl?: string };
 export type ReminderDestination = "Home" | "Review" | "Learn";
 
 // Same wording and destinations as the web NotificationMenu.
@@ -19,25 +17,20 @@ const reminderCopy = {
 } as const satisfies Record<NotificationInboxItem["kind"], { title: string; detail: string; destination: ReminderDestination }>;
 
 const dayLabel = (value: string) => new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(new Date(`${value}T12:00:00`));
-const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "F";
 
-/** The learner app bar: wordmark, learning language, feedback, notifications and the account menu, as on the web. */
-export function AppHeader({ token, language, account, feedbackPath, onHome, onProfile, onSettings, onTour, onSignOut, onReminder }: {
+/**
+ * The learner app bar: the Fidel mark and notifications. Account actions (settings, feedback,
+ * the tour and sign out) live on the Me tab, so the bar stays quiet.
+ */
+export function AppHeader({ token, onHome, onSettings, onReminder }: {
   token?: ApiToken;
-  language?: string;
-  account: HeaderAccount;
-  feedbackPath: string;
   onHome: () => void;
-  onProfile: () => void;
   onSettings: () => void;
-  onTour: () => void;
-  onSignOut: () => void;
   onReminder: (destination: ReminderDestination) => void;
 }) {
   const color = usePalette();
-  const [menu, setMenu] = useState<"notifications" | "account">();
-  const close = () => setMenu(undefined);
-  const then = (action: () => void) => () => { close(); action(); };
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
 
   return <View style={[row, styles.bar]}>
     <Press label="Fidel home" onPress={onHome} style={[row, styles.wordmark]}>
@@ -45,44 +38,15 @@ export function AppHeader({ token, language, account, feedbackPath, onHome, onPr
       <Text style={[styles.wordmarkText, { color: color.ink }]}>Fidel<Text style={{ color: color.gold }}>.</Text></Text>
     </Press>
     <View style={grow} />
-    <FeedbackControl token={token} pagePath={feedbackPath} />
-    <Press label="Notifications" expanded={menu === "notifications"} onPress={() => setMenu("notifications")} style={styles.iconButton}>
+    <Press label="Notifications" expanded={open} onPress={() => setOpen(true)} style={styles.iconButton}>
       <Icon name="bell" size={21} />
     </Press>
-    <Press label="Open profile menu" expanded={menu === "account"} onPress={() => setMenu("account")} style={[row, styles.account]}>
-      <Avatar account={account} />
-      <View style={{ transform: [{ rotate: menu === "account" ? "180deg" : "0deg" }] }}><Icon name="chevron" size={13} tint={color.muted} /></View>
-    </Press>
 
-    <Menu open={menu === "notifications"} onClose={close} label="Notifications">
-      <NotificationList token={token} open={menu === "notifications"} onReminder={(destination) => { close(); onReminder(destination); }} />
+    <Menu open={open} onClose={close} label="Notifications">
+      <NotificationList token={token} open={open} onReminder={(destination) => { close(); onReminder(destination); }} />
       <Divider />
-      <MenuRow label="Notification settings" onPress={then(onSettings)} />
+      <MenuRow label="Notification settings" onPress={() => { close(); onSettings(); }} />
     </Menu>
-
-    <Menu open={menu === "account"} onClose={close} label="Profile menu">
-      <View style={styles.menuHeading}>
-        <Label strong size={15} numberOfLines={1}>{account.name}</Label>
-        {account.email && <Label muted size={12} numberOfLines={1}>{account.email}</Label>}
-        {language && <Label muted size={12}>Learning {language}</Label>}
-      </View>
-      <Divider />
-      <MenuRow icon="profile" label="My profile" onPress={then(onProfile)} />
-      <MenuRow icon="settings" label="Settings" onPress={then(onSettings)} />
-      <Divider />
-      <MenuRow icon="help" label="Take the tour" onPress={then(onTour)} />
-      <Divider />
-      <MenuRow icon="logout" label="Sign out" onPress={then(onSignOut)} />
-    </Menu>
-  </View>;
-}
-
-function Avatar({ account }: { account: HeaderAccount }) {
-  const color = usePalette();
-  const [failed, setFailed] = useState(false);
-  return <View style={[styles.avatar, { backgroundColor: color.tint, borderColor: color.line }]}>
-    {account.imageUrl && !failed ? <Image accessible={false} source={{ uri: account.imageUrl }} onError={() => setFailed(true)} style={styles.avatarImage} /> :
-      <Label strong size={12}>{initials(account.name)}</Label>}
   </View>;
 }
 
@@ -159,9 +123,6 @@ const styles = StyleSheet.create({
   wordmark: { gap: 6, minHeight: 44, paddingRight: 6 },
   wordmarkText: { fontFamily: "Merriweather", fontSize: 21, letterSpacing: -0.5 },
   iconButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  account: { minHeight: 44, paddingLeft: 4, gap: 3 },
-  avatar: { width: 32, height: 32, borderRadius: 16, borderWidth: 1, overflow: "hidden", alignItems: "center", justifyContent: "center" },
-  avatarImage: { width: "100%", height: "100%" },
   backdrop: { backgroundColor: "rgba(13, 33, 25, 0.18)" },
   menu: { position: "absolute", right: 12, width: 300, maxWidth: "92%", borderRadius: 12, borderWidth: 1, paddingVertical: 6,
     shadowColor: "#000", shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 8 },
