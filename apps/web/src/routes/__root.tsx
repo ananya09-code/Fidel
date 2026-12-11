@@ -1,3 +1,5 @@
+import { Analytics } from "@/components/analytics/Analytics";
+import { VercelWebAnalytics } from "@/components/analytics/VercelWebAnalytics";
 
 import {
   HeadContent,
@@ -11,6 +13,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { FidelTeacherMark } from "@/components/common-ui/FidelTeacherMark";
+import { NoelGuide } from "@/components/onboarding/NoelGuide";
 import { PageState } from "@/components/common-ui/PageState";
 import { AuthLoading } from "@/components/auth/AuthLoading";
 import { InstallFidelProvider } from "@/components/install/InstallFidel";
@@ -38,7 +41,7 @@ export const Route = createRootRoute({
   }),
   component: RootComponent,
   pendingComponent: AuthLoading,
-  notFoundComponent: () => <main className="app-standalone"><FidelTeacherMark className="auth-wait-teacher" /><h1>That page wandered off.</h1><p>Let’s find your way back.</p><Link to="/" className="app-primary">Back to Fidel</Link></main>,
+  notFoundComponent: () => <main className="app-standalone"><span className="app-standalone-noel" aria-hidden="true"><NoelGuide step={4} /></span><h1>That page wandered off.</h1><p>Let’s find your way back.</p><Link to="/" className="app-primary">Back to Fidel</Link></main>,
   errorComponent: ({ reset }) => <main className="app-standalone"><h1>A small pause.</h1><PageState kind="error" title="We couldn’t open this page" description="Please try again." actionLabel="Try again" onAction={reset} /><Link to="/" className="app-text-link">Back to Fidel</Link></main>,
 });
 
@@ -77,6 +80,7 @@ function RootComponent() {
             <QueryClientProvider client={queryClient}>
               <ThemeProvider>
                 <PreferenceThemeSync />
+                <Analytics />
                 <InstallFidelProvider><Outlet /></InstallFidelProvider>
               </ThemeProvider>
             </QueryClientProvider>
@@ -85,6 +89,7 @@ function RootComponent() {
           <MissingClerkConfig />
         )}
 
+        <VercelWebAnalytics />
         <Scripts />
       </body>
     </html>

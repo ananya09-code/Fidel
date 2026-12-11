@@ -8,6 +8,10 @@ import { PageState } from "@/components/common-ui/PageState";
 import { LessonQuiz } from "@/components/learn-ui/lesson/LessonQuiz";
 import { ReviewHeader, ReviewOverview } from "@/components/learn-ui/review/ReviewOverview";
 import { MemoryCheck } from "@/components/learn-ui/review/MemoryCheck";
+import { FlashcardDeck } from "@/components/learn-ui/review/FlashcardDeck";
+import { FlashcardDeckEntry } from "@/components/learn-ui/review/FlashcardDeckEntry";
+import { SentenceReviewEntry } from "@/components/learn-ui/sentences/SentenceReviewEntry";
+import { reviewDeckKey, useReviewDeck } from "@/hooks/use-review-deck";
 import { usePreferences } from "@/hooks/use-preferences";
 import type { LearningLanguage } from "@/lib/languages";
 import {
@@ -19,14 +23,45 @@ import {
 } from "@/lib/api/reviews";
 
 export const Route = createFileRoute("/_app/review")({
-  validateSearch: (search: Record<string, unknown>): { start: boolean; mode?: "spaced" } => ({
+  validateSearch: (search: Record<string, unknown>): { start: boolean; mode?: "spaced"; view?: "deck" } => ({
     start: search.start === true || search.start === "true",
     mode: search.mode === "spaced" ? "spaced" : undefined,
+    view: search.view === "deck" ? "deck" : undefined,
   }),
   component: ReviewPage,
 });
 
 function ReviewPage() {
+  const { view } = Route.useSearch();
+  return view === "deck" ? <DeckPage /> : <QuizReviewPage />;
+}
+
+function DeckPage() {
+  const navigate = useNavigate();
+  const deck = useReviewDeck();
+  const back = () => void navigate({ to: "/review", search: { start: false } });
+  if (deck.preferences.isError) {
+    return <div className="fidel-review"><ReviewHeader /><PageState kind="error" title="Couldn't load your learning language" description={deck.preferences.error.message} actionLabel="Try again" onAction={() => void deck.preferences.refetch()} /></div>;
+  }
+  if (deck.isPending) {
+    return <div className="fidel-review"><ReviewHeader /><PageState kind="loading" title="Loading your flashcards" /></div>;
+  }
+  if (deck.isError && !deck.data) {
+    return <div className="fidel-review"><ReviewHeader /><PageState kind="error" title="Couldn't load your flashcards" description={deck.error.message} actionLabel="Try again" onAction={() => void deck.refetch()} /></div>;
+  }
+  const pages = deck.data.pages;
+  return <FlashcardDeck
+    key={deck.languageCode}
+    words={pages.flatMap((page) => page.data)}
+    total={pages[0]?.total ?? 0}
+    isLoadingMore={deck.isFetchingNextPage}
+    loadMoreError={deck.isFetchNextPageError ? "Some of your flashcards didn't load." : null}
+    onRetryLoadMore={() => void deck.fetchNextPage()}
+    onBack={back}
+  />;
+}
+
+function QuizReviewPage() {
   const { getToken, userId } = useAuth();
   const queryClient = useQueryClient();
   const { start, mode } = Route.useSearch();
@@ -85,7 +120,7 @@ function ReviewPage() {
 
   const active = session && session.course === languageCode ? session.value : null;
   if (!active) {
-    return <ReviewOverview data={overview.data} memoryCheck={<MemoryCheck />} onStart={() => void begin()} isStarting={isStarting} error={actionError} />;
+    return <ReviewOverview data={overview.data} memoryCheck={<MemoryCheck />} deckEntry={<><FlashcardDeckEntry /><SentenceReviewEntry /></>} onStart={() => void begin()} isStarting={isStarting} error={actionError} />;
   }
 
   const words: FlashcardWord[] = active.words.map((word) => ({
@@ -111,14 +146,18 @@ function ReviewPage() {
         setSession({ course: languageCode!, value: saved });
         void queryClient.invalidateQueries({ queryKey: ["auth", "dashboard", userId] });
         void queryClient.invalidateQueries({ queryKey: ["auth", "vocabulary-state", userId] });
+        void queryClient.invalidateQueries({ queryKey: reviewDeckKey(userId) });
       }}
       onFinish={async () => {
         const completed = await completeReview(getToken, active.id);
+        if (completed.status !== "completed") throw new Error("The review has not been saved as complete.");
         setSession({ course: languageCode!, value: completed });
         void queryClient.invalidateQueries({ queryKey: ["auth", "dashboard", userId] });
         await overview.refetch();
         void queryClient.invalidateQueries({ queryKey: ["auth", "spaced-reviews", userId] });
         void queryClient.invalidateQueries({ queryKey: ["auth", "vocabulary-state", userId] });
+        void queryClient.invalidateQueries({ queryKey: reviewDeckKey(userId) });
+        return { saved: true };
       }}
     />
   );
