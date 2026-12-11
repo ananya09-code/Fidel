@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { ArrowLeft, ArrowRight } from "lucide-react";
 import { ParticlePortrait } from "@/components/landing-ui/ParticlePortrait";
 import { photoCredits, portraits } from "@/components/landing-ui/content";
 
@@ -16,9 +15,16 @@ export function AuthPortrait({ initialIndex }: { initialIndex: number }) {
           <span>{portrait.pronunciation} · {portrait.meaning}</span>
           <span>{portrait.language}</span>
         </div>
-        <div className="auth-gallery-controls" aria-label="Explore the portraits">
-          <button type="button" onClick={() => setIndex((index + portraits.length - 1) % portraits.length)} aria-label="Previous portrait"><ArrowLeft size={18} aria-hidden="true" /></button>
-          <button type="button" onClick={() => setIndex((index + 1) % portraits.length)} aria-label="Next portrait"><ArrowRight size={18} aria-hidden="true" /></button>
+        <div className="auth-gallery-dots" role="group" aria-label="Choose a portrait">
+          {portraits.map((item, i) => (
+            <button
+              key={item.src}
+              type="button"
+              onClick={() => setIndex(i)}
+              aria-label={`Show portrait ${i + 1}: ${item.word}, ${item.language}`}
+              aria-pressed={i === index}
+            />
+          ))}
         </div>
       </div>
       <details className="auth-art-credit">

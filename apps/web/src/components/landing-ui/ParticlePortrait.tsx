@@ -69,7 +69,9 @@ export function ParticlePortrait({ index }: { index: number }) {
           const style=getComputedStyle(target);
           const ink=style.getPropertyValue("--particle-ink").trim();
           const orange=style.getPropertyValue("--particle-orange").trim();
-          const dark=document.documentElement.classList.contains("dark");
+          // A surface can opt out of the page theme (the auth art panel stays light in dark mode).
+          const mode=style.getPropertyValue("--particle-mode").trim();
+          const dark=mode?mode==="dark":document.documentElement.classList.contains("dark");
           context.clearRect(0,0,width,height);
           const blend=progress*progress*(3-2*progress);
           // Preserve facial midtones on light paper; hatching alone washed them out.
