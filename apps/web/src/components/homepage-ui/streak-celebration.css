@@ -1,0 +1,104 @@
+@font-face { font-family: "Fidel Streak Serif"; src: url("/landing/merriweather-1.ttf") format("truetype"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Fidel Streak Ethiopic"; src: url("/landing/noto-serif-ethiopic.ttf") format("truetype"); font-display: swap; }
+
+/* Streak milestone: a centred card on desktop, the whole screen on phones. */
+.streak-celebration {
+  --sc-paper: #f8faf7; --sc-ink: #193b31; --sc-muted: #53645c; --sc-line: #dce3dc;
+  --sc-cream: #f7f1e3; --sc-sun: #eda334; --sc-sun-edge: #c9862a; --sc-halo: rgba(237, 163, 52, .16);
+  width: min(600px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px);
+  margin: auto; padding: 0; border: 0; border-radius: 30px; overflow: auto;
+  background: var(--sc-paper); color: var(--sc-ink);
+  box-shadow: 0 30px 80px rgba(8, 24, 18, .35);
+  font-family: Manrope, sans-serif; font-variant-numeric: tabular-nums;
+  animation: sc-rise 420ms cubic-bezier(.2, .8, .2, 1) both;
+}
+.dark .streak-celebration {
+  --sc-paper: #1a231d; --sc-ink: #eef3ec; --sc-muted: #b0bcb2; --sc-line: #39433b;
+  --sc-cream: #232c26; --sc-halo: rgba(247, 241, 227, .2);
+}
+.streak-celebration::backdrop { background: rgba(12, 28, 22, .58); animation: sc-fade 240ms ease-out both; }
+.streak-card { position: relative; display: flex; flex-direction: column; min-height: 100%; padding: 34px 56px 30px; text-align: center; }
+.streak-weave {
+  position: absolute; inset: 0 0 auto; height: 12px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='12'%3E%3Cpath d='M8 1 14 6 8 11 2 6Z' fill='none' stroke='%23eda334' stroke-width='1.6'/%3E%3Ccircle cx='8' cy='6' r='1.4' fill='%23eda334'/%3E%3C/svg%3E") repeat-x;
+}
+.streak-close { position: absolute; top: 22px; right: 20px; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--sc-muted); }
+.streak-close:hover { background: var(--sc-cream); color: var(--sc-ink); }
+.streak-celebration :is(button):focus-visible { outline: 2px solid var(--sc-ink); outline-offset: 3px; }
+
+/* Badge and Noel */
+.streak-hero { position: relative; width: 330px; height: 236px; margin: 0 auto; flex: none; }
+.streak-diamond, .streak-ring { position: absolute; left: 44px; top: 22px; width: 150px; height: 150px; border-radius: 34px; transform: rotate(45deg); }
+.streak-diamond { background: var(--sc-sun); box-shadow: 8px 8px 0 var(--sc-sun-edge); animation: sc-pop 560ms 120ms cubic-bezier(.3, 1.5, .5, 1) both; }
+.streak-ring { border: 3px solid var(--sc-sun); opacity: 0; animation: sc-ring 900ms 520ms ease-out both; }
+.streak-celebration--30 .streak-hero::before, .streak-celebration--100 .streak-hero::before {
+  content: ""; position: absolute; left: 26px; top: 4px; width: 186px; height: 186px; border-radius: 42px;
+  transform: rotate(45deg); border: 3px dashed var(--sc-sun); opacity: .7; animation: sc-fade 500ms 700ms both;
+}
+.streak-celebration--100 .streak-diamond { background: #193b31; box-shadow: 8px 8px 0 #0e241d; }
+.streak-number { position: absolute; left: 44px; top: 22px; width: 150px; height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #193b31; animation: sc-fade-up 420ms 220ms both; }
+.streak-celebration--100 .streak-number { color: var(--sc-sun); }
+.streak-number b { font: 700 72px/1 "Fidel Streak Serif", Georgia, serif; letter-spacing: -.03em; }
+.streak-celebration--100 .streak-number b { font-size: 60px; }
+.streak-number span { margin-top: 2px; font: 700 19px/1.2 "Fidel Streak Ethiopic", serif; opacity: .8; }
+.streak-noel { position: absolute; right: -14px; bottom: -14px; width: 168px; border-radius: 50%; background: radial-gradient(circle at 50% 55%, var(--sc-halo) 0 45%, transparent 68%); animation: sc-noel 640ms 380ms cubic-bezier(.3, 1.4, .5, 1) both; }
+
+/* Words */
+.streak-tag { align-self: center; margin: 6px 0 0; padding: 4px 12px; border-radius: 999px; background: var(--sc-cream); font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; animation: sc-fade-up 380ms 480ms both; }
+.streak-title { margin: 8px 0 0; font: 700 34px/1.2 "Fidel Streak Serif", Georgia, serif; letter-spacing: -.03em; animation: sc-fade-up 380ms 540ms both; }
+.streak-quote { display: flex; flex-direction: column; gap: 2px; margin: 16px 0 0; padding: 14px 18px; border-radius: 18px; background: var(--sc-cream); text-align: left; font-size: 15px; line-height: 1.5; animation: sc-fade-up 380ms 620ms both; }
+.streak-quote strong { font-size: 13px; }
+
+/* Week: each studied day fills in turn */
+.streak-week { display: flex; justify-content: center; gap: 12px; margin: 22px 0 0; padding: 0; list-style: none; }
+.streak-day { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700; color: var(--sc-muted); }
+.streak-day-mark { width: 26px; height: 26px; border-radius: 7px; transform: rotate(45deg); background: var(--sc-line); }
+.streak-day--studied .streak-day-mark { background: var(--sc-sun); animation: sc-day 420ms calc(720ms + var(--i) * 70ms) cubic-bezier(.3, 1.6, .5, 1) both; }
+.streak-day--upcoming .streak-day-mark { background: transparent; border: 2px solid var(--sc-line); }
+.streak-day--today .streak-day-mark { box-shadow: 0 0 0 3px var(--sc-paper), 0 0 0 5.5px var(--sc-sun); }
+.streak-day--today { color: var(--sc-ink); }
+
+/* Milestone track */
+.streak-track { position: relative; margin: 24px 0 0; animation: sc-fade 300ms 900ms both; }
+.streak-track-line { position: absolute; left: 20px; right: 20px; top: 15px; height: 3px; border-radius: 3px; background: var(--sc-line); }
+.streak-track-line span { display: block; height: 100%; width: calc(var(--progress) * 100%); border-radius: inherit; background: var(--sc-sun); transform-origin: left; animation: sc-grow 700ms 1050ms cubic-bezier(.2, .8, .2, 1) both; }
+.streak-track ol { position: relative; display: flex; justify-content: space-between; margin: 0; padding: 0 8px; list-style: none; }
+.streak-stop { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 40px; font-size: 12px; font-weight: 700; color: var(--sc-muted); }
+.streak-stop span { display: block; width: 18px; height: 18px; margin-top: 6px; border-radius: 5px; transform: rotate(45deg); background: var(--sc-paper); border: 2.5px solid var(--sc-line); }
+.streak-stop--done span { background: var(--sc-sun); border-color: var(--sc-sun); }
+.streak-stop--now { color: var(--sc-ink); }
+.streak-stop--now span { width: 30px; height: 30px; margin-top: 0; background: var(--sc-sun); border-color: var(--sc-sun); box-shadow: 0 0 0 4px var(--sc-paper), 0 0 0 6.5px var(--sc-sun); animation: sc-day 480ms 1600ms cubic-bezier(.3, 1.6, .5, 1) both; }
+.streak-track p { margin: 10px 0 0; font-size: 11.5px; font-weight: 700; color: var(--sc-muted); }
+
+/* Actions */
+.streak-actions { display: flex; flex-direction: column; gap: 6px; margin-top: 28px; animation: sc-fade-up 380ms 1000ms both; }
+.streak-primary { min-height: 52px; border-radius: 14px; background: var(--sc-sun); color: #193b31; font-size: 16px; font-weight: 700; box-shadow: 0 3px 0 var(--sc-sun-edge); transition: transform 120ms ease, box-shadow 120ms ease; }
+.streak-primary:hover { filter: brightness(.97); }
+.streak-primary:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--sc-sun-edge); }
+.streak-secondary { min-height: 44px; font-size: 16px; font-weight: 700; color: var(--sc-ink); }
+.streak-secondary:hover { text-decoration: underline; text-underline-offset: 4px; }
+.streak-share-note { min-height: 18px; margin: 0; font-size: 12.5px; color: var(--sc-muted); }
+
+@media (max-width: 640px) {
+  .streak-celebration { position: fixed; inset: 0; width: auto; height: auto; max-height: none; margin: 0; border-radius: 0; box-shadow: none; animation-name: sc-fade; }
+  .streak-card { padding: 62px 20px 18px; }
+  .streak-close { top: 18px; right: 12px; }
+  .streak-hero { width: 300px; height: 222px; }
+  .streak-title { font-size: 30px; }
+  .streak-week { gap: 10px; }
+  .streak-actions { margin-top: auto; padding-top: 20px; }
+}
+@media (max-height: 760px) and (min-width: 641px) { .streak-card { padding-top: 26px; } .streak-hero { zoom: .85; } }
+
+@keyframes sc-fade { from { opacity: 0; } }
+@keyframes sc-rise { from { opacity: 0; transform: translateY(24px) scale(.96); } }
+@keyframes sc-fade-up { from { opacity: 0; transform: translateY(10px); } }
+@keyframes sc-pop { 0% { opacity: 0; transform: rotate(45deg) scale(.2); } 70% { opacity: 1; transform: rotate(45deg) scale(1.08); } 100% { transform: rotate(45deg) scale(1); } }
+@keyframes sc-ring { 0% { opacity: .55; transform: rotate(45deg) scale(.9); } 100% { opacity: 0; transform: rotate(45deg) scale(1.4); } }
+@keyframes sc-noel { 0% { opacity: 0; transform: translateX(36px) rotate(8deg); } 100% { opacity: 1; transform: none; } }
+@keyframes sc-day { 0% { transform: rotate(45deg) scale(0); } 100% { transform: rotate(45deg) scale(1); } }
+@keyframes sc-grow { from { transform: scaleX(0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .streak-celebration, .streak-celebration *, .streak-celebration::backdrop, .streak-celebration .streak-hero::before { animation: none !important; transition: none !important; }
+}
