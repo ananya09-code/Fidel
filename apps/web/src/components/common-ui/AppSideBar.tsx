@@ -1,8 +1,9 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { BookOpen, House, Library, Search, Settings, UserRound } from "lucide-react";
+import { BookOpen, House, Library, Search, Settings, Trophy, UserRound } from "lucide-react";
 
 import { FidelTeacherMark } from "./FidelTeacherMark";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { leaderboardEnabled } from "@/lib/leaderboard";
 
 import {
   Sidebar,
@@ -22,7 +23,10 @@ const mainLinks = [
   { title: "Learn", url: "/Learn", icon: BookOpen },
   { title: "Review", url: "/review", icon: Library },
   { title: "Dictionary", url: "/dictionary", icon: Search },
+  { title: "Leaderboard", url: "/leaderboard", icon: Trophy },
 ] as const;
+
+const showLeaderboard = leaderboardEnabled(import.meta.env.VITE_LEADERBOARD_ENABLED);
 
 export function AppSidebar() {
   const isMobile = useIsMobile();
@@ -62,7 +66,7 @@ export function AppSidebar() {
 
           <SidebarGroupContent>
             <SidebarMenu className="gap-2">
-              {mainLinks.map((item) => {
+              {mainLinks.filter((item) => showLeaderboard || item.url !== "/leaderboard").map((item) => {
                 const isActive = pathname === item.url.toLowerCase() ||
                   pathname.startsWith(item.url.toLowerCase() + "/");
 

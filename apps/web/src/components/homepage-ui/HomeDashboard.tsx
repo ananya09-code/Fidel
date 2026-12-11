@@ -5,6 +5,8 @@ import { ArrowRight } from "lucide-react";
 import type { DashboardSummary } from "@/lib/api/dashboard";
 import type { QuestItem } from "@/lib/api/quests";
 import { characterForQuest } from "@/lib/character-cast";
+import { NoelAside } from "@/components/onboarding/NoelAside";
+import { homeNoelMoment } from "@/lib/noel";
 import { topicLabel } from "./labels";
 import { WeeklyStreak } from "./WeeklyStreak";
 import "./home.css";
@@ -25,6 +27,7 @@ export function HomeDashboard({ data, languageCode, topics, dailyWord, memoryChe
   const current = data.current_lesson;
   const lessonTotal = current?.question_count ?? 0;
   const lessonDone = Math.min(lessonTotal, current?.question_index ?? 0);
+  const noel = homeNoelMoment(data);
   const goalPercent = Math.min(100, data.words_learned_today / data.daily_word_goal * 100);
 
   return (
@@ -34,7 +37,6 @@ export function HomeDashboard({ data, languageCode, topics, dailyWord, memoryChe
           <h1>{languageCode === "om" ? "Akkam" : "ሰላም"}. A little more, every day.</h1>
           <p>{language} <span aria-hidden="true">·</span> {remaining > 0 ? `${remaining} more ${remaining === 1 ? "word" : "words"} to reach today’s goal.` : "Today’s word goal is complete."}</p>
         </div>
-        <Link to="/settings" className="home-text-link">Your learning settings <ArrowRight size={15} aria-hidden="true" /></Link>
       </header>
 
       <section className="home-summary" aria-label="Your learning progress">
@@ -62,6 +64,7 @@ export function HomeDashboard({ data, languageCode, topics, dailyWord, memoryChe
           <div className="home-lesson-body">
             <h3>{current ? topicLabel(current.title) : "Start with a few words"}</h3>
             <p>{current ? current.stage === "practice" ? "Put the words you’ve learned into practice." : "Pick up where you left off." : "Choose a topic on your path and begin learning."}</p>
+            {noel && <NoelAside step={noel.step} className="home-lesson-noel">{noel.text}</NoelAside>}
           </div>
           {current && (
             <div className="home-lesson-progress">

@@ -258,6 +258,33 @@ export function cancelBatch(batchId: string): Promise<Batch> {
   })
 }
 
+const sentenceImportSchema = z.object({
+  rows: z.array(z.object({
+    line: z.number(),
+    language_code: z.string(),
+    sentence: z.string(),
+    meaning: z.string(),
+    words: z.array(z.string()),
+    status: z.enum(['ready', 'exists', 'problem']),
+    problems: z.array(z.string()),
+  })),
+  ready: z.number(),
+  existing: z.number(),
+  problems: z.number(),
+  imported: z.number(),
+})
+
+export type SentenceImportResult = z.infer<typeof sentenceImportSchema>
+
+/** Check a sentence CSV against approved words; with `write`, import the ready rows as drafts. */
+export function importSentenceCsv(csv: string, write: boolean): Promise<SentenceImportResult> {
+  return apiFetch(`${BASE}/sentences/import`, sentenceImportSchema, {
+    method: 'POST',
+    headers: { ...adminHeaders(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ csv, write }),
+  })
+}
+
 /** Human-readable message for an API failure. */
 export function describeError(error: unknown): string {
   if (error instanceof ApiError) {

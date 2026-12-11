@@ -132,3 +132,5 @@ body:has(.fidel-dictionary) nav[aria-label="Mobile navigation"] li > a > span:la
  .dict-practice { justify-content:center; width:100%; }
 }
 @media(prefers-reduced-motion:reduce) { .fidel-dictionary *, .fidel-dictionary *::before, .fidel-dictionary *::after { animation:none!important; transition:none!important; } }
+
+.dict-noel { margin:0 0 16px; }

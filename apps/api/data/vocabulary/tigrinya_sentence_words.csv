@@ -1,0 +1,77 @@
+language_code,text,transliteration,meaning,meaning_amharic,category,difficulty
+ti,ቡን,bun,coffee,ቡና,food,beginner
+ti,ሻሂ,shahi,tea,ሻይ,food,beginner
+ti,ማይ,may,water,ውሃ,food,beginner
+ti,ባኒ,bani,bread,ዳቦ,food,beginner
+ti,ጸባ,tseba,milk,ወተት,food,beginner
+ti,መግቢ,megbi,food,ምግብ,food,beginner
+ti,እንጀራ,injera,injera,እንጀራ,food,beginner
+ti,ገዛ,geza,house / home,ቤት,places,beginner
+ti,ዕዳጋ,eddaga,market,ገበያ,places,beginner
+ti,ከተማ,ketema,city / town,ከተማ,places,beginner
+ti,ስራሕ,sirah,work / job,ሥራ,everyday,beginner
+ti,መጽሓፍ,metsihaf,book,መጽሐፍ,everyday,beginner
+ti,መኪና,mekina,car,መኪና,everyday,beginner
+ti,ሽም,shim,name,ስም,everyday,beginner
+ti,ቆልዓ,qol'a,child,ልጅ,family,beginner
+ti,ኣደ,ade,mother,እናት,family,beginner
+ti,ኣቦ,abo,father,አባት,family,beginner
+ti,ሓው,haw,brother,ወንድም,family,beginner
+ti,ሓፍቲ,hafti,sister,እህት,family,beginner
+ti,ዓርኪ,'arki,friend,ጓደኛ,people,beginner
+ti,መምህር,memhir,teacher,አስተማሪ,people,beginner
+ti,ኣነ,ane,I,እኔ,pronouns,beginner
+ti,ንሱ,nisu,he,እሱ,pronouns,beginner
+ti,ንሳ,nisa,she,እሷ,pronouns,beginner
+ti,ንሕና,nihna,we,እኛ,pronouns,beginner
+ti,እዚ,izi,this,ይህ,everyday,beginner
+ti,እቲ,iti,the / that,ያ / -ው,everyday,beginner
+ti,መን,men,who,ማን,questions,beginner
+ti,ኣበይ,abey,where,የት,questions,beginner
+ti,ከመይ,kemey,how,እንዴት,questions,beginner
+ti,ሎሚ,lomi,today,ዛሬ,time,beginner
+ti,ጽባሕ,tsibah,tomorrow,ነገ,time,beginner
+ti,ንግሆ,nigho,morning / in the morning,ጠዋት,time,beginner
+ti,ምሸት,mishet,evening / in the evening,ማታ,time,beginner
+ti,ሕጂ,hiji,now,አሁን,time,beginner
+ti,ብጣዕሚ,bita'mi,very,በጣም,describing,beginner
+ti,ሓድሽ,hadish,new,አዲስ,describing,beginner
+ti,ዓቢ,'abi,big,ትልቅ,describing,beginner
+ti,ንእሽቶ,n'ishto,small,ትንሽ,describing,beginner
+ti,ውዑይ,wu'uy,hot,ሞቃት,describing,beginner
+ti,ዝሑል,zihul,cold,ቀዝቃዛ,describing,beginner
+ti,ጥዑም,ti'um,tasty,ጣፋጭ,describing,beginner
+ti,ደሓን,dehan,fine / well,ደህና,describing,beginner
+ti,እዩ,iyu,is (he/it),ነው,verbs,beginner
+ti,እያ,iya,is (she),ናት,verbs,beginner
+ti,እየ,iye,I am,ነኝ,verbs,beginner
+ti,ኣሎ,allo,there is / he is (somewhere),አለ,verbs,beginner
+ti,ኣላ,alla,she is (somewhere),አለች,verbs,beginner
+ti,ኣለኻ,alleka,you are (to a man),አለህ,verbs,beginner
+ti,ኣለኺ,allekhi,you are (to a woman),አለሽ,verbs,beginner
+ti,ኣለዎ,allewo,he has,አለው,verbs,beginner
+ti,እደሊ,idelli,I want,እፈልጋለሁ,verbs,beginner
+ti,እፈቱ,ifetu,I like / I love,እወዳለሁ,verbs,beginner
+ti,ንፈቱ,nifetu,we like / we love,እንወዳለን,verbs,beginner
+ti,እሰቲ,isetti,I drink,እጠጣለሁ,verbs,beginner
+ti,ትሰቲ,tisetti,she drinks,ትጠጣለች,verbs,beginner
+ti,ይበልዕ,yibel'i,he eats,ይበላል,verbs,beginner
+ti,ትሰርሕ,tiserih,she makes / she works,ትሠራለች,verbs,beginner
+ti,እኸይድ,ikheyyid,I go / I am going,እሄዳለሁ,verbs,beginner
+ti,ከይዱ,keydu,he has gone / he went,ሄዷል,verbs,beginner
+ti,ንዓ,ni'a,come (to a man),ና,verbs,beginner
+ti,ንዑ,ni'u,come (to a group),ኑ,verbs,beginner
+ti,ስተ,sete,drink (to a man),ጠጣ,verbs,beginner
+ti,ሃበኒ,habeni,give me (to a man),ስጠኝ,verbs,beginner
+ti,ንስተ,niste,let's drink,እንጠጣ,verbs,beginner
+ti,ንብላዕ,nibla',let's eat,እንብላ,verbs,beginner
+ti,በጃኻ,bejaka,please (to a man),እባክህ,greetings,beginner
+ti,የቐንየለይ,yeqenyeley,thank you,አመሰግናለሁ,greetings,beginner
+ti,ሰላም,selam,hello / peace,ሰላም,greetings,beginner
+ti,እወ,iwe,yes,አዎ,greetings,beginner
+ti,ኣይፋል,ayfal,no,አይ,greetings,beginner
+ti,ናብ,nab,to / toward,ወደ,linking,beginner
+ti,ኣብ,ab,in / at,በ / ውስጥ,linking,beginner
+ti,ምስ,mis,with,ጋር,linking,beginner
+ti,ኣብዚ,abzi,here,እዚህ,linking,beginner
+ti,ብሓንሳብ,bihansab,together,አብረን,linking,beginner

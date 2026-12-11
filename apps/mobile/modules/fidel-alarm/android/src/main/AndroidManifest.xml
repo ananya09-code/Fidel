@@ -1,0 +1,21 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Android 14+ asks the learner to allow this in Settings for non-alarm apps. -->
+  <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+
+  <application>
+    <!--
+      Only this screen may appear over the lock screen; the rest of the app
+      still needs the phone to be unlocked. It inherits the app's theme.
+    -->
+    <activity
+      android:name="expo.modules.fidelalarm.AlarmActivity"
+      android:exported="false"
+      android:showWhenLocked="true"
+      android:turnScreenOn="true"
+      android:launchMode="singleTask"
+      android:taskAffinity="et.fidelapp.mobile.alarm"
+      android:excludeFromRecents="true"
+      android:screenOrientation="portrait"
+      android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" />
+  </application>
+</manifest>

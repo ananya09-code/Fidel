@@ -2,6 +2,7 @@ import { languageLabel } from "@/lib/languages";
 import { Link } from "@tanstack/react-router";
 import { useUser } from "@clerk/tanstack-react-start";
 import { ArrowRight } from "lucide-react";
+import { leaderboardEnabled } from "@/lib/leaderboard";
 import { useProfile } from "@/hooks/use-profile";
 import { useDashboard } from "@/hooks/use-dashboard";
 import { usePreferences } from "@/hooks/use-preferences";
@@ -26,7 +27,7 @@ export function ProfileView({ name, username, email, imageUrl, joinedLabel, lang
     { label: "Words to review", value: dashboard.needs_review_words },
   ];
   return <div className="fidel-profile">
-    <header className="app-page-title"><div><h1>Your profile</h1><p>Look how far your words have taken you.</p></div><Link to="/settings" className="app-text-link">Your settings<ArrowRight size={16} aria-hidden="true" /></Link></header>
+    <header className="app-page-title"><div><h1>Your profile</h1><p>Look how far your words have taken you.</p></div><div className="profile-title-links">{leaderboardEnabled(import.meta.env.VITE_LEADERBOARD_ENABLED) && <Link to="/leaderboard" search={{ period: "week" }} className="app-text-link">Leaderboard<ArrowRight size={16} aria-hidden="true" /></Link>}<Link to="/settings" className="app-text-link">Your settings<ArrowRight size={16} aria-hidden="true" /></Link></div></header>
     <section className="profile-identity" aria-label="Your account">
       <div className="profile-avatar">{imageUrl ? <img src={imageUrl} alt="" /> : <span>{initials}</span>}</div>
       <div><h2>{name}</h2>{username && <p>@{username}</p>}{email && <p className="profile-email">{email}</p>}<p className="profile-member">{joinedLabel}</p></div>
