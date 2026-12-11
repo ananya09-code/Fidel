@@ -91,7 +91,7 @@ export function SettingsScreen({ initial, onSave, onAppearance, onSignOut, onDel
       <ValueRow title="App language" value={languageName(settings.interface_language)} disabled={locked} onPress={() => setSheet("interface")} last />
     </Group>
 
-    <Group title="Reminders" note="Reminders are sent through Fidel on the web for now. Phone notifications are coming.">
+    <Group title="Reminders" note={notifications ? "These reach a web device where you turned them on. On this phone, use the Alarm below." : "Reminders are sent through Fidel on the web for now."}>
       {toggle("reminders_enabled", "Daily word goal", "When you still have words left today")}
       {toggle("streak_notifications_enabled", "Streak saver", "If you studied yesterday but not yet today")}
       {toggle("quiz_notifications_enabled", "Quiz is due", "When a spaced quiz is ready", !reminders)}

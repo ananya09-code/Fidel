@@ -159,7 +159,6 @@ export function AccountAccess({ getHostedCallback }: { getHostedCallback: () => 
     onContinue={(email, secret) => void run("continue", () => mode === "sign-in"
       ? submitSignIn(email, secret) : submitSignUp(email, secret))}
     onGoogle={() => void startProvider("google")}
-    onApple={() => void startProvider("apple")}
     onEditEmail={clearState}
     onForgotPassword={mode === "sign-in" && step.kind === "password"
       ? () => void run("other", () => sendRecoveryCode(step.email)) : undefined}

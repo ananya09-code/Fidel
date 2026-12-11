@@ -165,7 +165,7 @@ function AppPreview() {
       onStart={(choices) => { setFinishedSetup(choices); setScreen("app"); }} onAppearancePreview={setAppearance}
       exit={<Button title="Back to sign-in preview" kind="quiet" icon="back" onPress={() => { setAppearance(sampleSettings.appearance); setAuthStep({ kind: "email" }); setScreen("sign-in"); }} />} /> :
       <AuthScreen key={screen} mode={screen} step={authStep} preview onExit={goBack}
-      onGoogle={() => setScreen("setup")} onApple={() => setScreen("setup")} onEditEmail={() => setAuthStep({ kind: "email" })}
+      onGoogle={() => setScreen("setup")} onEditEmail={() => setAuthStep({ kind: "email" })}
       onForgotPassword={screen === "sign-in" && authStep.kind === "password"
         ? () => setAuthStep({ kind: "code", email: authStep.email, recovery: true, sentAt: Date.now() }) : undefined}
       onResend={authStep.kind === "code" ? () => setAuthStep({ ...authStep, sentAt: Date.now() }) : undefined}
