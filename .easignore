@@ -15,6 +15,7 @@
 !/apps/mobile/tsconfig.json
 !/apps/mobile/assets
 !/apps/mobile/src
+!/apps/mobile/modules
 !/apps/web
 /apps/web/*
 !/apps/web/package.json
@@ -23,12 +24,16 @@
 !/apps/web/src/lib
 !/apps/web/src/components
 /apps/web/src/components/*
+!/apps/web/src/components/homepage-ui
+/apps/web/src/components/homepage-ui/*
+!/apps/web/src/components/homepage-ui/labels.ts
 !/apps/web/src/components/learn-ui
 /apps/web/src/components/learn-ui/*
 !/apps/web/src/components/learn-ui/lesson
 /apps/web/src/components/learn-ui/lesson/*
 !/apps/web/src/components/learn-ui/lesson/exercise-plan.ts
 !/apps/web/src/components/learn-ui/lesson/sentence-plan.ts
+!/apps/web/src/components/learn-ui/lesson/encouragement.ts
 
 **/node_modules/
 **/.expo/

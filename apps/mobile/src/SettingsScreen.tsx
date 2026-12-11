@@ -12,8 +12,10 @@ const proficiencyLevels = Object.keys(proficiencyOptions) as (keyof typeof profi
 const languageName = (code: typeof interfaceLanguages[number]) => code === "en" ? "English" : learningLanguages[code].name;
 type Pending = "save" | "signOut" | "delete";
 
-export function SettingsScreen({ initial, onSave, onAppearance, onSignOut, onDelete, preview }: {
+export function SettingsScreen({ initial, onSave, onAppearance, onSignOut, onDelete, preview, notifications }: {
   initial: AccountSettingsDraft;
+  /** This phone's alarm controls. Without them the section explains where reminders work. */
+  notifications?: ReactNode;
   onSave: (settings: AccountSettingsDraft) => Promise<AccountSettingsDraft>;
   onAppearance: (appearance: AccountSettingsDraft["appearance"]) => void;
   onSignOut: () => Promise<void>;
@@ -166,8 +168,9 @@ export function SettingsScreen({ initial, onSave, onAppearance, onSignOut, onDel
         busy={pending === "save"} disabled={disabled} onPress={() => void save()} style={styles.button} />
     </View>
     {saveError && <Problem error={saveError} />}
-    <Section title="Notifications" detail="A nudge when it helps." wide={wide}>
-      <SettingRow title="This device" detail="Device notifications are available through Fidel on the web." last />
+    <Section title="Alarm" detail="A full-screen nudge on this phone." wide={wide}>
+      {notifications ?? <SettingRow title="This device" detail={preview ? "Sign in on the Android app to set a full-screen alarm."
+        : "The full-screen alarm needs the Android Fidel app. Reminders still reach a web device where you enabled them."} last />}
     </Section>
     <Section title="Account" detail="Your account and this device." wide={wide}>
       <SettingRow title="Sign out" detail="End your session on this device">
@@ -200,7 +203,7 @@ function Section({ title, detail, wide, children }: { title: string; detail: str
   </View>;
 }
 
-function SettingRow({ title, detail, children, last }: { title: string; detail: string; children?: ReactNode; last?: boolean }) {
+export function SettingRow({ title, detail, children, last }: { title: string; detail: string; children?: ReactNode; last?: boolean }) {
   const color = usePalette();
   return <View style={[row, styles.settingRow, { borderBottomWidth: last ? 0 : 1, borderColor: color.line }]}>
     <View style={[grow, { gap: 4 }]}><Label size={14}>{title}</Label><Label size={12} muted>{detail}</Label></View>

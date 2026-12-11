@@ -3,13 +3,13 @@
     "name": "Fidel",
     "slug": "fidel-mobile",
     "scheme": "et.fidelapp.mobile",
-    "version": "0.1.5",
+    "version": "0.2.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "icon": "./assets/fidel.png",
     "android": {
       "package": "et.fidelapp.mobile",
-      "versionCode": 6,
+      "versionCode": 7,
       "permissions": [
         "android.permission.MODIFY_AUDIO_SETTINGS",
         "android.permission.VIBRATE"
@@ -33,6 +33,7 @@
       ],
       "expo-secure-store",
       "@clerk/expo",
+      "react-native-notify-kit",
       [
         "expo-audio",
         {
@@ -45,9 +46,9 @@
     ],
     "extra": {
       "eas": {
-        "projectId": "f76998b0-d062-4f5d-be11-43f5c2d7e86f"
+        "projectId": "fed34d88-9b48-42ea-b5bf-8a6f0f3c791c"
       }
     },
-    "owner": "ananya-09"
+    "owner": "ananya-09s-team"
   }
 }

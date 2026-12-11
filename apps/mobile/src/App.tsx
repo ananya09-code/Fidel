@@ -35,10 +35,12 @@ import { sampleSettings } from "./account-preview-data";
 import { StartupPreview, StartupScreen } from "./StartupScreen";
 import { isOffline, startupIssue, startupRequest } from "./startup-state";
 import { Button, grow, IconButton, Label, palettes, row, Teacher, Theme, usePalette } from "./ui";
+import { fonts, publicKey } from "./appConfig";
+import { cancelAlarms } from "./alarms";
+import { useAlarmLink, useAlarmSync } from "./useAlarmSync";
 
 const previewClient = new QueryClient();
 
-const publicKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim();
 const applicationId = Application.applicationId;
 const expoGo = applicationId
   ? applicationId.toLowerCase() === "host.exp.exponent"
@@ -67,13 +69,6 @@ function signInCallback() {
     ? `clerk://${applicationId}.hosted-callback`
     : `${applicationId}://callback`;
 }
-
-const fonts = {
-  Manrope: require("../assets/fonts/Manrope-Regular.ttf"),
-  ManropeBold: require("../assets/fonts/Manrope-Bold.ttf"),
-  Ethiopic: require("../assets/fonts/noto-serif-ethiopic.ttf"),
-  Merriweather: require("../assets/fonts/Merriweather-Bold.ttf"),
-};
 
 export default function App() {
   const systemDark = useColorScheme() === "dark";
@@ -133,7 +128,9 @@ function Session() {
       handleDeadline onRetry={async () => { await checkStartupConnection(); await restartFidel(); }} /></Frame>;
   }
   if (!auth.isSignedIn) return <Frame><AccountAccess getHostedCallback={signInCallback} /></Frame>;
-  return <Account key={auth.userId} token={auth.getToken} offline={offline} onSignOut={() => auth.signOut()} />;
+  // Alarms belong to this account, so signing out removes them from the phone.
+  return <Account key={auth.userId} token={auth.getToken} offline={offline}
+    onSignOut={async () => { await cancelAlarms().catch(() => undefined); await auth.signOut(); }} />;
 }
 
 function AppPreview() {
@@ -220,6 +217,11 @@ function Learner({ token, onSignOut, offline }: { token: ApiToken; onSignOut: ()
     });
     return () => sub.remove();
   }, [lesson, quest, settings, tab]);
+  useAlarmSync(token, user?.id, prefs.data?.onboarding_completed ? prefs.data.learning_language : undefined, prefs.data?.reminder_time);
+  useAlarmLink((to) => {
+    setLesson(undefined); setQuest(false); setSettings(false); setAppearanceDraft(undefined);
+    setTab(to === "review" ? "Review" : "Learn");
+  });
 
   const setupIssue = startupIssue(prefs.error, offline);
   if (!prefs.data || (prefs.isError && setupIssue === "session-expired")) {
