@@ -6,7 +6,7 @@ import { getPostAuthTarget } from "@/lib/auth-redirect";
 
 const appearance = {
   layout: {
-    // Apple and Google first, like the mobile app; email underneath.
+    // Social sign-in (Google) first, email underneath.
     socialButtonsPlacement: "top",
     socialButtonsVariant: "blockButton",
     // The orange "Development mode" badge only appears with development keys
