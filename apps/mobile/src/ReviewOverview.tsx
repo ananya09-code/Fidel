@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import { Image, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import type { ReviewOverview as ReviewData, SpacedReviewOverview } from "@/lib/api/reviews";
 import { topicLabel } from "../../web/src/components/homepage-ui/labels";
+import { Rise } from "./HomeScreen";
 import { quizAvailability, reviewAction } from "./review-overview-state";
 import { Button, grow, Icon, Label, Press, Progress, row, usePalette, WordText } from "./ui";
 
@@ -17,10 +18,16 @@ function formatDate(value: string, history = false) {
 }
 
 export function ReviewHeader() {
-  return <View style={{ gap: 6 }}>
-    <ReviewTitle size={24}>Review</ReviewTitle>
-    <Label size={14} muted>Bring familiar words back to mind.</Label>
+  const color = usePalette();
+  return <View style={{ gap: 2 }}>
+    <Text accessibilityRole="header" style={[styles.pageTitle, { color: color.ink }]}>Review</Text>
+    <Label size={13} muted>Bring familiar words back to mind.</Label>
   </View>;
+}
+
+function Kicker({ children, tint }: { children: string; tint?: string }) {
+  const color = usePalette();
+  return <Text style={[styles.kicker, { color: tint ?? color.muted }]}>{children.toUpperCase()}</Text>;
 }
 
 function ReviewTitle({ children, size, strong = false }: { children: ReactNode; size: number; strong?: boolean }) {
@@ -52,30 +59,37 @@ function QuizPanel({ data, loading, error, starting, onRetry, onStart, goLearn }
     : due ? "How much do you remember? Test yourself with a random mix of words you’ve learned."
     : data?.next_review_at ? `You’re all caught up. Your next quiz opens ${formatDate(data.next_review_at)}.`
     : "Keep learning. A new quiz will appear when your words are ready.";
-  return <View style={[styles.panel, { backgroundColor: color.tint, borderColor: color.line, borderWidth: 1, gap: 20 }]}>
-    <View style={{ gap: 9 }}>
-      <ReviewTitle size={26} strong>Quiz yourself.</ReviewTitle>
-      {loading ? <Label muted size={14}>Preparing your quiz</Label> : error
-        ? <View accessibilityRole="alert"><Label size={14} style={{ color: color.error }}>{error}</Label></View>
-        : <Label muted size={14}>{description}</Label>}
-      {!loading && !error && canStart && <NoelAside step={0}>A few familiar words, one question at a time.</NoelAside>}
-      <Label size={12} style={{ marginTop: 5 }}>Multiple choice · Saved as you go</Label>
-      <Press label="When do I get a quiz?" expanded={scheduleOpen} onPress={() => setScheduleOpen(!scheduleOpen)} style={[row, styles.shortAction]}>
-        <View style={{ transform: [{ rotate: scheduleOpen ? "90deg" : "0deg" }] }}><Icon name="chevron" size={12} tint={color.muted} /></View>
-        <Label muted size={12}>When do I get a quiz?</Label>
-      </Press>
-      {scheduleOpen && <Label size={12} muted>Words return after 3 days, then 2 weeks, 1 month, 3 months, 6 months and 1 year as you remember them. Missed words return after 1 day.</Label>}
-    </View>
-    {!loading && <View style={[row, { justifyContent: "space-between", flexWrap: "wrap", gap: 12 }]}>
-      {!error && <View style={row}>
-        <Label size={36} strong style={{ lineHeight: 42, fontVariant: ["tabular-nums"] }}>{count}</Label>
-        <Label size={13} style={{ maxWidth: 64 }}>{count === 1 ? "question" : "questions"} {active ? "left" : "ready"}</Label>
+  // Review's own look: a paper card with a little stack of flashcards holding the count, rather than Home's woven green banner.
+  return <View style={[styles.hero, { backgroundColor: color.panel, borderColor: color.line }]}>
+    <View style={[row, { alignItems: "flex-start", gap: 14 }]}>
+      <View style={{ flex: 1, minWidth: 0, gap: 5 }}>
+        <Kicker>{active ? "Quiz in progress" : "Spaced quiz"}</Kicker>
+        <Text accessibilityRole="header" style={[styles.heroTitle, { color: color.ink }]}>Quiz yourself.</Text>
+        {loading ? <Label size={13} muted>Preparing your quiz</Label> : error
+          ? <View accessibilityRole="alert"><Label size={13} style={{ color: color.error }}>{error}</Label></View>
+          : <Label size={13} muted>{description}</Label>}
+      </View>
+      {!loading && !error && <View style={styles.stack} accessible accessibilityLabel={`${count} ${count === 1 ? "question" : "questions"} ${active ? "left" : "ready"}`}>
+        <View style={[styles.flashcard, styles.cardBack, { backgroundColor: color.tint, borderColor: color.line, transform: [{ rotate: "-9deg" }] }]} />
+        <View style={[styles.flashcard, styles.cardMiddle, { backgroundColor: color.tint, borderColor: color.line, transform: [{ rotate: "6deg" }] }]} />
+        <View style={[styles.flashcard, { backgroundColor: color.panel, borderColor: count ? color.gold : color.line }]}>
+          <Text style={[styles.countNumber, { color: color.ink }]}>{count}</Text>
+          <Text style={[styles.countLabel, { color: color.muted }]}>{active ? "left" : "ready"}</Text>
+        </View>
       </View>}
-      {error ? <Button kind="gold" title="Try again" onPress={onRetry} style={styles.action} />
-        : canStart ? <Button kind="gold" title={active ? "Continue quiz" : "Start quiz"} icon="arrow" busy={starting === "spaced"} disabled={starting === "manual"} onPress={onStart} style={styles.action} />
-        : <Button title="Learn more words" icon="arrow" onPress={goLearn} style={[styles.action, { backgroundColor: "transparent" }]} />}
-    </View>}
+    </View>
+    {!loading && !error && canStart && <NoelAside step={0}>A few familiar words, one question at a time.</NoelAside>}
     {active && <Progress value={active.answers.length} total={active.total_count} label="Saved quiz progress" />}
+    {!loading && (error ? <Button kind="gold" title="Try again" onPress={onRetry} style={styles.heroButton} />
+      : canStart ? <Button kind="gold" title={active ? "Continue quiz" : "Start quiz"} busy={starting === "spaced"} disabled={starting === "manual"} onPress={onStart} style={styles.heroButton} />
+      : <Button title="Learn more words" icon="arrow" onPress={goLearn} style={styles.heroButton} />)}
+    <View style={[row, { justifyContent: "space-between", flexWrap: "wrap", gap: 4 }]}>
+      <Label size={12} muted>Multiple choice · Saved as you go</Label>
+      <Press label="When do I get a quiz?" expanded={scheduleOpen} onPress={() => setScheduleOpen(!scheduleOpen)} style={styles.shortAction}>
+        <Label size={12} style={styles.underlined}>When do I get a quiz?</Label>
+      </Press>
+    </View>
+    {scheduleOpen && <Label size={12} muted style={{ marginTop: -8 }}>Words return after 3 days, then 2 weeks, 1 month, 3 months, 6 months and 1 year as you remember them. Missed words return after 1 day.</Label>}
   </View>;
 }
 
@@ -117,68 +131,94 @@ export function ReviewOverview({ data, spaced, spacedLoading, spacedError, start
     }
   }
 
+  const card = { backgroundColor: color.panel, borderColor: color.line };
   return <View style={styles.page}>
-    <ReviewHeader />
-    <QuizPanel data={spaced} loading={spacedLoading} error={spacedError} starting={starting}
-      onRetry={onRetryQuiz} onStart={() => onStart("spaced")} goLearn={goLearn} />
-    <View style={[styles.panel, { backgroundColor: color.tint }]}>
-      <View style={{ gap: 6 }}>
-        <ReviewTitle size={21}>{active ? "Pick up your review" : count ? `${count} ${count === 1 ? "word" : "words"} to reconnect with` : "A little room for new words"}</ReviewTitle>
-        <Label size={13} muted>{active ? `${answered} of ${active.total_count} answered. Your place is saved.` : count
-          ? "A short practice with words that need another look."
-          : "No words are waiting for review. Keep learning and come back when you need a refresher."}</Label>
-      </View>
-      {active && <Progress value={answered} total={active.total_count} label="Saved review progress" />}
-      <Button title={reviewAction(data)} kind="gold" icon="arrow"
-        busy={starting === "manual"} disabled={starting === "spaced"} style={styles.action}
-        onPress={active || count ? () => onStart("manual") : goLearn} />
-    </View>
-    {error && <View accessibilityRole="alert"><Label size={14} style={{ color: color.error }}>{error}</Label></View>}
-    <View style={width >= 850 ? [row, { alignItems: "flex-start", gap: 24 }] : { gap: 24 }}>
-      <View style={width >= 850 ? { flex: 2, minWidth: 0 } : undefined}>
-        <View style={[row, { marginBottom: 12, gap: 12 }]}>
-          <View style={grow}><ReviewTitle size={15} strong>Words to revisit</ReviewTitle>
-            <Label size={12} muted style={{ marginTop: 4 }}>{count ? `${count} in the next review · ${topics} ${topics === 1 ? "topic" : "topics"}` : "Your review queue is clear"}</Label></View>
-          {count > 0 && <Press label={hideMeanings ? "Show meanings" : "Hide meanings"} selected={hideMeanings} onPress={() => setHideMeanings(!hideMeanings)} style={styles.shortAction}>
-            <Label size={13} style={[styles.underlined, { textDecorationColor: color.gold }]}>{hideMeanings ? "Show meanings" : "Hide meanings"}</Label>
-          </Press>}
+    <Rise order={0}><ReviewHeader /></Rise>
+    <Rise order={1}><QuizPanel data={spaced} loading={spacedLoading} error={spacedError} starting={starting}
+      onRetry={onRetryQuiz} onStart={() => onStart("spaced")} goLearn={goLearn} /></Rise>
+
+    <Rise order={2}>
+      <View style={[styles.card, card, { gap: 14 }]}>
+        <View style={[row, { alignItems: "flex-start", gap: 12 }]}>
+          <View style={[styles.badge, { backgroundColor: color.tint }]}>
+            <Text style={[styles.badgeText, { color: color.ink }]}>{active ? active.total_count - answered : count}</Text>
+          </View>
+          <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+            <Kicker>{active ? "Practice in progress" : "Your own practice"}</Kicker>
+            <ReviewTitle size={18} strong>{active ? "Pick up your review" : count ? `${count} ${count === 1 ? "word" : "words"} to reconnect with` : "A little room for new words"}</ReviewTitle>
+            <Label size={13} muted>{active ? `${answered} of ${active.total_count} answered. Your place is saved.` : count
+              ? "A short practice with words that need another look."
+              : "No words are waiting for review. Keep learning and come back when you need a refresher."}</Label>
+          </View>
         </View>
-        {audioError && <View accessibilityRole="alert"><Label size={13} style={{ color: color.error }}>{audioError}</Label></View>}
-        {words.length ? <View style={{ borderTopWidth: 1, borderColor: color.line }}>
-          {words.map((word) => {
-            const playing = playingId === word.id && status.playing;
-            return <View key={word.id} style={[row, styles.word, { borderColor: color.line }]}>
-              <View style={[grow, { gap: 6 }]}>
-                <View><WordText size={18}>{word.text}</WordText><Label size={12} muted>{topicLabel(word.category)}</Label></View>
-                {hideMeanings ? <Label muted size={13}>Can you remember it?</Label> : <View style={{ gap: 4 }}>
-                  <View style={styles.meaningRow}><Label size={11} muted style={styles.meaningLabel}>English</Label><Label size={13} style={grow}>{word.meaning}</Label></View>
-                  <View style={styles.meaningRow}><Label size={11} muted style={styles.meaningLabel}>Amharic</Label><WordText size={13} style={grow}>{word.amharic ?? "Translation unavailable"}</WordText></View>
-                </View>}
-              </View>
-              <Press label={word.audio_url ? `${playing ? "Pause" : "Listen to"} ${word.text}` : `Audio unavailable for ${word.text}`}
-                onPress={() => listen(word)} disabled={!word.audio_url} style={[styles.listen, { borderColor: color.line }]}>
-                <Icon name={playing ? "pause" : "volume"} size={18} />
-              </Press>
-            </View>;
-          })}
-        </View> : <View style={[styles.panel, { borderColor: color.line, borderWidth: 1, gap: 10 }]}>
-          <ReviewTitle size={16}>Nothing to revisit right now.</ReviewTitle>
-          <NoelAside step={1}>Words you mark for review in the Dictionary will appear here.</NoelAside>
-          <Press label="Find a word" onPress={goDictionary} style={[row, styles.shortAction]}><Label size={14} style={styles.underlined}>Find a word</Label><Icon name="arrow" size={16} /></Press>
-        </View>}
-        {count > 6 && <More title={showAllWords ? "Show fewer words" : `Show all ${count} words`} expanded={showAllWords} toggle={() => setShowAllWords(!showAllWords)} />}
+        {active && <Progress value={answered} total={active.total_count} label="Saved review progress" />}
+        <Button title={reviewAction(data)} kind={active || count ? "gold" : undefined} icon="arrow"
+          busy={starting === "manual"} disabled={starting === "spaced"} style={styles.action}
+          onPress={active || count ? () => onStart("manual") : goLearn} />
       </View>
-      <View style={[styles.panel, { backgroundColor: color.tint, gap: 12 }, width >= 850 && { flex: 1, minWidth: 0 }]}>
-        <View><ReviewTitle size={15} strong>Recent practice</ReviewTitle><Label size={12} muted style={{ marginTop: 4 }}>Your latest completed sessions</Label></View>
-        {history.length ? <View style={{ borderTopWidth: 1, borderColor: color.line }}>
-          {history.map((item) => <View key={item.id} style={[row, styles.historyRow, { borderColor: color.line }]}>
-            <View style={grow}><Label size={14}>{formatDate(item.completed_at, true)}</Label><Label muted size={12}>{item.total_count} {item.total_count === 1 ? "word" : "words"} practised</Label></View>
-            <View style={{ alignItems: "flex-end" }}><Label size={18}>{item.correct_count}/{item.total_count}</Label><Label muted size={12}>{Math.round(item.correct_count / item.total_count * 100)}% correct</Label></View>
-          </View>)}
-        </View> : <View style={{ gap: 3 }}><Label size={14}>Your first review goes here.</Label><Label muted size={13}>Finish a session to see how it went.</Label></View>}
-        {data.history.length > 4 && <More title={showAllHistory ? "Show fewer sessions" : "Show all recent sessions"} expanded={showAllHistory} toggle={() => setShowAllHistory(!showAllHistory)} />}
+    </Rise>
+    {error && <View accessibilityRole="alert"><Label size={14} style={{ color: color.error }}>{error}</Label></View>}
+
+    <Rise order={3}>
+      <View style={width >= 850 ? [row, { alignItems: "flex-start", gap: 24 }] : { gap: 18 }}>
+        <View style={[{ gap: 8 }, width >= 850 && { flex: 2, minWidth: 0 }]}>
+          <View style={[row, { gap: 12, paddingHorizontal: 4 }]}>
+            <View style={grow}><Kicker>Words to revisit</Kicker>
+              <Label size={12} muted style={{ marginTop: 2 }}>{count ? `${count} in the next review · ${topics} ${topics === 1 ? "topic" : "topics"}` : "Your review queue is clear"}</Label></View>
+            {count > 0 && <Press label={hideMeanings ? "Show meanings" : "Hide meanings"} selected={hideMeanings} onPress={() => setHideMeanings(!hideMeanings)}
+              style={[styles.chip, { borderColor: hideMeanings ? color.gold : color.line, backgroundColor: hideMeanings ? color.tint : "transparent" }]}>
+              <Label size={12} strong>{hideMeanings ? "Show meanings" : "Hide meanings"}</Label>
+            </Press>}
+          </View>
+          {audioError && <View accessibilityRole="alert"><Label size={13} style={{ color: color.error }}>{audioError}</Label></View>}
+          {words.length ? <View style={[styles.list, card]}>
+            {words.map((word, index) => {
+              const playing = playingId === word.id && status.playing;
+              return <View key={word.id} style={[row, styles.word, index < words.length - 1 && { borderBottomWidth: 1, borderColor: color.line }]}>
+                <View style={[grow, { gap: 4 }]}>
+                  <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
+                    <WordText size={19}>{word.text}</WordText>
+                    <View style={[styles.topic, { backgroundColor: color.tint }]}><Label size={11} muted>{topicLabel(word.category)}</Label></View>
+                  </View>
+                  {hideMeanings ? <Label muted size={13}>Can you remember it?</Label> : <View style={{ gap: 2 }}>
+                    <Label size={14}>{word.meaning}</Label>
+                    <WordText regular size={13} style={{ color: color.muted }}>{word.amharic ?? "Amharic translation unavailable"}</WordText>
+                  </View>}
+                </View>
+                <Press label={word.audio_url ? `${playing ? "Pause" : "Listen to"} ${word.text}` : `No recording yet for ${word.text}`}
+                  onPress={() => listen(word)} disabled={!word.audio_url}
+                  style={[styles.listen, { backgroundColor: playing ? color.gold : color.tint }]}>
+                  <Icon name={playing ? "pause" : "volume"} size={18} tint={playing ? color.goldInk : color.ink} />
+                </Press>
+              </View>;
+            })}
+          </View> : <View style={[styles.card, card, { gap: 10 }]}>
+            <ReviewTitle size={16} strong>Nothing to revisit right now.</ReviewTitle>
+            <NoelAside step={1}>Words you mark for review in the Dictionary will appear here.</NoelAside>
+            <Press label="Find a word" onPress={goDictionary} style={[row, styles.shortAction]}><Label size={14} strong>Find a word</Label><Icon name="arrow" size={16} /></Press>
+          </View>}
+          {count > 6 && <More title={showAllWords ? "Show fewer words" : `Show all ${count} words`} expanded={showAllWords} toggle={() => setShowAllWords(!showAllWords)} />}
+        </View>
+
+        <View style={[{ gap: 8 }, width >= 850 && { flex: 1, minWidth: 0 }]}>
+          <View style={{ paddingHorizontal: 4 }}><Kicker>Recent practice</Kicker>
+            <Label size={12} muted style={{ marginTop: 2 }}>Your latest completed sessions</Label></View>
+          <View style={[styles.list, card]}>
+            {history.length ? history.map((item, index) => {
+              const score = item.total_count ? Math.round(item.correct_count / item.total_count * 100) : 0;
+              return <View key={item.id} style={[row, styles.historyRow, index < history.length - 1 && { borderBottomWidth: 1, borderColor: color.line }]}>
+                <View style={grow}><Label size={14} strong>{formatDate(item.completed_at, true)}</Label>
+                  <Label muted size={12}>{item.total_count} {item.total_count === 1 ? "word" : "words"} practised · {item.correct_count}/{item.total_count}</Label></View>
+                <View style={[styles.score, { backgroundColor: score === 100 ? color.gold : color.tint }]}>
+                  <Label size={13} strong style={{ color: score === 100 ? color.goldInk : color.ink, fontVariant: ["tabular-nums"] }}>{score}%</Label>
+                </View>
+              </View>;
+            }) : <View style={{ gap: 3, paddingVertical: 14 }}><Label size={14} strong>Your first review goes here.</Label><Label muted size={13}>Finish a session to see how it went.</Label></View>}
+          </View>
+          {data.history.length > 4 && <More title={showAllHistory ? "Show fewer sessions" : "Show all recent sessions"} expanded={showAllHistory} toggle={() => setShowAllHistory(!showAllHistory)} />}
+        </View>
       </View>
-    </View>
+    </Rise>
   </View>;
 }
 
@@ -187,14 +227,29 @@ function More({ title, expanded, toggle }: { title: string; expanded: boolean; t
 }
 
 const styles = StyleSheet.create({
-  page: { gap: 24 },
-  panel: { padding: 20, borderRadius: 8, gap: 16 },
-  action: { minHeight: 44, borderRadius: 6 },
+  page: { gap: 16 },
+  pageTitle: { fontFamily: "Merriweather", fontSize: 28, lineHeight: 38, letterSpacing: -0.7 },
+  kicker: { fontFamily: "ManropeBold", fontSize: 11, letterSpacing: 1.3 },
+  hero: { borderRadius: 22, borderWidth: 1, padding: 18, gap: 14 },
+  heroTitle: { fontFamily: "Merriweather", fontSize: 27, lineHeight: 36, letterSpacing: -0.6 },
+  heroButton: { width: "100%", minHeight: 52, borderRadius: 14 },
+  stack: { width: 78, height: 92, alignItems: "center", justifyContent: "center", marginRight: 4, marginTop: 4 },
+  flashcard: { position: "absolute", width: 64, height: 80, borderRadius: 12, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
+  cardBack: { left: 2, top: 8 },
+  cardMiddle: { right: 0, top: 4 },
+  countNumber: { fontFamily: "ManropeBold", fontSize: 28, lineHeight: 34, fontVariant: ["tabular-nums"] },
+  countLabel: { fontFamily: "Manrope", fontSize: 11 },
+  card: { borderWidth: 1, borderRadius: 18, padding: 16 },
+  badge: { width: 44, height: 44, borderRadius: 13, alignItems: "center", justifyContent: "center" },
+  badgeText: { fontFamily: "ManropeBold", fontSize: 18, fontVariant: ["tabular-nums"] },
+  action: { minHeight: 48, borderRadius: 12 },
   shortAction: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
   underlined: { textDecorationLine: "underline" },
-  word: { minHeight: 108, paddingVertical: 13, gap: 12, borderBottomWidth: 1 },
-  meaningRow: { flexDirection: "row", alignItems: "baseline", gap: 7 },
-  meaningLabel: { width: 50 },
-  listen: { width: 44, height: 44, borderRadius: 6, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-  historyRow: { minHeight: 60, paddingVertical: 10, borderBottomWidth: 1 },
+  chip: { minHeight: 36, borderRadius: 18, borderWidth: 1, paddingHorizontal: 12, justifyContent: "center" },
+  list: { borderWidth: 1, borderRadius: 18, paddingHorizontal: 16 },
+  word: { minHeight: 84, paddingVertical: 12, gap: 12 },
+  topic: { borderRadius: 8, paddingHorizontal: 7, paddingVertical: 1 },
+  listen: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  historyRow: { minHeight: 62, paddingVertical: 10, gap: 12 },
+  score: { minWidth: 56, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6, alignItems: "center" },
 });

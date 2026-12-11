@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
-import { Animated, Easing, PanResponder, View, useAnimatedValue, useWindowDimensions } from "react-native";
+import { Animated, Easing, PanResponder, Text, View, useAnimatedValue, useWindowDimensions } from "react-native";
 import { characterFor } from "@/lib/character-cast";
 import type { LearningLanguage } from "@/lib/languages";
 import { Character } from "./Character";
 import { useReducedLessonMotion } from "./lesson-motion";
-import { Button, Card, grow, Heading, Label, PageHeading, Press, Progress, row, Teacher, usePalette, WordText } from "./ui";
+import { Button, Card, grow, Heading, Icon, Label, Press, Progress, row, usePalette, WordText } from "./ui";
 
 export type LessonCardWord = {
   id: string; word: string; meaning: string; amharic: string | null;
@@ -13,12 +13,21 @@ export type LessonCardWord = {
 };
 
 const cardEase = Easing.bezier(0.22, 1, 0.36, 1);
-const faceStyle = { minHeight: 380, justifyContent: "center", paddingHorizontal: 20, paddingVertical: 28, gap: 20, borderRadius: 16 } as const;
+const faceStyle = { minHeight: 380, justifyContent: "center", paddingHorizontal: 20, paddingVertical: 28, gap: 22, borderRadius: 24 } as const;
+const ethiopic = (text: string) => /[ሀ-፿]/.test(text);
+
+/** A quiet gold check used when a session or lesson is saved, in place of the brand logo. */
+export function DoneMark() {
+  const color = usePalette();
+  return <View style={{ width: 56, height: 56, borderRadius: 18, backgroundColor: color.gold, alignItems: "center", justifyContent: "center" }}>
+    <Icon name="check" size={28} tint={color.goldInk} />
+  </View>;
+}
 
 function WordFace({ word }: { word: LessonCardWord }) {
   return <>
     <View style={{ gap: 6, alignItems: "center" }}>
-      <WordText size={34} regular selectable={false} style={{ textAlign: "center", letterSpacing: -1 }}>{word.word}</WordText>
+      <WordText size={36} selectable={false} style={{ textAlign: "center", letterSpacing: -0.6, fontFamily: ethiopic(word.word) ? "Ethiopic" : "Merriweather" }}>{word.word}</WordText>
       {!!word.transliteration && <Label muted size={16} style={{ textAlign: "center" }}>{word.transliteration}</Label>}
     </View>
     <Meanings {...word} order="flashcard" />
@@ -40,10 +49,21 @@ function FlashcardAudio({ url, paused }: { url: string; paused?: boolean }) {
       player.play();
     } catch { setError(true); }
   }
-  return <View style={{ alignItems: "center", gap: 8 }}>
-    <Button title={title} icon={status.playing ? "pause" : "volume"} iconBefore disabled={paused} onPress={() => void toggle()} />
+  return <View style={{ alignItems: "center", gap: 6 }}>
+    <ListenButton title={title} playing={status.playing} disabled={paused} onPress={() => void toggle()} />
     {(error || /failed|error/i.test(status.playbackState)) && <View accessibilityRole="alert"><Label size={13}>Audio couldn’t play. Try again.</Label></View>}
   </View>;
+}
+
+function ListenButton({ title, playing, disabled, onPress }: { title: string; playing?: boolean; disabled?: boolean; onPress: () => void }) {
+  const color = usePalette();
+  return <Press label={title} disabled={disabled} onPress={onPress} style={{ alignItems: "center", gap: 5 }}>
+    <View style={{ width: 60, height: 60, borderRadius: 30, alignItems: "center", justifyContent: "center",
+      backgroundColor: playing ? color.gold : color.tint, borderWidth: 1, borderColor: playing ? color.gold : color.line }}>
+      <Icon name={playing ? "pause" : "volume"} size={24} tint={playing ? color.goldInk : disabled ? color.muted : color.ink} />
+    </View>
+    <Label size={12} muted>{title}</Label>
+  </Press>;
 }
 
 export function Meanings({ meaning, amharic, order = "practice" }: { meaning: string; amharic: string | null; order?: "flashcard" | "practice" }) {
@@ -69,19 +89,23 @@ export function LessonSetup({ title, available, size, onSize, onStart, pending }
 }) {
   const color = usePalette();
   const limits = [...new Set([5, 10, 15, 20, Math.min(available, 20)])].filter((limit) => limit <= available).sort((a, b) => a - b);
-  return <Card style={{ backgroundColor: color.tint, borderRadius: 8, padding: 20, gap: 18 }}>
-    <Teacher size={76} /><PageHeading title={title} detail="Meet the words, hear how they sound, then put your memory to work." />
+  return <Card style={{ backgroundColor: color.tint, borderColor: color.tint, borderRadius: 22, padding: 20, gap: 18 }}>
+    <View style={{ gap: 4 }}>
+      <Label size={11} strong muted style={{ letterSpacing: 1.3 }}>NEW WORDS</Label>
+      <Text accessibilityRole="header" style={{ fontFamily: "Merriweather", fontSize: 26, lineHeight: 35, letterSpacing: -0.6, color: color.ink }}>{title}</Text>
+      <Label muted size={14}>Meet the words, hear how they sound, then put your memory to work.</Label>
+    </View>
     <View style={{ gap: 8 }}><Heading>Words in this session</Heading>
       <Label muted size={13}>{available} {available === 1 ? "word" : "words"} available</Label>
       <View style={[row, { flexWrap: "wrap", gap: 8 }]}>
         {limits.map((limit) => <Press key={limit} label={`${limit} ${limit === 1 ? "word" : "words"}`} selected={size === limit} disabled={pending}
-          onPress={() => onSize(limit)} style={{ flexGrow: 1, minWidth: 60, minHeight: 60, backgroundColor: color.paper, borderRadius: 6,
+          onPress={() => onSize(limit)} style={{ flexGrow: 1, minWidth: 60, minHeight: 64, backgroundColor: color.panel, borderRadius: 16,
             borderWidth: size === limit ? 2 : 1, borderColor: size === limit ? color.gold : color.line, alignItems: "center", justifyContent: "center" }}>
-          <Label size={22}>{limit}</Label><Label muted size={11}>{limit === 1 ? "word" : "words"}</Label>
+          <Label size={22} strong={size === limit}>{limit}</Label><Label muted size={11}>{limit === 1 ? "word" : "words"}</Label>
         </Press>)}
       </View>
     </View>
-    <Button title="Start learning" kind="gold" icon="arrow" busy={pending} onPress={onStart} />
+    <Button title="Start learning" kind="gold" busy={pending} onPress={onStart} style={{ minHeight: 52, borderRadius: 14 }} />
   </Card>;
 }
 
@@ -155,7 +179,8 @@ export function LessonFlashcard({ word, title, index, total, direction, pending,
   return <View style={{ gap: 16 }}>
     <LessonExit label="Exit session" title={title} back={back} disabled={pending} />
     <View style={[row, { justifyContent: "space-between" }]}>
-      <Label muted size={13}>Your vocabulary</Label><Label muted size={13}>{index + 1} of {total}</Label>
+      <Label muted size={11} strong style={{ letterSpacing: 1.3 }}>NEW WORD</Label>
+      <Label strong size={12} style={{ fontVariant: ["tabular-nums"] }}>{index + 1} of {total}</Label>
     </View>
     <Progress label="Flashcard progress" value={index + 1} total={total} />
     <View style={{ overflow: "hidden", paddingVertical: 12 }}>
@@ -167,7 +192,7 @@ export function LessonFlashcard({ word, title, index, total, direction, pending,
         <Card style={faceStyle}>
           <WordFace word={word} />
           <View style={{ alignSelf: "center" }}>{word.audioUrl ? <FlashcardAudio key={word.id} url={word.audioUrl} paused={pending} /> :
-            <Button title="Audio unavailable" icon="volume" iconBefore onPress={() => {}} disabled />}</View>
+            <ListenButton title="No recording yet" disabled onPress={() => {}} />}</View>
         </Card>
       </Animated.View>
       {ghost && <Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
@@ -176,14 +201,14 @@ export function LessonFlashcard({ word, title, index, total, direction, pending,
           { rotate: leaving.interpolate({ inputRange: [0, 1], outputRange: ["0deg", `${-ghost.sign * 3}deg`] }) },
         ] }}>
         <Card style={faceStyle}><WordFace word={ghost.word} /><View style={{ alignSelf: "center" }}>
-          <Button title={ghost.word.audioUrl ? "Listen" : "Audio unavailable"} icon="volume" iconBefore onPress={() => {}} />
+          <ListenButton title={ghost.word.audioUrl ? "Listen" : "No recording yet"} onPress={() => {}} />
         </View></Card>
       </Animated.View>}
     </View>
     <View style={row}>
-      <Button title="Previous" icon="back" style={grow} disabled={!previous || !canMove} onPress={() => previous?.()} />
+      <Button title="Previous" icon="back" style={[grow, { minHeight: 52, borderRadius: 14 }]} disabled={!previous || !canMove} onPress={() => previous?.()} />
       <Button title={index === total - 1 ? "Finish cards" : "Next word"} kind="gold" icon="arrow"
-        style={{ flex: 1.35 }} busy={pending} disabled={!next || !canMove} onPress={() => next?.()} />
+        style={{ flex: 1.35, minHeight: 52, borderRadius: 14 }} busy={pending} disabled={!next || !canMove} onPress={() => next?.()} />
     </View>
     <Label size={12} muted style={{ textAlign: "center" }}>Swipe a card, or use Previous and Next.</Label>
   </View>;
@@ -191,8 +216,12 @@ export function LessonFlashcard({ word, title, index, total, direction, pending,
 
 export function LessonMilestone({ title, detail, children }: { title: string; detail: string; children: ReactNode }) {
   const color = usePalette();
-  return <Card style={{ backgroundColor: color.tint, borderRadius: 8, padding: 20, gap: 16 }}>
-    <Teacher size={72} /><PageHeading title={title} detail={detail} />
+  return <Card style={{ backgroundColor: color.tint, borderColor: color.tint, borderRadius: 22, padding: 20, gap: 16 }}>
+    <DoneMark />
+    <View style={{ gap: 4 }}>
+      <Text accessibilityRole="header" style={{ fontFamily: "Merriweather", fontSize: 25, lineHeight: 34, letterSpacing: -0.5, color: color.ink }}>{title}</Text>
+      <Label muted size={14}>{detail}</Label>
+    </View>
     {children}
   </Card>;
 }
@@ -218,7 +247,7 @@ export function ListeningCard({ audioUrl, language, onRead, saving }: {
   }
 
   const failed = error || /error|failed/i.test(status.playbackState);
-  return <Card style={{ backgroundColor: color.tint, padding: 14, borderRadius: 12 }}>
+  return <Card style={{ backgroundColor: color.tint, borderColor: color.tint, padding: 14, borderRadius: 20 }}>
     <View style={[row, { alignItems: "stretch", gap: 14 }]}>
       <View style={{ width: 80, alignItems: "center", justifyContent: "center", borderRightWidth: 1, borderColor: color.line, paddingRight: 10, gap: 6 }}>
         <Character language={language} width={62} /><Label muted size={11}>{character.name}</Label>

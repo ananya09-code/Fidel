@@ -2,11 +2,11 @@ import { isClerkAPIResponseError, useSSO } from "@clerk/expo";
 import { useHostedAuth } from "@clerk/expo/hosted-auth";
 import { useSignIn, useSignUp } from "@clerk/expo/legacy";
 import { useEffect, useRef, useState } from "react";
-import { BackHandler, Linking } from "react-native";
+import { BackHandler } from "react-native";
 import { AuthScreen, type AuthMode } from "./AuthScreen";
-import { emailAuthFactor, type AuthStep } from "./auth-flow";
+import { authPrivacyUrl, authTermsUrl, emailAuthFactor, type AuthStep } from "./auth-flow";
 
-type PendingAction = "continue" | "google" | "other";
+type PendingAction = "continue" | "google" | "apple" | "other";
 type SignInAttempt = NonNullable<ReturnType<typeof useSignIn>["signIn"]>;
 
 export function AccountAccess({ getHostedCallback }: { getHostedCallback: () => string }) {
@@ -76,19 +76,40 @@ export function AccountAccess({ getHostedCallback }: { getHostedCallback: () => 
       return false;
     }
     await attempt.prepareFirstFactor({ strategy: "email_code", emailAddressId: factor.emailAddressId });
-    setStep({ kind: "code", email });
+    setStep({ kind: "code", email, sentAt: Date.now() });
     return true;
+  }
+
+  async function sendRecoveryCode(email: string) {
+    if (!login.isLoaded) return;
+    const attempt = await login.signIn.create({ strategy: "reset_password_email_code", identifier: email });
+    if (attempt.status === "needs_first_factor") setStep({ kind: "code", email, recovery: true, sentAt: Date.now() });
+    else useSecurePage("Continue on Fidel’s secure page to reset your password.");
   }
 
   async function submitSignIn(email: string, secret: string) {
     if (!login.isLoaded) return;
-    const attempt = step.kind === "password"
-      ? await login.signIn.attemptFirstFactor({ strategy: "password", password: secret })
-      : step.kind === "code"
-        ? await login.signIn.attemptFirstFactor({ strategy: "email_code", code: secret })
-        : await login.signIn.create({ identifier: email });
+    let attempt: SignInAttempt;
+    switch (step.kind) {
+      case "password":
+        attempt = await login.signIn.attemptFirstFactor({ strategy: "password", password: secret });
+        break;
+      case "code":
+        attempt = await login.signIn.attemptFirstFactor({
+          strategy: step.recovery ? "reset_password_email_code" : "email_code", code: secret,
+        });
+        break;
+      case "new-password":
+        attempt = await login.signIn.resetPassword({ password: secret, signOutOfOtherSessions: true });
+        break;
+      case "email":
+        attempt = await login.signIn.create({ identifier: email });
+        break;
+    }
     if (attempt.status === "complete" && attempt.createdSessionId) {
       await login.setActive({ session: attempt.createdSessionId });
+    } else if (step.kind === "code" && step.recovery && attempt.status === "needs_new_password") {
+      setStep({ kind: "new-password", email });
     } else if (step.kind === "email" && attempt.status === "needs_first_factor") {
       const factor = emailAuthFactor(attempt.supportedFirstFactors ?? []);
       if (factor === "password") setStep({ kind: "password", email });
@@ -104,31 +125,37 @@ export function AccountAccess({ getHostedCallback }: { getHostedCallback: () => 
     const signUp = registration.signUp;
     const attempt = step.kind === "password" ? await signUp.update({ password: secret })
       : step.kind === "code" ? await signUp.attemptEmailAddressVerification({ code: secret })
-        : await signUp.create({ emailAddress: email });
+        : await signUp.create({ emailAddress: email, ...(authTermsUrl && authPrivacyUrl ? { legalAccepted: true } : {}) });
     if (attempt.status === "complete" && attempt.createdSessionId) {
       await registration.setActive({ session: attempt.createdSessionId });
     } else if (step.kind === "email" && attempt.missingFields.includes("password")) {
       setStep({ kind: "password", email });
     } else if (step.kind !== "code" && attempt.unverifiedFields.includes("email_address")) {
       await signUp.prepareEmailAddressVerification({ strategy: "email_code" });
-      setStep({ kind: "code", email });
+      setStep({ kind: "code", email, sentAt: Date.now() });
     } else {
       useSecurePage("One more account step is required. Continue on Fidel’s secure page.");
     }
+  }
+
+  function startProvider(provider: "google" | "apple") {
+    return run(provider, async () => {
+      const result = await startSSOFlow({ strategy: provider === "google" ? "oauth_google" : "oauth_apple" });
+      if (result.createdSessionId && result.setActive) await result.setActive({ session: result.createdSessionId });
+      else if (result.authSessionResult?.type === "success") useSecurePage("Continue on Fidel’s secure page to finish signing in.");
+    });
   }
 
   return <AuthScreen key={mode} mode={mode} step={step} pending={pending} error={error} notice={notice}
     ready={mode === "sign-in" ? login.isLoaded : registration.isLoaded}
     onContinue={(email, secret) => void run("continue", () => mode === "sign-in"
       ? submitSignIn(email, secret) : submitSignUp(email, secret))}
-    onGoogle={() => void run("google", async () => {
-      const result = await startSSOFlow({ strategy: "oauth_google" });
-      if (result.createdSessionId && result.setActive) await result.setActive({ session: result.createdSessionId });
-      else if (result.authSessionResult?.type === "success") useSecurePage("Continue on Fidel’s secure page to finish signing in.");
-    })}
-    onExit={() => void Linking.openURL("https://fidel.vercel.app").catch(() => setError(new Error("Couldn’t open Fidel’s website.")))}
+    onGoogle={() => void startProvider("google")}
+    onApple={() => void startProvider("apple")}
     onEditEmail={clearState}
-    onSecurePage={offerHosted || (mode === "sign-in" && step.kind === "password")
+    onForgotPassword={mode === "sign-in" && step.kind === "password"
+      ? () => void run("other", () => sendRecoveryCode(step.email)) : undefined}
+    onSecurePage={offerHosted
       ? () => void run("other", async () => { await startHostedAuth({ mode, redirectUrl: getHostedCallback() }); })
       : undefined}
     onUseCode={mode === "sign-in" && step.kind === "password" && login.signIn?.supportedFirstFactors?.some(({ strategy }) => strategy === "email_code")
@@ -136,9 +163,11 @@ export function AccountAccess({ getHostedCallback }: { getHostedCallback: () => 
       : undefined}
     onResend={step.kind === "code" ? () => void run("other", async () => {
       if (mode === "sign-in") {
-        if (await sendSignInCode(step.email)) setNotice("A new code was sent.");
+        if (step.recovery) await sendRecoveryCode(step.email);
+        else if (await sendSignInCode(step.email)) setNotice("A new code was sent.");
       } else if (registration.isLoaded) {
         await registration.signUp.prepareEmailAddressVerification({ strategy: "email_code" });
+        setStep({ ...step, sentAt: Date.now() });
         setNotice("A new code was sent.");
       }
     }) : undefined}

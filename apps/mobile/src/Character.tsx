@@ -1,4 +1,4 @@
-import { Image, type ImageSourcePropType } from "react-native";
+import { Image, View, type ImageSourcePropType } from "react-native";
 import { characterFor, characterForQuest, characterForTopic, type CharacterRole } from "@/lib/character-cast";
 import type { LearningLanguage } from "@/lib/languages";
 
@@ -23,9 +23,22 @@ const sprites: Record<LearningLanguage, Record<string, ImageSourcePropType>> = {
   },
 };
 
-export function Character({ language, role = "student", topic, questId, width = 72 }: {
-  language: LearningLanguage; role?: CharacterRole; topic?: string; questId?: string; width?: number;
-}) {
-  const member = questId ? characterForQuest(language, questId, "guide") : topic ? characterForTopic(language, topic) : characterFor(language, role);
-  return <Image accessible={false} source={sprites[language][member.id]} resizeMode="contain" style={{ width, height: width * 4 / 3 }} />;
+type Pick = { language: LearningLanguage; role?: CharacterRole; topic?: string; questId?: string; cast?: "guide" | "host" };
+const memberFor = ({ language, role = "student", topic, questId, cast = "guide" }: Pick) =>
+  questId ? characterForQuest(language, questId, cast) : topic ? characterForTopic(language, topic) : characterFor(language, role);
+
+export function Character({ width = 72, ...pick }: Pick & { width?: number }) {
+  return <Image accessible={false} source={sprites[pick.language][memberFor(pick).id]} resizeMode="contain" style={{ width, height: width * 4 / 3 }} />;
+}
+
+/** The character's head and shoulders framed in a circle, with the face centred. */
+export function CharacterAvatar({ size, background, ring, ...pick }: Pick & { size: number; background: string; ring?: string }) {
+  const border = ring ? Math.max(1.5, Math.round(size / 26)) : 0;
+  const inner = size - border * 2;
+  const width = inner;
+  return <View accessible={false} style={{ width: size, height: size, borderRadius: size / 2, borderWidth: border, borderColor: ring,
+    backgroundColor: background, overflow: "hidden", alignItems: "center" }}>
+    <Image source={sprites[pick.language][memberFor(pick).id]} resizeMode="contain"
+      style={{ width, height: width * 4 / 3, marginTop: inner * 0.04 }} />
+  </View>;
 }

@@ -3,7 +3,7 @@ import { Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "
 import type { DashboardSummary, StudyActivity, StudyActivityDay } from "@/lib/api/dashboard";
 import { languageLabel, type LearningLanguage } from "@/lib/languages";
 import { activityDateLabel, activityLevel, activityRangeStart, activityWeeks, type ActivityRange } from "@/lib/study-activity";
-import { grow, Icon, Label, Press, Progress, row, usePalette } from "./ui";
+import { grow, Icon, Label, Press, Progress, row, usePalette, type IconName } from "./ui";
 
 export function AccountHeading({ title, detail, action }: { title: string; detail: string; action?: ReactNode }) {
   const color = usePalette();
@@ -22,9 +22,9 @@ function TextAction({ title, onPress }: { title: string; onPress: () => void }) 
   </Press>;
 }
 
-export function ProfileScreen({ name, username, email, imageUrl, joinedLabel, language, dashboard, activity, openSettings, goLearn }: {
+export function ProfileScreen({ name, username, email, imageUrl, joinedLabel, language, dashboard, activity, more, openSettings, goLearn }: {
   name: string; username?: string | null; email?: string | null; imageUrl?: string | null; joinedLabel: string;
-  language: LearningLanguage; dashboard: DashboardSummary; activity: ReactNode;
+  language: LearningLanguage; dashboard: DashboardSummary; activity: ReactNode; more?: ReactNode;
   openSettings: () => void; goLearn: () => void;
 }) {
   const color = usePalette();
@@ -32,48 +32,80 @@ export function ProfileScreen({ name, username, email, imageUrl, joinedLabel, la
   const wide = width > 760;
   const [failedImage, setFailedImage] = useState<string>();
   const initials = name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => Array.from(part)[0]).join("").toUpperCase() || "F";
-  const stats = [
-    ["Words learned", dashboard.learned_words], ["Lessons completed", dashboard.lessons_completed],
-    ["Current streak", dashboard.streak_days, dashboard.streak_days === 1 ? " day" : " days"],
-    ["Reviews completed", dashboard.reviews_completed], ["Correct answers", dashboard.correct_answers],
-    ["Words to review", dashboard.needs_review_words],
+  const headline = [
+    ["Words", dashboard.learned_words, "learned"], ["Lessons", dashboard.lessons_completed, "completed"],
+    ["Streak", dashboard.streak_days, dashboard.streak_days === 1 ? "day" : "days"],
+  ] as const;
+  const detail = [
+    ["Reviews completed", dashboard.reviews_completed], ["Correct answers", dashboard.correct_answers], ["Words to review", dashboard.needs_review_words],
   ] as const;
   const remaining = Math.max(0, dashboard.daily_word_goal - dashboard.words_learned_today);
-  const course = <View style={{ gap: 4 }}><Label size={12} muted>Learning</Label><Label size={14} strong>{languageLabel(language)}</Label></View>;
+  const card = { backgroundColor: color.panel, borderColor: color.line };
+  const kicker = (value: string) => <Text accessibilityRole="header" style={[styles.kicker, { color: color.muted }]}>{value.toUpperCase()}</Text>;
 
-  return <View style={{ gap: 24 }}>
-    <AccountHeading title="Your profile" detail="Look how far your words have taken you."
-      action={<TextAction title="Your settings" onPress={openSettings} />} />
-    <View style={[row, styles.panel, { backgroundColor: color.tint, alignItems: "flex-start", gap: 16 }]}>
-      {imageUrl && imageUrl !== failedImage ? <Image accessible={false} source={{ uri: imageUrl }} onError={() => setFailedImage(imageUrl)} style={styles.avatar} /> :
-        <View style={[styles.avatar, { backgroundColor: color.line, alignItems: "center", justifyContent: "center" }]}><Label strong size={20}>{initials}</Label></View>}
-      <View style={[grow, { gap: 4 }]}>
-        <Label size={22}>{name}</Label>
-        {!!username && <Label size={13} muted>@{username}</Label>}
-        {!!email && <Label size={13} muted>{email}</Label>}
-        <Label size={12} muted style={{ marginTop: 4 }}>{joinedLabel}</Label>
-        {!wide && <View style={{ marginTop: 10 }}>{course}</View>}
+  return <View style={{ gap: 16, width: "100%", maxWidth: 760, alignSelf: "center" }}>
+    {/* Profile's own look: a centred learner card, like the cover of a notebook. */}
+    <View style={[styles.identity, { backgroundColor: color.tint }]}>
+      <View style={[styles.ring, { borderColor: color.gold }]}>
+        {imageUrl && imageUrl !== failedImage ? <Image accessible={false} source={{ uri: imageUrl }} onError={() => setFailedImage(imageUrl)} style={styles.avatar} /> :
+          <View style={[styles.avatar, { backgroundColor: color.panel, alignItems: "center", justifyContent: "center" }]}><Label strong size={24}>{initials}</Label></View>}
       </View>
-      {wide && course}
+      <Text accessibilityRole="header" style={[styles.name, { color: color.ink }]}>{name}</Text>
+      <Label size={13} muted style={{ textAlign: "center" }}>{[username && `@${username}`, joinedLabel].filter(Boolean).join(" · ")}</Label>
+      {!!email && <Label size={12} muted style={{ textAlign: "center" }}>{email}</Label>}
+      <View style={[styles.coursePill, { backgroundColor: color.panel, borderColor: color.line }]}>
+        <View style={[styles.diamond, { backgroundColor: color.gold }]} />
+        <Label size={13} strong>Learning {languageLabel(language)}</Label>
+      </View>
     </View>
-    <View style={wide ? [row, { gap: 24, alignItems: "flex-start" }] : { gap: 24 }}>
-      <View style={[styles.panel, { borderWidth: 1, borderColor: color.line }, wide && grow]}>
-        <Label size={15} strong>Your progress</Label>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 20, marginTop: 6 }}>
-          {stats.map(([label, value, unit]) => <View key={label} style={{ width: wide ? "33.33%" : "50%", paddingRight: 8, gap: 6 }}>
-            <Label size={12} muted>{label}</Label><Label size={24} style={styles.numeric}>{value}<Label size={13} muted>{unit}</Label></Label>
-          </View>)}
+
+    <View style={[row, styles.headline, card]}>
+      {headline.map(([label, value, unit], index) => <View key={label} accessible accessibilityLabel={`${label}: ${value} ${unit}`}
+        style={[styles.headlineCell, index > 0 && { borderLeftWidth: 1, borderColor: color.line }]}>
+        <Label size={28} strong style={styles.numeric}>{value}</Label>
+        <Label size={12} muted>{label} {unit}</Label>
+      </View>)}
+    </View>
+
+    <View style={wide ? [row, { gap: 16, alignItems: "stretch" }] : { gap: 16 }}>
+      <View style={[styles.card, card, wide && grow]}>
+        {kicker("Today")}
+        <View style={[row, { alignItems: "baseline", gap: 6 }]}>
+          <Label size={26} strong style={styles.numeric}>{dashboard.words_learned_today}</Label>
+          <Label size={13} muted>of {dashboard.daily_word_goal} words</Label>
+        </View>
+        <Progress value={dashboard.words_learned_today} total={dashboard.daily_word_goal} label="Today's learned words toward daily goal" />
+        <View style={[row, { justifyContent: "space-between" }]}>
+          <Label size={13} muted style={grow}>{remaining ? `${remaining} more to reach your goal.` : "Today’s goal reached. Nicely done."}</Label>
+          <TextAction title="Keep learning" onPress={goLearn} />
         </View>
       </View>
-      <View style={[styles.panel, { backgroundColor: color.tint }, wide && { width: 260 }]}>
-        <Label size={15} strong>Today’s word goal</Label>
-        <Label size={28} style={styles.numeric}>{dashboard.words_learned_today}<Label size={13} muted> / {dashboard.daily_word_goal} words</Label></Label>
-        <Progress value={dashboard.words_learned_today} total={dashboard.daily_word_goal} label="Today's learned words toward daily goal" />
-        <Label size={13} muted>{remaining ? `${remaining} more ${remaining === 1 ? "word" : "words"} to reach your goal.` : "Today’s goal reached. Nicely done."}</Label>
-        <TextAction title="Keep learning" onPress={goLearn} />
+      <View style={[styles.card, card, { paddingVertical: 6, gap: 0 }, wide && grow]}>
+        {detail.map(([label, value], index) => <View key={label} style={[row, { minHeight: 48 }, index < detail.length - 1 && { borderBottomWidth: 1, borderColor: color.line }]}>
+          <Label size={14} style={grow}>{label}</Label><Label size={15} strong style={styles.numeric}>{value}</Label>
+        </View>)}
       </View>
     </View>
     {activity}
+    {more}
+  </View>;
+}
+
+/** Account actions that used to sit in the header's avatar menu. */
+export function ProfileLinks({ openSettings, onTour, onSignOut, feedback }: {
+  openSettings: () => void; onTour: () => void; onSignOut: () => void;
+  feedback: (row: (open: () => void) => ReactNode) => ReactNode;
+}) {
+  const color = usePalette();
+  const item = (icon: IconName, title: string, onPress: () => void, last = false) => <Press key={title} label={title} onPress={onPress}
+    style={[row, styles.link, !last && { borderBottomWidth: 1, borderColor: color.line }]}>
+    <Icon name={icon} size={19} /><Label size={15} style={grow}>{title}</Label><Icon name="arrow" size={15} tint={color.muted} />
+  </Press>;
+  return <View style={[styles.panel, { backgroundColor: color.panel, borderWidth: 1, borderColor: color.line, paddingVertical: 4 }]}>
+    {item("settings", "Settings", openSettings)}
+    {feedback((open) => item("feedback", "Send feedback", open))}
+    {item("help", "Take the tour", onTour)}
+    {item("logout", "Sign out", onSignOut, true)}
   </View>;
 }
 
@@ -114,10 +146,10 @@ export function PracticePattern({ activity }: { activity: StudyActivity }) {
       </View>
     </Press>;
   };
-  return <View style={[styles.panel, { backgroundColor: color.tint }]}>
+  return <View style={[styles.panel, { backgroundColor: color.panel, borderWidth: 1, borderColor: color.line }]}>
     <View style={wide ? [row, { alignItems: "flex-start" }] : { gap: 14 }}>
       <View style={wide ? grow : undefined}>
-        <Label size={23} strong>Your practice pattern.</Label>
+        <Text accessibilityRole="header" style={{ fontFamily: "Merriweather", fontSize: 20, lineHeight: 28, color: color.ink }}>Your practice pattern</Text>
         <Label size={13} muted>Each mark is a day you came back to practise.</Label>
       </View>
       <View style={[row, { gap: 28 }]}>
@@ -159,9 +191,19 @@ export function PracticePattern({ activity }: { activity: StudyActivity }) {
 }
 
 const styles = StyleSheet.create({
-  panel: { padding: 20, borderRadius: 8, gap: 12 },
-  avatar: { width: 56, height: 56, borderRadius: 28 },
+  panel: { padding: 18, borderRadius: 18, gap: 12 },
+  card: { borderWidth: 1, borderRadius: 18, padding: 16, gap: 10 },
+  kicker: { fontFamily: "ManropeBold", fontSize: 11, letterSpacing: 1.3 },
+  identity: { borderRadius: 22, paddingVertical: 22, paddingHorizontal: 18, alignItems: "center", gap: 4 },
+  ring: { padding: 3, borderRadius: 46, borderWidth: 2, marginBottom: 8 },
+  avatar: { width: 80, height: 80, borderRadius: 40 },
+  name: { fontFamily: "Merriweather", fontSize: 25, lineHeight: 34, letterSpacing: -0.6, textAlign: "center" },
+  coursePill: { flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderRadius: 16, paddingHorizontal: 12, minHeight: 32, marginTop: 10 },
+  diamond: { width: 8, height: 8, borderRadius: 1, transform: [{ rotate: "45deg" }] },
+  headline: { borderWidth: 1, borderRadius: 18, paddingVertical: 14, gap: 0 },
+  headlineCell: { flex: 1, alignItems: "center", gap: 2 },
   numeric: { fontVariant: ["tabular-nums"] },
+  link: { minHeight: 54, gap: 13 },
   center: { alignItems: "center", justifyContent: "center" },
   mark: { aspectRatio: 1, borderRadius: 2, transform: [{ rotate: "45deg" }], alignItems: "center", justifyContent: "center" },
 });

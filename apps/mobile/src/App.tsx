@@ -14,11 +14,11 @@ import { BackHandler, Linking, Platform, ScrollView, StatusBar, StyleSheet, useC
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { getPreferences, updatePreferences } from "@/lib/api/preferences";
 import { TOUR_VERSION } from "@/lib/first-run";
-import { learningLanguages } from "@/lib/languages";
 import type { ApiToken } from "./api";
 import { Dictionary } from "./Dictionary";
 import { Home, Learn } from "./LearnerScreens";
 import { Onboarding, Profile, Settings, SignOut } from "./AccountScreens";
+import { ProfileLinks } from "./ProfileScreen";
 import { Lesson, Review } from "./Study";
 import { Quest } from "./Quest";
 import { HomePreview } from "./HomePreview";
@@ -168,9 +168,14 @@ function AppPreview() {
       onStart={(choices) => { setFinishedSetup(choices); setScreen("app"); }} onAppearancePreview={setAppearance}
       exit={<Button title="Back to sign-in preview" kind="quiet" icon="back" onPress={() => { setAppearance(sampleSettings.appearance); setAuthStep({ kind: "email" }); setScreen("sign-in"); }} />} /> :
       <AuthScreen key={screen} mode={screen} step={authStep} preview onExit={goBack}
-      onGoogle={() => setScreen("setup")} onEditEmail={() => setAuthStep({ kind: "email" })}
+      onGoogle={() => setScreen("setup")} onApple={() => setScreen("setup")} onEditEmail={() => setAuthStep({ kind: "email" })}
+      onForgotPassword={screen === "sign-in" && authStep.kind === "password"
+        ? () => setAuthStep({ kind: "code", email: authStep.email, recovery: true, sentAt: Date.now() }) : undefined}
+      onResend={authStep.kind === "code" ? () => setAuthStep({ ...authStep, sentAt: Date.now() }) : undefined}
       onContinue={(email) => {
-        if (authStep.kind === "email") setAuthStep({ kind: screen === "sign-up" ? "code" : "password", email: email || "learner@example.test" });
+        if (authStep.kind === "email") setAuthStep(screen === "sign-up"
+          ? { kind: "code", email, sentAt: Date.now() } : { kind: "password", email });
+        else if (authStep.kind === "code" && authStep.recovery) setAuthStep({ kind: "new-password", email });
         else setScreen("setup");
       }}
       onSwitch={() => { setAuthStep({ kind: "email" }); setScreen(screen === "sign-in" ? "sign-up" : "sign-in"); }} />}
@@ -244,33 +249,33 @@ function Learner({ token, onSignOut, offline }: { token: ApiToken; onSignOut: ()
           {lesson || settings || quest ? <>
             <IconButton name="back" label={lesson || quest ? "Back to Learn" : "Close settings"} onPress={back} />
             <Label strong size={16} style={grow}>{lesson ? "Lesson" : quest ? "Fidel Quest" : "Settings"}</Label>
-            {!!ready && <FeedbackControl token={token} pagePath={feedbackPagePath(settings ? "Settings" : quest ? "Quest" : tab, lesson)} />}
+            {!!ready && !settings && <FeedbackControl token={token} pagePath={feedbackPagePath(quest ? "Quest" : tab, lesson)} />}
           </> : <View style={grow}>
-            <AppHeader token={token} language={ready && language ? learningLanguages[language].name : undefined}
-              account={{ name: user?.fullName || user?.username || "Fidel learner", email: user?.primaryEmailAddress?.emailAddress, imageUrl: user?.hasImage ? user.imageUrl : undefined }}
-              feedbackPath={feedbackPagePath(tab, lesson)} onHome={() => setTab("Home")} onProfile={() => setTab("Profile")}
-              onSettings={() => setSettings(true)} onTour={() => { setTab("Home"); setTourAgain(true); }}
-              onSignOut={() => void onSignOut()} onReminder={setTab} />
+            <AppHeader token={token} onHome={() => setTab("Home")} onSettings={() => setSettings(true)} onReminder={setTab} />
           </View>}
         </View>
       </View>
     </View>
     <ScrollView ref={scroll} key={lesson ?? (settings ? "Settings" : quest ? "Quest" : `${tab}-${topic ?? ""}`)} style={{ backgroundColor: color.paper }}
       contentContainerStyle={[styles.body, ready && !lesson && !quest && (settings || tab === "Review" || tab === "Dictionary" || tab === "Profile") && styles.wideBody,
-        hasBottomNavigation && { paddingBottom: styles.body.paddingBottom + navigationHeight }]} keyboardShouldPersistTaps="handled">
+        hasBottomNavigation && { paddingBottom: styles.body.paddingBottom + navigationHeight },
+        tab === "Home" && !lesson && !settings && !quest && { flexGrow: 1 }]} keyboardShouldPersistTaps="handled">
       {lesson ? <Lesson key={lesson} token={token} language={language} lessonId={lesson} back={back} onStepChange={scrollTop} /> :
         settings ? <Settings token={token} prefs={prefs.data} onSignOut={onSignOut}
           onAppearancePreview={setAppearanceDraft} /> :
         quest ? <Quest token={token} language={language} goDictionary={() => { setQuest(false); openDictionary(); }} /> :
-        tab === "Home" ? <Home key={language} token={token} language={language} offline={offline} openLesson={openLesson} goLearn={() => setTab("Learn")}
-          goReview={() => setTab("Review")} goProfile={() => setTab("Profile")} openDictionary={openDictionary} goQuest={() => { setTab("Learn"); setQuest(true); }} /> :
+        tab === "Home" ? <Home key={language} token={token} language={language} name={user?.firstName || user?.fullName || user?.username || undefined}
+          offline={offline} openLesson={openLesson} goLearn={() => setTab("Learn")}
+          goReview={() => setTab("Review")} goProfile={() => setTab("Profile")} goQuest={() => { setTab("Learn"); setQuest(true); }} /> :
         tab === "Learn" ? <Learn key={language} token={token} language={language} openLesson={openLesson} goReview={() => setTab("Review")}
           goDictionary={() => openDictionary()} goQuest={() => setQuest(true)} /> :
         tab === "Review" ? <Review key={language} token={token} language={language} goLearn={() => setTab("Learn")} goDictionary={() => openDictionary()}
           onStepChange={scrollTop} startImmediately={startReviewFromDictionary} onAutoStartHandled={() => setStartReviewFromDictionary(false)} /> :
         tab === "Dictionary" ? <Dictionary key={language} token={token} language={language} initialTopic={topic}
           goReview={() => { setStartReviewFromDictionary(true); setTab("Review"); }} /> :
-        <Profile key={language} token={token} language={language} openSettings={() => setSettings(true)} goLearn={() => setTab("Learn")} />}
+        <Profile key={language} token={token} language={language} openSettings={() => setSettings(true)} goLearn={() => setTab("Learn")}
+          more={<ProfileLinks openSettings={() => setSettings(true)} onTour={() => { setTab("Home"); setTourAgain(true); }}
+            onSignOut={() => void onSignOut()} feedback={(trigger) => <FeedbackControl token={token} pagePath={feedbackPagePath("Profile")} trigger={trigger} />} />} />}
     </ScrollView>
     {hasBottomNavigation && <BottomNavigation active={tab} onLayout={({ nativeEvent }) => setNavigationHeight(nativeEvent.layout.height)} onSelect={(name) => {
       if (name === tab) { scrollTop(); return; }
