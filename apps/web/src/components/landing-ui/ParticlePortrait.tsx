@@ -29,6 +29,8 @@ export function ParticlePortrait({ index }: { index: number }) {
       const sampling = sample.getContext("2d", { willReadFrequently: true });
       if (!sampling) return;
       const portrait = portraits[index];
+      // Crops and outlines are authored in the original photo's pixels; the served file may be smaller.
+      const k = image.naturalWidth / portrait.sourceWidth;
       const [cx, cy, cw, ch] = portrait.crop;
       // Authored silhouettes remove distracting backgrounds without changing a person's features.
       sampling.beginPath();
@@ -37,7 +39,7 @@ export function ParticlePortrait({ index }: { index: number }) {
         if(i===0) sampling.moveTo(px,py); else sampling.lineTo(px,py);
       });
       sampling.closePath(); sampling.clip();
-      sampling.drawImage(image,cx,cy,cw,ch,0,0,width,height);
+      sampling.drawImage(image,cx*k,cy*k,cw*k,ch*k,0,0,width,height);
       const pixels = sampling.getImageData(0,0,width,height).data;
       const points: Stroke[] = [];
       for(let y=4;y<height-4;y+=3) for(let x=4;x<width-4;x+=5.5) {

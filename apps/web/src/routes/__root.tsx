@@ -19,6 +19,7 @@ import { AuthLoading } from "@/components/auth/AuthLoading";
 import { InstallFidelProvider } from "@/components/install/InstallFidel";
 import { PreferenceThemeSync, ThemeProvider } from "@/components/theme/ThemeProvider";
 import { themeInitScript } from "@/lib/theme";
+import { defaultSeoMeta, sessionHintScript } from "@/lib/seo";
 
 import "../styles.css";
 
@@ -31,10 +32,11 @@ export const Route = createRootRoute({
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "default" },
       { name: "apple-mobile-web-app-title", content: "Fidel" },
-      { title: "Fidel" },
+      ...defaultSeoMeta,
     ],
     links: [
       { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "icon", href: "/favicon.ico", sizes: "48x48" },
       { rel: "icon", href: "/fidel-icon.svg", type: "image/svg+xml" },
       { rel: "apple-touch-icon", href: "/fidel-icon-180.png", sizes: "180x180" },
     ],
@@ -68,6 +70,7 @@ function RootComponent() {
     <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script dangerouslySetInnerHTML={{ __html: sessionHintScript }} />
         <HeadContent />
       </head>
 
