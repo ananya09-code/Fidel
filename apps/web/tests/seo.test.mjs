@@ -1,17 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { test } from "node:test";
-import { canonicalRedirect, defaultSeoMeta, landingHead, sessionHintScript, SITE_URL } from "../src/lib/seo.ts";
+import { defaultSeoMeta, landingHead, sessionHintScript, SITE_URL } from "../src/lib/seo.ts";
 
 const publicFile = name => new URL(`../public/${name}`, import.meta.url);
-
-test("duplicate hosts redirect to fidelapp.et and keep the path", () => {
-  assert.equal(canonicalRedirect("https://fidel.vercel.app/sign-in?redirect=%2FHome"), `${SITE_URL}/sign-in?redirect=%2FHome`);
-  assert.equal(canonicalRedirect("https://www.fidelapp.et/"), `${SITE_URL}/`);
-  assert.equal(canonicalRedirect("https://fidelapp.et/Home"), null);
-  assert.equal(canonicalRedirect("https://fidel-git-feature-ananya.vercel.app/"), null, "preview deployments stay reachable");
-  assert.equal(canonicalRedirect("not a url"), null);
-});
 
 test("app screens default to noindex and only the landing page opts in", () => {
   const robots = meta => meta.find(m => m.name === "robots")?.content;

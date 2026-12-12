@@ -9,21 +9,6 @@ export const SITE_DESCRIPTION =
 export const OG_IMAGE = `${SITE_URL}/og-image.png`;
 export const OG_IMAGE_ALT = "Fidel: Ethiopia, word by word. Learn Amharic, Afaan Oromoo and Tigrinya.";
 
-// Hosts that serve the same deployment and should send visitors and crawlers to the main domain.
-const DUPLICATE_HOSTS = new Set(["fidel.vercel.app", "www.fidelapp.et"]);
-
-/** Returns the main-domain URL when a request arrives on a duplicate host, otherwise null. */
-export function canonicalRedirect(requestUrl: string): string | null {
-  let url: URL;
-  try {
-    url = new URL(requestUrl);
-  } catch {
-    return null;
-  }
-  if (!DUPLICATE_HOSTS.has(url.hostname.toLowerCase())) return null;
-  return `${SITE_URL}${url.pathname}${url.search}`;
-}
-
 /** Shared by the root route: defaults that keep app screens out of search results. */
 export const defaultSeoMeta = [
   { title: SITE_NAME },
