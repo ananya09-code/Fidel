@@ -1,5 +1,5 @@
-@font-face { font-family: "Fidel Streak Serif"; src: url("/landing/merriweather-1.ttf") format("truetype"); font-weight: 700; font-display: swap; }
-@font-face { font-family: "Fidel Streak Ethiopic"; src: url("/landing/noto-serif-ethiopic.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: "Fidel Streak Serif"; src: url("/landing/merriweather-1.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Fidel Streak Ethiopic"; src: url("/landing/noto-serif-ethiopic.woff2") format("woff2"); font-display: swap; }
 
 /* Streak milestone: a centred card on desktop, the whole screen on phones. */
 .streak-celebration {

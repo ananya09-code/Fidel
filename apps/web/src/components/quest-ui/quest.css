@@ -4,7 +4,7 @@
   font-style: normal;
   font-weight: 100 900;
   font-display: swap;
-  src: url("/landing/noto-serif-ethiopic.ttf") format("truetype");
+  src: url("/landing/noto-serif-ethiopic.woff2") format("woff2");
 }
 .fidel-quest :is([lang="am"], [lang="ti"]) {
   font-family: "Fidel Quest Ethiopic", serif;
