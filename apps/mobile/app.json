@@ -3,13 +3,13 @@
     "name": "Fidel",
     "slug": "fidel-mobile",
     "scheme": "et.fidelapp.mobile",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "icon": "./assets/fidel.png",
     "android": {
       "package": "et.fidelapp.mobile",
-      "versionCode": 7,
+      "versionCode": 8,
       "permissions": [
         "android.permission.MODIFY_AUDIO_SETTINGS",
         "android.permission.VIBRATE"
