@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import type { QuestBankWord, QuestItem, QuestState } from "@/lib/api/quests";
 import { characterForQuest } from "@/lib/character-cast";
@@ -166,8 +166,8 @@ function WordComposer({ item, stepAccepts, bank, pending, onSend, hintOpen }: {
 }) {
   const color = usePalette();
   const [limit, setLimit] = useState(12);
-  const [hint, setHint] = useState(false);
-  const showHint = hint || hintOpen;
+  const [showHint, setHint] = useState(hintOpen);
+  useEffect(() => { if (hintOpen) setHint(true); }, [hintOpen]);
   const needed = item.required.filter((term) => stepAccepts.includes(term.key));
 
   return <View style={[styles.composer, { backgroundColor: color.panel, borderColor: color.line }]}>

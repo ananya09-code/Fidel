@@ -198,6 +198,7 @@ function Learner({ token, onSignOut, offline }: { token: ApiToken; onSignOut: ()
   const [tab, setTab] = useState<BottomTab>("Home");
   const [navigationHeight, setNavigationHeight] = useState(0);
   const [lesson, setLesson] = useState<string>();
+  const [questWords, setQuestWords] = useState<string[]>();
   const [quest, setQuest] = useState(false);
   const [settings, setSettings] = useState(false);
   const [appearanceDraft, setAppearanceDraft] = useState<"light" | "dark" | "system">();
@@ -213,10 +214,11 @@ function Learner({ token, onSignOut, offline }: { token: ApiToken; onSignOut: ()
   const hasBottomNavigation = !!ready && !lesson && !settings && !quest;
   const openLesson = (id: string) => { setLesson(id); setTab("Learn"); };
   const openDictionary = (category?: string) => { setTopic(category); setTab("Dictionary"); };
-  const back = () => { if (lesson) setLesson(undefined); else if (quest) setQuest(false); else { setSettings(false); setAppearanceDraft(undefined); } };
+  const back = () => { if (questWords) setQuestWords(undefined); else if (lesson) setLesson(undefined); else if (quest) setQuest(false); else { setSettings(false); setAppearanceDraft(undefined); } };
   const scrollTop = () => scroll.current?.scrollTo({ y: 0, animated: false });
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (questWords) { setQuestWords(undefined); return true; }
       if (lesson) { setLesson(undefined); return true; }
       if (quest) { setQuest(false); return true; }
       if (settings) { setSettings(false); setAppearanceDraft(undefined); return true; }
@@ -224,7 +226,7 @@ function Learner({ token, onSignOut, offline }: { token: ApiToken; onSignOut: ()
       return false;
     });
     return () => sub.remove();
-  }, [lesson, quest, settings, tab]);
+  }, [lesson, quest, questWords, settings, tab]);
 
   const setupIssue = startupIssue(prefs.error, offline);
   if (!prefs.data || (prefs.isError && setupIssue === "session-expired")) {
@@ -247,7 +249,7 @@ function Learner({ token, onSignOut, offline }: { token: ApiToken; onSignOut: ()
       <View style={styles.shellWidth}>
         <View style={[row, { minHeight: 52 }]}>
           {lesson || settings || quest ? <>
-            <IconButton name="back" label={lesson || quest ? "Back to Learn" : "Close settings"} onPress={back} />
+            <IconButton name="back" label={questWords ? "Back to village" : lesson || quest ? "Back to Learn" : "Close settings"} onPress={back} />
             <Label strong size={16} style={grow}>{lesson ? "Lesson" : quest ? "Fidel Quest" : "Settings"}</Label>
             {!!ready && !settings && <FeedbackControl token={token} pagePath={feedbackPagePath(quest ? "Quest" : tab, lesson)} />}
           </> : <View style={grow}>
@@ -256,14 +258,21 @@ function Learner({ token, onSignOut, offline }: { token: ApiToken; onSignOut: ()
         </View>
       </View>
     </View>
-    <ScrollView ref={scroll} key={lesson ?? (settings ? "Settings" : quest ? "Quest" : `${tab}-${topic ?? ""}`)} style={{ backgroundColor: color.paper }}
+    <ScrollView ref={scroll} key={lesson ?? (settings ? "Settings" : questWords ? "Quest words" : quest ? "Quest" : `${tab}-${topic ?? ""}`)} style={{ backgroundColor: color.paper }}
       contentContainerStyle={[styles.body, ready && !lesson && !quest && (settings || tab === "Review" || tab === "Dictionary" || tab === "Profile") && styles.wideBody,
         hasBottomNavigation && { paddingBottom: styles.body.paddingBottom + navigationHeight },
+        !!lesson && { flexGrow: 1, paddingBottom: 18 },
         tab === "Home" && !lesson && !settings && !quest && { flexGrow: 1 }]} keyboardShouldPersistTaps="handled">
       {lesson ? <Lesson key={lesson} token={token} language={language} lessonId={lesson} back={back} onStepChange={scrollTop} /> :
         settings ? <Settings token={token} prefs={prefs.data} onSignOut={onSignOut}
           onAppearancePreview={setAppearanceDraft} /> :
-        quest ? <Quest token={token} language={language} goDictionary={() => { setQuest(false); openDictionary(); }} /> :
+        questWords ? <Dictionary token={token} language={language} questWords={questWords} goReview={() => {
+          setQuestWords(undefined);
+          setQuest(false);
+          setStartReviewFromDictionary(true);
+          setTab("Review");
+        }} /> :
+        quest ? <Quest token={token} language={language} goDictionary={setQuestWords} /> :
         tab === "Home" ? <Home key={language} token={token} language={language} name={user?.firstName || user?.fullName || user?.username || undefined}
           offline={offline} openLesson={openLesson} goLearn={() => setTab("Learn")}
           goReview={() => setTab("Review")} goProfile={() => setTab("Profile")} goQuest={() => { setTab("Learn"); setQuest(true); }} /> :

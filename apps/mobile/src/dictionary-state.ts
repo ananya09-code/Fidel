@@ -1,7 +1,13 @@
+import type { QuestItem } from "@/lib/api/quests";
 import type { DictionaryWord, WordCategory } from "@/lib/api/words";
 import type { VocabularyState } from "@/lib/api/vocabulary";
 
 export type DictionaryStates = ReadonlyMap<string, Pick<VocabularyState, "is_favorite" | "learning_state">>;
+
+export function missingQuestSearches(quest: Pick<QuestItem, "required" | "missing_words">) {
+  const missing = quest.required.filter((term) => quest.missing_words.includes(term.key));
+  return [...new Set(missing.flatMap((term) => [term.text, ...term.alternatives]))];
+}
 
 export function dictionaryMeanings(word: DictionaryWord) {
   return {

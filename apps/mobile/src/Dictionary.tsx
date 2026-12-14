@@ -6,12 +6,12 @@ import type { LearningLanguage } from "@/lib/languages";
 import type { ApiToken } from "./api";
 import { DictionaryScreen } from "./DictionaryScreen";
 
-export function Dictionary({ token, language, initialTopic, goReview }: {
-  token: ApiToken; language: LearningLanguage; initialTopic?: string; goReview: () => void;
+export function Dictionary({ token, language, initialTopic, questWords, goReview }: {
+  token: ApiToken; language: LearningLanguage; initialTopic?: string; questWords?: string[]; goReview: () => void;
 }) {
   const client = useQueryClient();
-  const [input, setInput] = useState("");
-  const [search, setSearch] = useState("");
+  const [input, setInput] = useState(questWords?.[0] ?? "");
+  const [search, setSearch] = useState(questWords?.[0] ?? "");
   const [topic, setTopic] = useState(initialTopic);
   const key = ["vocabulary", language];
   const categories = useQuery({
@@ -31,6 +31,7 @@ export function Dictionary({ token, language, initialTopic, goReview }: {
         data: [...old.data.filter((item) => item.word_id !== result.word_id), result],
       } : old);
       void client.invalidateQueries({ queryKey: key });
+      void client.invalidateQueries({ queryKey: ["quests", language] });
       void client.invalidateQueries({ queryKey: ["reviews", language] });
       void client.invalidateQueries({ queryKey: ["spaced", language] });
       void client.invalidateQueries({ queryKey: ["dashboard", language] });
@@ -42,7 +43,7 @@ export function Dictionary({ token, language, initialTopic, goReview }: {
     return () => clearTimeout(timeout);
   }, [input]);
 
-  return <DictionaryScreen language={language} words={words.data?.pages.flatMap((page) => page.data) ?? []}
+  return <DictionaryScreen questWords={questWords} language={language} words={words.data?.pages.flatMap((page) => page.data) ?? []}
     states={new Map(vocabulary.data?.data.map((state) => [state.word_id, state]))}
     categories={categories.data?.data ?? []} query={input} topic={topic}
     total={words.data?.pages.at(-1)?.meta.pagination.total_items ?? 0} hasMore={words.hasNextPage}

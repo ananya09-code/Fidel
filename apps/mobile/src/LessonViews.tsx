@@ -5,7 +5,7 @@ import { characterFor } from "@/lib/character-cast";
 import type { LearningLanguage } from "@/lib/languages";
 import { Character } from "./Character";
 import { useReducedLessonMotion } from "./lesson-motion";
-import { Button, Card, grow, Heading, Icon, Label, Press, Progress, row, usePalette, WordText } from "./ui";
+import { Audio, Button, Card, grow, Heading, Icon, Label, Press, ProgressRing, row, Teacher, usePalette, WordText } from "./ui";
 
 export type LessonCardWord = {
   id: string; word: string; meaning: string; amharic: string | null;
@@ -13,10 +13,15 @@ export type LessonCardWord = {
 };
 
 const cardEase = Easing.bezier(0.22, 1, 0.36, 1);
-const faceStyle = { minHeight: 380, justifyContent: "center", paddingHorizontal: 20, paddingVertical: 28, gap: 22, borderRadius: 24 } as const;
+const forest = "#193f34";
+const cardTones = {
+  light: { paper: "#ffffff", base: "#ffffff", ink: "#22302a", muted: "#6b7570", line: "#e3e7e4", stack: "#ffffff", deep: "#ffffff" },
+  dark: { paper: "#2c2a26", base: "#252422", ink: "#fff5e5", muted: "#cdc3b4", line: "#47423a", stack: "#302d29", deep: "#2a2825" },
+};
+const shadow = { shadowColor: "#2b1d0a", shadowOpacity: 0.08, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 3 } as const;
+const actionStyle = { minHeight: 52, borderRadius: 15 } as const;
 const ethiopic = (text: string) => /[ሀ-፿]/.test(text);
 
-/** A quiet gold check used when a session or lesson is saved, in place of the brand logo. */
 export function DoneMark() {
   const color = usePalette();
   return <View style={{ width: 56, height: 56, borderRadius: 18, backgroundColor: color.gold, alignItems: "center", justifyContent: "center" }}>
@@ -24,18 +29,58 @@ export function DoneMark() {
   </View>;
 }
 
-function WordFace({ word }: { word: LessonCardWord }) {
-  return <>
-    <View style={{ gap: 6, alignItems: "center" }}>
-      <WordText size={36} selectable={false} style={{ textAlign: "center", letterSpacing: -0.6, fontFamily: ethiopic(word.word) ? "Ethiopic" : "Merriweather" }}>{word.word}</WordText>
-      {!!word.transliteration && <Label muted size={16} style={{ textAlign: "center" }}>{word.transliteration}</Label>}
+export function StudyHeader({ title, detail, value, total }: { title: string; detail: string; value: number; total: number }) {
+  const color = usePalette();
+  return <View style={{ gap: 10 }}>
+    <View style={row}>
+      <Label strong muted size={13} style={grow}>{detail}</Label>
+      <Label strong muted size={13} style={{ fontVariant: ["tabular-nums"] }}>{value} of {total}</Label>
     </View>
-    <Meanings {...word} order="flashcard" />
-    {!!word.example && <Label muted size={14} style={{ textAlign: "center" }}>{word.example}</Label>}
-  </>;
+    <View accessibilityRole="progressbar" accessibilityLabel={`${title} progress`} accessibilityValue={{ min: 0, max: total, now: value }}
+      style={[row, { gap: total > 15 ? 2 : 4 }]}>
+      {Array.from({ length: total }, (_, index) => <View key={index} style={[grow, { height: 5, borderRadius: 3,
+        backgroundColor: index < value ? color.gold : color.line }]} />)}
+    </View>
+    <Text accessibilityRole="header" style={{ fontFamily: "Merriweather", fontSize: 22, lineHeight: 31, letterSpacing: -0.5, marginTop: 5, color: color.ink }}>{title}</Text>
+  </View>;
 }
 
-function FlashcardAudio({ url, paused }: { url: string; paused?: boolean }) {
+function WordFace({ word, children }: { word: LessonCardWord; children: ReactNode }) {
+  const color = usePalette();
+  const { width } = useWindowDimensions();
+  const { ink, muted, base, line, stack } = color.dark ? cardTones.dark : cardTones.light;
+  const long = word.word.length > 14 || width < 360;
+  return <View style={[shadow, { flexGrow: 1, borderRadius: 28, borderWidth: 1, borderColor: line, backgroundColor: base,
+    paddingHorizontal: 20, paddingTop: 18, paddingBottom: 20 }]}>
+    <View style={[row, { justifyContent: "space-between" }]}>
+      <Text style={{ fontFamily: "ManropeBold", fontSize: 11, letterSpacing: 1.4, color: muted }}>NEW WORD</Text>
+      <View accessible={false} style={[row, { gap: 5 }]}>
+        {[0.35, 0.6, 1].map((opacity) => <View key={opacity} style={{ width: 6, height: 6, opacity, backgroundColor: color.gold, transform: [{ rotate: "45deg" }] }} />)}
+      </View>
+    </View>
+    <View style={{ flexGrow: 1, minHeight: 190, alignItems: "center", justifyContent: "center", gap: 20, paddingVertical: 18 }}>
+      <View style={{ gap: 6, alignSelf: "stretch" }}>
+        <WordText size={long ? 34 : 46} selectable={false} style={{ color: ink, textAlign: "center", letterSpacing: -0.8,
+          fontFamily: ethiopic(word.word) ? "Ethiopic" : "Merriweather", lineHeight: Math.round((long ? 34 : 46) * 1.3) }}>{word.word}</WordText>
+        {!!word.transliteration && word.transliteration !== word.word && <Label size={16} style={{ textAlign: "center", color: muted }}>{word.transliteration}</Label>}
+      </View>
+      {word.audioUrl ? children : <View style={{ paddingHorizontal: 14, paddingVertical: 7, borderRadius: 16, backgroundColor: stack }}>
+        <Label size={12} style={{ color: muted }}>No recording yet</Label>
+      </View>}
+    </View>
+    <View accessible={false} style={[row, { gap: 10, marginBottom: 16 }]}>
+      <View style={{ flex: 1, height: 1, backgroundColor: line }} />
+      <View style={{ width: 7, height: 7, backgroundColor: color.gold, transform: [{ rotate: "45deg" }] }} />
+      <View style={{ flex: 1, height: 1, backgroundColor: line }} />
+    </View>
+    <View style={{ gap: 12 }}>
+      <Meanings {...word} order="flashcard" />
+      {!!word.example && <Label size={14} style={{ textAlign: "center", color: muted, fontStyle: "italic" }}>“{word.example}”</Label>}
+    </View>
+  </View>;
+}
+
+export function FlashcardAudio({ url, paused }: { url: string; paused?: boolean }) {
   const player = useAudioPlayer(url);
   const status = useAudioPlayerStatus(player);
   const [error, setError] = useState(false);
@@ -51,68 +96,129 @@ function FlashcardAudio({ url, paused }: { url: string; paused?: boolean }) {
   }
   return <View style={{ alignItems: "center", gap: 6 }}>
     <ListenButton title={title} playing={status.playing} disabled={paused} onPress={() => void toggle()} />
-    {(error || /failed|error/i.test(status.playbackState)) && <View accessibilityRole="alert"><Label size={13}>Audio couldn’t play. Try again.</Label></View>}
+    {(error || /failed|error/i.test(status.playbackState)) && <View accessibilityRole="alert"><Label muted size={13}>Audio couldn’t play. Try again.</Label></View>}
   </View>;
 }
 
 function ListenButton({ title, playing, disabled, onPress }: { title: string; playing?: boolean; disabled?: boolean; onPress: () => void }) {
   const color = usePalette();
-  return <Press label={title} disabled={disabled} onPress={onPress} style={{ alignItems: "center", gap: 5 }}>
-    <View style={{ width: 60, height: 60, borderRadius: 30, alignItems: "center", justifyContent: "center",
-      backgroundColor: playing ? color.gold : color.tint, borderWidth: 1, borderColor: playing ? color.gold : color.line }}>
-      <Icon name={playing ? "pause" : "volume"} size={24} tint={playing ? color.goldInk : disabled ? color.muted : color.ink} />
+  const ink = playing || !color.dark ? "#493719" : "#ffe7b7";
+  return <Press label={title} disabled={disabled} onPress={onPress} style={[row, { minHeight: 50, gap: 9, borderRadius: 25,
+    paddingLeft: 8, paddingRight: 20, borderWidth: 1, borderColor: playing ? color.gold : color.dark ? "#5d5140" : "#e3e7e4",
+    backgroundColor: playing ? color.gold : color.dark ? "#3a3229" : "#ffffff" }]}>
+    <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center",
+      backgroundColor: playing ? "#f6d79d" : color.gold }}>
+      <Icon name={playing ? "pause" : "volume"} size={17} tint="#3b2c12" />
     </View>
-    <Label size={12} muted>{title}</Label>
+    <Label strong size={14} style={{ color: ink }}>{title}</Label>
   </Press>;
 }
 
-export function Meanings({ meaning, amharic, order = "practice" }: { meaning: string; amharic: string | null; order?: "flashcard" | "practice" }) {
+export function Meanings({ meaning, amharic, order = "practice" }: { meaning: string; amharic: string | null; order?: "flashcard" | "prompt" | "practice" }) {
   const color = usePalette();
+  const { width, fontScale } = useWindowDimensions();
+  const flashcard = order !== "practice";
+  const tones = color.dark ? cardTones.dark : cardTones.light;
+  const { ink, muted, line } = flashcard ? tones : color;
+  const stacked = width < 350 || fontScale > 1.25 || Math.max(meaning.length, amharic?.length ?? 0) > 25;
   const values = [["English", meaning], ["Amharic", amharic ?? "Translation unavailable"]] as const;
-  return <View style={{ flexDirection: "row", gap: 16, alignItems: "flex-start" }}>
+  return <View style={{ flexDirection: stacked ? "column" : "row", gap: flashcard ? 10 : 14, alignItems: "stretch" }}>
     {(order === "flashcard" ? [...values].reverse() : values).map(([label, value], index) =>
-      <View key={label} style={[grow, index === 1 && { borderLeftWidth: 1, borderColor: color.line, paddingLeft: 16 }]}>
-        <Label muted size={12} style={{ marginBottom: 6 }}>{label}</Label><WordText size={order === "flashcard" ? 18 : 20} regular>{value}</WordText>
+      <View key={label} style={[!stacked && grow, { gap: 5, justifyContent: "center", borderColor: line },
+        flashcard ? { flexBasis: stacked ? "auto" : 0, minHeight: 78, paddingHorizontal: 10, paddingVertical: 12, borderRadius: 18, backgroundColor: tones.stack, borderWidth: 1, borderColor: line }
+          : index === 1 && (stacked ? { borderTopWidth: 1, paddingTop: 12 } : { borderLeftWidth: 1, paddingLeft: 14 })]}>
+        <Label muted strong size={11} style={{ letterSpacing: 0.9, textAlign: "center", color: muted }}>{label.toUpperCase()}</Label>
+        <WordText size={value.length > 16 ? 16 : flashcard ? 22 : 20} style={{ textAlign: "center", color: ink }}>{value}</WordText>
       </View>)}
   </View>;
 }
 
-export function LessonExit({ label, title, back, disabled }: { label: string; title: string; back: () => void; disabled?: boolean }) {
-  return <View style={[row, { justifyContent: "space-between", gap: 16 }]}>
-    <Button title={label} icon="back" kind="quiet" disabled={disabled} style={{ paddingHorizontal: 0 }} onPress={back} />
-    <Label size={13} muted style={{ textAlign: "right", flexShrink: 1 }}>{title}</Label>
+export function MeaningPrompt({ meaning, amharic }: { meaning: string; amharic: string | null }) {
+  const color = usePalette();
+  const tones = color.dark ? cardTones.dark : cardTones.light;
+  return <View style={[shadow, { borderRadius: 22, minHeight: 124, paddingHorizontal: 18, paddingTop: 14, paddingBottom: 18, gap: 12,
+    justifyContent: "center", borderWidth: 1, borderColor: tones.line, backgroundColor: tones.base }]}>
+    <Text style={{ fontFamily: "ManropeBold", fontSize: 11, letterSpacing: 1.3, color: tones.muted, textAlign: "center" }}>WHICH WORD MEANS</Text>
+    <Meanings meaning={meaning} amharic={amharic} order="prompt" />
   </View>;
 }
 
-export function LessonSetup({ title, available, size, onSize, onStart, pending }: {
-  title: string; available: number; size: number; onSize: (size: number) => void; onStart: () => void; pending?: boolean;
-}) {
+/** Flashcards, Practice, Results: shows where the learner is in a lesson. */
+function LessonSteps({ current }: { current: 0 | 1 | 2 }) {
   const color = usePalette();
-  const limits = [...new Set([5, 10, 15, 20, Math.min(available, 20)])].filter((limit) => limit <= available).sort((a, b) => a - b);
-  return <Card style={{ backgroundColor: color.tint, borderColor: color.tint, borderRadius: 22, padding: 20, gap: 18 }}>
-    <View style={{ gap: 4 }}>
-      <Label size={11} strong muted style={{ letterSpacing: 1.3 }}>NEW WORDS</Label>
-      <Text accessibilityRole="header" style={{ fontFamily: "Merriweather", fontSize: 26, lineHeight: 35, letterSpacing: -0.6, color: color.ink }}>{title}</Text>
-      <Label muted size={14}>Meet the words, hear how they sound, then put your memory to work.</Label>
-    </View>
-    <View style={{ gap: 8 }}><Heading>Words in this session</Heading>
-      <Label muted size={13}>{available} {available === 1 ? "word" : "words"} available</Label>
-      <View style={[row, { flexWrap: "wrap", gap: 8 }]}>
-        {limits.map((limit) => <Press key={limit} label={`${limit} ${limit === 1 ? "word" : "words"}`} selected={size === limit} disabled={pending}
-          onPress={() => onSize(limit)} style={{ flexGrow: 1, minWidth: 60, minHeight: 64, backgroundColor: color.panel, borderRadius: 16,
-            borderWidth: size === limit ? 2 : 1, borderColor: size === limit ? color.gold : color.line, alignItems: "center", justifyContent: "center" }}>
-          <Label size={22} strong={size === limit}>{limit}</Label><Label muted size={11}>{limit === 1 ? "word" : "words"}</Label>
-        </Press>)}
-      </View>
-    </View>
-    <Button title="Start learning" kind="gold" busy={pending} onPress={onStart} style={{ minHeight: 52, borderRadius: 14 }} />
-  </Card>;
+  const tones = color.dark ? cardTones.dark : cardTones.light;
+  const steps = ["Flashcards", "Practice", "Results"] as const;
+  return <View accessible accessibilityLabel={`Step ${current + 1} of 3: ${steps[current]}`} style={[row, { gap: 0, alignItems: "flex-start" }]}>
+    {steps.map((step, index) => {
+      const done = index < current;
+      const now = index === current;
+      return <View key={step} style={[grow, { flexBasis: 0, alignItems: "center", gap: 6 }]}>
+        <View style={[row, { alignSelf: "stretch", gap: 0 }]}>
+          <View style={{ flex: 1, height: 2, borderRadius: 1, backgroundColor: index === 0 ? "transparent" : index <= current ? color.gold : tones.line }} />
+          <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center",
+            backgroundColor: done ? color.gold : tones.base, borderWidth: done ? 0 : 2, borderColor: now ? color.gold : tones.line }}>
+            {done ? <Icon name="check" size={11} tint={color.goldInk} /> : now ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color.gold }} /> : null}
+          </View>
+          <View style={{ flex: 1, height: 2, borderRadius: 1, backgroundColor: index === steps.length - 1 ? "transparent" : index < current ? color.gold : tones.line }} />
+        </View>
+        <Label size={11} strong={now} style={{ color: now ? tones.ink : tones.muted, letterSpacing: 0.2 }}>{step}</Label>
+      </View>;
+    })}
+  </View>;
 }
 
-export function LessonFlashcard({ word, title, index, total, direction, pending, previous, next, back }: {
-  word: LessonCardWord; title: string; index: number; total: number; direction: number; pending?: boolean;
-  previous?: () => void; next?: () => void; back: () => void;
+export function LessonSetup({ title, language, available, size, onSize, onStart, pending }: {
+  title: string; language: LearningLanguage; available: number; size: number; onSize: (size: number) => void; onStart: () => void; pending?: boolean;
 }) {
+  const color = usePalette();
+  const tones = color.dark ? cardTones.dark : cardTones.light;
+  const guide = characterFor(language, "student");
+  const limits = [...new Set([5, 10, 15, 20, Math.min(available, 20)])].filter((limit) => limit <= available).sort((a, b) => a - b);
+  const kicker = { fontFamily: "ManropeBold", fontSize: 11, letterSpacing: 1.4 } as const;
+  return <View style={{ flexGrow: 1, gap: 16 }}>
+    <View style={[shadow, { flexGrow: 1, minHeight: 230, borderRadius: 28, borderWidth: 1, borderColor: tones.line, backgroundColor: tones.base, overflow: "hidden" }]}>
+      <View accessible={false} style={{ position: "absolute", right: -40, bottom: -50, width: 210, height: 210, borderRadius: 105,
+        backgroundColor: color.dark ? "#2f2b24" : "#fdf3df" }} />
+      <View accessible={false} style={{ position: "absolute", right: 18, bottom: 0 }}><Character language={language} width={112} /></View>
+      <View style={{ padding: 22, gap: 8, paddingRight: 120 }}>
+        <Text style={[kicker, { color: color.gold }]}>NEW LESSON</Text>
+        <Text accessibilityRole="header" style={{ fontFamily: "Merriweather", fontSize: 32, lineHeight: 42, letterSpacing: -0.9, color: tones.ink }}>{title}</Text>
+        <Label size={14} style={{ color: tones.muted, lineHeight: 21 }}>Meet each word on a flashcard, then see what you remember.</Label>
+      </View>
+      <View style={{ marginTop: "auto", padding: 22, paddingRight: 140 }}>
+        <View style={[row, { alignSelf: "flex-start", gap: 8, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, backgroundColor: color.paper, borderWidth: 1, borderColor: tones.line }]}>
+          <View style={{ width: 7, height: 7, backgroundColor: color.gold, transform: [{ rotate: "45deg" }] }} />
+          <Label size={12} strong style={{ color: tones.ink }}>Learning with {guide.name}</Label>
+        </View>
+      </View>
+    </View>
+
+    <LessonSteps current={0} />
+
+    <View style={[shadow, { borderRadius: 24, borderWidth: 1, borderColor: tones.line, backgroundColor: tones.base, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 16, gap: 12 }]}>
+      <View style={[row, { justifyContent: "space-between" }]}>
+        <Text style={[kicker, { color: tones.muted }]}>HOW MANY WORDS?</Text>
+        <Label size={12} style={{ color: tones.muted }}>{available} in this lesson</Label>
+      </View>
+      <View accessibilityRole="radiogroup" accessibilityLabel="How many words" style={[row, { gap: 4, padding: 4, borderRadius: 16, backgroundColor: color.paper, borderWidth: 1, borderColor: tones.line }]}>
+        {limits.map((limit) => {
+          const chosen = size === limit;
+          return <Press key={limit} label={`${limit} ${limit === 1 ? "word" : "words"}`} selected={chosen} disabled={pending} onPress={() => onSize(limit)}
+            style={[grow, { flexBasis: 0, minHeight: 48, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: chosen ? color.gold : "transparent" }]}>
+            <Text style={{ fontFamily: "ManropeBold", fontSize: 18, color: chosen ? color.goldInk : tones.muted, fontVariant: ["tabular-nums"] }}>{limit}</Text>
+          </Press>;
+        })}
+      </View>
+    </View>
+    <Button title={`Start with ${size} ${size === 1 ? "word" : "words"}`} icon="arrow" kind="gold" busy={pending} onPress={onStart} style={{ minHeight: 54, borderRadius: 16 }} />
+  </View>;
+}
+export function LessonFlashcard({ word, title, index, total, direction, pending, previous, next }: {
+  word: LessonCardWord; title: string; index: number; total: number; direction: number; pending?: boolean;
+  previous?: () => void; next?: () => void;
+}) {
+  const color = usePalette();
+  const tones = color.dark ? cardTones.dark : cardTones.light;
   const reduced = useReducedLessonMotion();
   const { width } = useWindowDimensions();
   const distance = Math.min(Math.max(width - 36, 300) * 0.8, 440);
@@ -176,33 +282,30 @@ export function LessonFlashcard({ word, title, index, total, direction, pending,
   const sign = ghost?.sign ?? 1;
   const motion = ghost ? entering : 1;
   const slide = entering.interpolate({ inputRange: [0, 1], outputRange: [sign * distance, 0] });
-  return <View style={{ gap: 16 }}>
-    <LessonExit label="Exit session" title={title} back={back} disabled={pending} />
-    <View style={[row, { justifyContent: "space-between" }]}>
-      <Label muted size={11} strong style={{ letterSpacing: 1.3 }}>NEW WORD</Label>
-      <Label strong size={12} style={{ fontVariant: ["tabular-nums"] }}>{index + 1} of {total}</Label>
-    </View>
-    <Progress label="Flashcard progress" value={index + 1} total={total} />
-    <View style={{ overflow: "hidden", paddingVertical: 12 }}>
-      <Animated.View {...pan.panHandlers} style={{ opacity: motion, transform: [
+  return <View style={{ flexGrow: 1, gap: 16 }}>
+    <StudyHeader title="Your vocabulary" detail={title} value={index + 1} total={total} />
+    <View style={{ flexGrow: 1, overflow: "hidden", paddingBottom: 12 }}>
+      {index + 2 < total && <View style={{ position: "absolute", left: 26, right: 26, bottom: 0, height: 40, borderRadius: 22,
+        borderWidth: 1, borderColor: tones.line, backgroundColor: tones.deep }} />}
+      {index + 1 < total && <View style={{ position: "absolute", left: 13, right: 13, bottom: 6, height: 40, borderRadius: 25,
+        borderWidth: 1, borderColor: tones.line, backgroundColor: tones.stack }} />}
+      <Animated.View {...pan.panHandlers} style={{ flexGrow: 1, opacity: motion, transform: [
         { translateX: ghost ? Animated.add(drag, slide) : drag },
         { rotate: ghost ? entering.interpolate({ inputRange: [0, 1], outputRange: [`${sign * 2}deg`, "0deg"] }) : drag.interpolate({ inputRange: [-260, 0, 260], outputRange: ["-2.6deg", "0deg", "2.6deg"] }) },
         { scale: ghost ? entering.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }) : 1 },
       ] }}>
-        <Card style={faceStyle}>
-          <WordFace word={word} />
-          <View style={{ alignSelf: "center" }}>{word.audioUrl ? <FlashcardAudio key={word.id} url={word.audioUrl} paused={pending} /> :
-            <ListenButton title="No recording yet" disabled onPress={() => {}} />}</View>
-        </Card>
+        <WordFace word={word}>
+          {word.audioUrl && <FlashcardAudio key={word.id} url={word.audioUrl} paused={pending} />}
+        </WordFace>
       </Animated.View>
       {ghost && <Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-        style={{ position: "absolute", top: 12, left: 0, right: 0, opacity: leaving.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [
+        style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 12, opacity: leaving.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [
           { translateX: leaving.interpolate({ inputRange: [0, 1], outputRange: [ghost.offset, -ghost.sign * ghost.distance] }) },
           { rotate: leaving.interpolate({ inputRange: [0, 1], outputRange: ["0deg", `${-ghost.sign * 3}deg`] }) },
         ] }}>
-        <Card style={faceStyle}><WordFace word={ghost.word} /><View style={{ alignSelf: "center" }}>
-          <ListenButton title={ghost.word.audioUrl ? "Listen" : "No recording yet"} onPress={() => {}} />
-        </View></Card>
+        <WordFace word={ghost.word}>
+          <ListenButton disabled title="Listen" onPress={() => {}} />
+        </WordFace>
       </Animated.View>}
     </View>
     <View style={row}>
@@ -210,20 +313,127 @@ export function LessonFlashcard({ word, title, index, total, direction, pending,
       <Button title={index === total - 1 ? "Finish cards" : "Next word"} kind="gold" icon="arrow"
         style={{ flex: 1.35, minHeight: 52, borderRadius: 14 }} busy={pending} disabled={!next || !canMove} onPress={() => next?.()} />
     </View>
-    <Label size={12} muted style={{ textAlign: "center" }}>Swipe a card, or use Previous and Next.</Label>
+    {total > 1 && <Label size={12} muted style={{ textAlign: "center" }}>Swipe to change cards</Label>}
   </View>;
 }
 
-export function LessonMilestone({ title, detail, children }: { title: string; detail: string; children: ReactNode }) {
+export function LessonMilestone({ title, detail, children, complete = false, words }: {
+  complete?: boolean; title: string; detail: string; children: ReactNode; words?: LessonCardWord[];
+}) {
   const color = usePalette();
+  if (words?.length) return <PracticeReady title={title} detail={detail} words={words}>{children}</PracticeReady>;
   return <Card style={{ backgroundColor: color.tint, borderColor: color.tint, borderRadius: 22, padding: 20, gap: 16 }}>
-    <DoneMark />
-    <View style={{ gap: 4 }}>
-      <Text accessibilityRole="header" style={{ fontFamily: "Merriweather", fontSize: 25, lineHeight: 34, letterSpacing: -0.5, color: color.ink }}>{title}</Text>
+    {complete ? <DoneMark /> : <Teacher size={64} />}
+    <View style={{ gap: 5 }}>
+      <Text accessibilityRole="header" style={{ fontFamily: "Merriweather", fontSize: 24, lineHeight: 33, letterSpacing: -0.5, color: color.ink }}>{title}</Text>
       <Label muted size={14}>{detail}</Label>
     </View>
     {children}
   </Card>;
+}
+
+/** Between flashcards and practice: where you are, the words you just met, and one clear next step. */
+function PracticeReady({ title, detail, words, children }: { title: string; detail: string; words: LessonCardWord[]; children: ReactNode }) {
+  const color = usePalette();
+  const tones = color.dark ? cardTones.dark : cardTones.light;
+  const limit = words.length > 7 ? 6 : words.length;
+  return <View style={{ flexGrow: 1, gap: 22 }}>
+    <View style={{ gap: 8 }}>
+      <Text accessibilityRole="header" style={{ fontFamily: "Merriweather", fontSize: 30, lineHeight: 40, letterSpacing: -0.8, color: color.ink }}>{title}</Text>
+      <Label size={15} style={{ color: color.muted, lineHeight: 22 }}>{detail}</Label>
+    </View>
+    <LessonSteps current={1} />
+
+    <View style={[shadow, { borderRadius: 24, borderWidth: 1, borderColor: tones.line, backgroundColor: tones.base, paddingHorizontal: 18, paddingVertical: 6 }]}>
+      <View style={[row, { justifyContent: "space-between", paddingTop: 12, paddingBottom: 8 }]}>
+        <Text style={{ fontFamily: "ManropeBold", fontSize: 11, letterSpacing: 1.4, color: tones.muted }}>YOUR WORDS</Text>
+        <Label strong size={12} style={{ color: tones.muted }}>{words.length}</Label>
+      </View>
+      {words.slice(0, limit).map((word) => <View key={word.id} style={[row, { minHeight: 50, gap: 12, borderTopWidth: 1, borderColor: tones.line }]}>
+        <WordText size={17} selectable={false} style={[grow, { color: tones.ink, fontFamily: ethiopic(word.word) ? "Ethiopic" : "Merriweather" }]}>{word.word}</WordText>
+        <View style={{ alignItems: "flex-end", maxWidth: "55%" }}>
+          <Label size={14} numberOfLines={1} style={{ color: tones.ink }}>{word.meaning}</Label>
+          {!!word.amharic && <WordText size={12} regular selectable={false} style={{ color: tones.muted }}>{word.amharic}</WordText>}
+        </View>
+      </View>)}
+      {words.length > limit && <View style={{ minHeight: 44, justifyContent: "center", borderTopWidth: 1, borderColor: tones.line }}>
+        <Label size={13} style={{ color: tones.muted }}>and {words.length - limit} more</Label>
+      </View>}
+    </View>
+
+    <View style={{ marginTop: "auto", gap: 4 }}>{children}</View>
+  </View>;
+}
+export function StudyResults({ title, topic, correct, total, missed, children }: {
+  title: string; topic?: string; correct: number; total: number; missed: LessonCardWord[]; children: ReactNode;
+}) {
+  const color = usePalette();
+  const tones = color.dark ? cardTones.dark : cardTones.light;
+  const { width, fontScale } = useWindowDimensions();
+  const accuracy = Math.round(correct / Math.max(total, 1) * 100);
+  const ringSize = Math.min(width - 120, 150 * Math.min(fontScale, 1.4));
+  const cheer = accuracy >= 90 ? "Excellent. These words are sticking."
+    : accuracy >= 70 ? "Nicely done. A quick review will lock these in."
+    : accuracy >= 40 ? "Good effort. Revisit a few words and they’ll come back."
+    : "Every try teaches you something. Let’s revisit these together.";
+  const kicker = { fontFamily: "ManropeBold", fontSize: 11, letterSpacing: 1.4, color: tones.muted } as const;
+  const stats = [["Correct", correct, color.success], ["To revisit", missed.length, missed.length ? color.gold : color.ink], ["Questions", total, color.ink]] as const;
+
+  return <View style={{ flexGrow: 1, gap: 14 }}>
+    <View style={[shadow, { borderRadius: 28, borderWidth: 1, borderColor: tones.line, backgroundColor: tones.base, overflow: "hidden" }]}>
+      <View style={{ alignItems: "center", gap: 14, paddingHorizontal: 20, paddingTop: 22, paddingBottom: 20, backgroundColor: tones.paper }}>
+        <Text style={kicker}>{(topic ?? "Your results").toUpperCase()}</Text>
+        <ProgressRing label="Accuracy" value={correct} total={total} size={ringSize} stroke={11} tint={color.gold}>
+          <Text adjustsFontSizeToFit numberOfLines={1} style={{ color: tones.ink, fontFamily: "Merriweather", fontSize: 38,
+            maxWidth: "76%", letterSpacing: -1.2 }}>{accuracy}%</Text>
+          <Label size={12} style={{ color: tones.muted }}>accuracy</Label>
+        </ProgressRing>
+        <View style={{ gap: 6, alignItems: "center" }}>
+          <Text accessibilityRole="header" style={{ color: tones.ink, fontFamily: "Merriweather", fontSize: 26, lineHeight: 35,
+            letterSpacing: -0.6, textAlign: "center" }}>{title}</Text>
+          <Label size={14} style={{ textAlign: "center", color: tones.muted, maxWidth: 300 }}>{cheer}</Label>
+        </View>
+      </View>
+      <View style={[row, { borderTopWidth: 1, borderColor: tones.line }]}>
+        {stats.map(([label, value, tint], index) => <View key={label} accessible accessibilityLabel={`${label}: ${value}`}
+          style={[grow, { flexBasis: 0, alignItems: "center", paddingVertical: 14, gap: 1, borderColor: tones.line, borderLeftWidth: index ? 1 : 0 }]}>
+          <Text style={{ fontFamily: "ManropeBold", fontSize: 22, lineHeight: 28, color: tint, fontVariant: ["tabular-nums"] }}>{value}</Text>
+          <Label size={12} style={{ color: tones.muted }}>{label}</Label>
+        </View>)}
+      </View>
+    </View>
+
+    {missed.length ? <View style={{ gap: 10 }}>
+      <View style={[row, { justifyContent: "space-between", paddingHorizontal: 4 }]}>
+        <Text style={kicker}>WORDS TO REVISIT</Text>
+        <Label size={12} style={{ color: tones.muted }}>They’ll come back in your reviews</Label>
+      </View>
+      {missed.map((item) => <View key={item.id} style={[row, { gap: 12, padding: 14, borderRadius: 20, borderWidth: 1,
+        borderColor: tones.line, backgroundColor: tones.base }]}>
+        <View style={{ width: 4, alignSelf: "stretch", borderRadius: 2, backgroundColor: color.gold }} />
+        <View style={[grow, { gap: 2 }]}>
+          <WordText size={20} style={{ color: tones.ink, fontFamily: ethiopic(item.word) ? "Ethiopic" : "Merriweather" }}>{item.word}</WordText>
+          <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
+            <Label size={14} style={{ color: tones.ink }}>{item.meaning}</Label>
+            <Label size={14} style={{ color: tones.muted }}>·</Label>
+            <WordText size={15} regular style={{ color: tones.muted }}>{item.amharic ?? "Translation unavailable"}</WordText>
+          </View>
+        </View>
+        {item.audioUrl ? <View style={{ backgroundColor: tones.stack, borderRadius: 22 }}><Audio compact url={item.audioUrl} label={item.word} /></View> :
+          <Label size={11} style={{ maxWidth: 74, textAlign: "right", color: tones.muted }}>No recording yet</Label>}
+      </View>)}
+    </View> : <View style={[row, { gap: 12, padding: 16, borderRadius: 20, backgroundColor: tones.stack }]}>
+      <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: color.gold }}>
+        <Icon name="check" size={18} tint={color.goldInk} />
+      </View>
+      <View style={[grow, { gap: 2 }]}>
+        <Label strong size={14} style={{ color: tones.ink }}>Nothing to revisit</Label>
+        <Label size={13} style={{ color: tones.muted }}>You answered every question correctly.</Label>
+      </View>
+    </View>}
+
+    <View style={{ marginTop: "auto", paddingTop: 6, gap: 10 }}>{children}</View>
+  </View>;
 }
 
 export function ListeningCard({ audioUrl, language, onRead, saving }: {
@@ -236,10 +446,13 @@ export function ListeningCard({ audioUrl, language, onRead, saving }: {
   const [error, setError] = useState(false);
   useEffect(() => { if (saving) player.pause(); }, [saving, player]);
 
+  const [speed, setSpeed] = useState(1);
   async function play(rate: number) {
     setError(false);
     try {
       player.pause();
+      if (status.playing && speed === rate) return;
+      setSpeed(rate);
       player.setPlaybackRate(rate, "medium");
       await player.seekTo(0);
       player.play();
@@ -247,25 +460,34 @@ export function ListeningCard({ audioUrl, language, onRead, saving }: {
   }
 
   const failed = error || /error|failed/i.test(status.playbackState);
-  return <Card style={{ backgroundColor: color.tint, borderColor: color.tint, padding: 14, borderRadius: 20 }}>
-    <View style={[row, { alignItems: "stretch", gap: 14 }]}>
-      <View style={{ width: 80, alignItems: "center", justifyContent: "center", borderRightWidth: 1, borderColor: color.line, paddingRight: 10, gap: 6 }}>
-        <Character language={language} width={62} /><Label muted size={11}>{character.name}</Label>
-      </View>
-      <View style={[grow, { gap: 7 }]}>
-        <Label size={12} muted>Listen with {character.name}</Label>
-        <Heading>What did you hear?</Heading>
-        <Label size={13} muted>Listen, then choose its meaning.</Label>
-        <View style={[row, { flexWrap: "wrap", marginTop: 7, gap: 8 }]}>
-          <Button title="Play audio" primary icon="volume" iconBefore disabled={saving} onPress={() => void play(1)} style={{ minHeight: 42, paddingHorizontal: 10, borderRadius: 7 }} />
-          <Button title="Slower" icon="volume" iconBefore disabled={saving} onPress={() => void play(0.8)} style={{ minHeight: 42, paddingHorizontal: 10, borderRadius: 7 }} />
-        </View>
-        {failed && <View accessibilityRole="alert"><Label size={13} style={{ color: color.error }}>Audio couldn’t play. You can try again or read the question instead.</Label></View>}
-        <Press label="Can’t listen right now? Read the question" onPress={onRead} disabled={saving} style={{ minHeight: 44, justifyContent: "center" }}>
-          <Label muted size={12} style={{ textDecorationLine: "underline" }}>Can’t listen right now? Read the question</Label>
-        </Press>
-      </View>
+  return <View style={[shadow, { flexDirection: "row", gap: 16, padding: 16, borderRadius: 22, borderWidth: 1,
+    borderColor: color.dark ? cardTones.dark.line : cardTones.light.line, backgroundColor: color.dark ? cardTones.dark.base : cardTones.light.base }]}>
+    <View style={{ width: 82, alignItems: "center", justifyContent: "center", gap: 6, paddingRight: 14, borderRightWidth: 1,
+      borderColor: color.dark ? cardTones.dark.line : cardTones.light.line }}>
+      <Character language={language} width={70} />
+      <Label muted size={12}>{character.name}</Label>
     </View>
-  </Card>;
+    <View style={[grow, { gap: 4, justifyContent: "center" }]}>
+      <Label muted size={12}>Listen with {character.name}</Label>
+      <Text accessibilityRole="header" style={{ fontFamily: "Merriweather", fontSize: 21, lineHeight: 29, letterSpacing: -0.4, color: color.ink }}>What did you hear?</Text>
+      <Label muted size={13}>Listen, then choose its meaning.</Label>
+      <View style={[row, { gap: 8, marginTop: 12, flexWrap: "wrap" }]}>
+        {[1, 0.8].map((rate) => {
+          const playing = status.playing && speed === rate;
+          const main = rate === 1;
+          const ink = main ? color.paper : color.ink;
+          return <Press key={rate} label={playing ? "Pause" : main ? "Play word audio" : "Play word audio slowly"} disabled={saving} onPress={() => void play(rate)}
+            style={[row, { minHeight: 44, gap: 7, paddingHorizontal: 13, borderRadius: 12, borderWidth: 1,
+              borderColor: main ? color.ink : color.line, backgroundColor: main ? color.ink : color.panel }]}>
+            <Icon name={playing ? "pause" : main ? "volume" : "play"} size={16} tint={ink} />
+            <Label strong size={13} style={{ color: ink }}>{playing ? "Pause" : main ? "Play audio" : "Slower"}</Label>
+          </Press>;
+        })}
+      </View>
+      {failed && <View accessibilityRole="alert"><Label size={12} style={{ color: color.error, marginTop: 6 }}>Audio couldn’t play. Try again or read the question instead.</Label></View>}
+      <Press label="Can’t listen right now? Read the question" disabled={saving} onPress={onRead} style={{ alignSelf: "flex-start", minHeight: 36, justifyContent: "center", marginTop: 4 }}>
+        <Label muted size={12} style={{ textDecorationLine: "underline" }}>Can’t listen right now? Read the question</Label>
+      </Press>
+    </View>
+  </View>;
 }
-

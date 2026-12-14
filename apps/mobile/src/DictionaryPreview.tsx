@@ -24,18 +24,18 @@ export const sampleDictionaryStates: DictionaryStates = new Map([
 
 const pageSize = 4;
 
-export function DictionaryPreview({ initialTopic, states, onSave, onPractice }: {
-  initialTopic?: string; states: DictionaryStates;
+export function DictionaryPreview({ initialTopic, questWords, states, onSave, onPractice }: {
+  initialTopic?: string; questWords?: string[]; states: DictionaryStates;
   onSave: (id: string, change: VocabularyStateUpdate) => void; onPractice: (id: string) => void;
 }) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(questWords?.[0] ?? "");
   const [topic, setTopic] = useState(initialTopic);
   const [limit, setLimit] = useState(pageSize);
   const search = query.trim().toLowerCase();
   const matching = sampleDictionaryWords.filter((word) => (!topic || word.category === topic) && (!search ||
     [word.text, ...word.translations.map((item) => item.meaning)].some((value) => value.toLowerCase().includes(search))));
 
-  return <DictionaryScreen language="om" words={matching.slice(0, limit)} states={states} categories={sampleDictionaryTopics}
+  return <DictionaryScreen questWords={questWords} language="om" words={matching.slice(0, limit)} states={states} categories={sampleDictionaryTopics}
     query={query} topic={topic} total={matching.length} hasMore={matching.length > limit} preview
     onQueryChange={(value) => { setLimit(pageSize); setQuery(value); }}
     onTopicChange={(value) => { setLimit(pageSize); setTopic(value); }} onSave={onSave}

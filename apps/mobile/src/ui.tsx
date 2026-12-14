@@ -118,6 +118,29 @@ export function IconButton({ name, label, onPress, tint, disabled }: {
   return <Press label={label} onPress={onPress} disabled={disabled} style={styles.iconButton}><Icon name={name} tint={tint} /></Press>;
 }
 
+/** A progress ring drawn with two clipped half-circles, so no SVG library is needed. */
+export function ProgressRing({ value, total, label, tint, children, size = 58, stroke = 5 }: {
+  value: number; total: number; label: string; tint: string; children: ReactNode; size?: number; stroke?: number;
+}) {
+  const color = usePalette();
+  const fraction = Math.min(1, Math.max(0, value / Math.max(1, total)));
+  const turn = fraction * 360;
+  const arc = (rotation: number) => ({
+    position: "absolute" as const, top: 0, width: size, height: size, borderRadius: size / 2, borderWidth: stroke,
+    borderColor: "transparent", borderTopColor: tint, borderRightColor: tint, transform: [{ rotate: `${45 + rotation}deg` }],
+  });
+  const half = { position: "absolute" as const, top: 0, width: size / 2, height: size, overflow: "hidden" as const };
+  return <View accessibilityRole="progressbar" accessibilityLabel={label}
+    accessibilityValue={{ min: 0, max: total, now: Math.min(value, total) }} style={{ width: size, height: size }}>
+    <View style={{ position: "absolute", width: size, height: size, borderRadius: size / 2, borderWidth: stroke, borderColor: color.line }} />
+    {fraction > 0 && <View style={[half, { left: size / 2 }]}><View style={[arc(Math.min(turn, 180) - 180), { left: -size / 2 }]} /></View>}
+    {fraction > 0.5 && <View style={[half, { left: 0 }]}><View style={[arc(turn - 180), { left: 0 }]} /></View>}
+    <View style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center" }]}>
+      {children}
+    </View>
+  </View>;
+}
+
 export function Progress({ value, total, label }: { value: number; total: number; label: string }) {
   const color = usePalette();
   const max = Math.max(total, 1);

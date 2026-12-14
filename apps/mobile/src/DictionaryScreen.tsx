@@ -15,6 +15,7 @@ type Props = {
   states: DictionaryStates;
   categories: WordCategory[];
   query: string;
+  questWords?: string[];
   topic?: string;
   total: number;
   hasMore?: boolean;
@@ -33,7 +34,7 @@ type Props = {
   onRetry?: () => void;
 };
 
-export function DictionaryScreen({ language, words, states, categories, query, topic, total, hasMore, loadingMore,
+export function DictionaryScreen({ language, words, states, categories, query, questWords, topic, total, hasMore, loadingMore,
   loading, loadError, moreError, saveError, saving, preview, onQueryChange, onTopicChange, onSave, onPractice, onLoadMore, onRetry }: Props) {
   const color = usePalette();
   const { width } = useWindowDimensions();
@@ -91,6 +92,16 @@ export function DictionaryScreen({ language, words, states, categories, query, t
     </View>
 
     <View style={{ gap: 10 }}>
+      {questWords && <View style={{ gap: 8 }}>
+        <Label strong size={14}>Missing words for this conversation</Label>
+        <View style={[row, { flexWrap: "wrap", gap: 8 }]}>
+          {questWords.map((word) => chip(word, word, query === word, () => {
+            setFavoritesOnly(false);
+            changeTopic();
+            changeQuery(word);
+          }))}
+        </View>
+      </View>}
       <View style={[row, styles.field, { borderColor: searchFocused ? color.gold : color.line, backgroundColor: color.panel }]}>
         <Icon name="search" size={19} tint={color.muted} />
         <TextInput accessibilityLabel="Search dictionary" placeholder="Search a word or meaning" value={query}

@@ -1,22 +1,22 @@
 import { useState } from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import type { LearningPathResponse, ProgressSummary } from "@/lib/api/learning";
-import { learningLanguages } from "@/lib/languages";
+import type { QuestItem } from "@/lib/api/quests";
+import { QuestCard } from "./QuestCard";
 import { Character } from "./Character";
 import { Rise } from "./HomeScreen";
 import { Button, Icon, Label, Press, row, usePalette } from "./ui";
 
 type Props = {
   path: LearningPathResponse;
+  quest?: QuestItem;
   progress: ProgressSummary;
   openLesson: (id: string) => void;
   goReview: () => void;
   goQuest: () => void;
 };
 
-const village = { light: require("../assets/quest/village.png"), dark: require("../assets/quest/village-dark.png") };
-
-export function LearnScreen({ path, progress, openLesson, goReview, goQuest }: Props) {
+export function LearnScreen({ path, quest, progress, openLesson, goReview, goQuest }: Props) {
   const color = usePalette();
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const lessons = path.levels.flatMap((level) => level.lessons);
@@ -33,10 +33,7 @@ export function LearnScreen({ path, progress, openLesson, goReview, goQuest }: P
   return <View style={{ gap: 16 }}>
     <Rise order={0}>
       <View style={{ gap: 10, paddingBottom: 2 }}>
-        <View style={{ gap: 2 }}>
-          <Text accessibilityRole="header" style={[styles.title, { color: color.ink }]}>Your learning path</Text>
-          <Label muted size={13}>{learningLanguages[path.language_code].name} · One conversation at a time.</Label>
-        </View>
+        <Text accessibilityRole="header" style={[styles.title, { color: color.ink }]}>Your learning path</Text>
         {lessons.length > 0 && <View style={[row, { gap: 12 }]}>
           <View accessibilityRole="progressbar" accessibilityLabel={`${finished} of ${lessons.length} lessons completed`}
             accessibilityValue={{ min: 0, max: lessons.length, now: finished }} style={[styles.track, { backgroundColor: color.line }]}>
@@ -87,15 +84,7 @@ export function LearnScreen({ path, progress, openLesson, goReview, goQuest }: P
       </Rise>
 
       <Rise order={2}>
-        <Press label="Fidel Quest. The village is waiting. Use your words in short conversations" onPress={goQuest}
-          style={[row, styles.quest, { backgroundColor: color.tint }]}>
-          <Image accessible={false} source={color.dark ? village.dark : village.light} style={styles.village} />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Label strong size={14}>Fidel Quest · The village is waiting</Label>
-            <Label muted size={12}>Use your words in short conversations. Each new word opens another door.</Label>
-          </View>
-          <Icon name="arrow" size={17} />
-        </Press>
+        <QuestCard language={path.language_code} quest={quest} onPress={goQuest} />
       </Rise>
 
       {path.levels.map((level, levelIndex) => {
@@ -130,12 +119,12 @@ export function LearnScreen({ path, progress, openLesson, goReview, goQuest }: P
                     </View>
                   </View>
                   <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                    <View style={[row, { gap: 8 }]}>
+                    <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
                       <Label strong size={15} style={{ flexShrink: 1, opacity: state === "locked" ? 0.7 : 1 }}>{lesson.title}</Label>
                       {state === "active" && <View style={[styles.pill, { backgroundColor: gold }]}><Text style={[styles.pillText, { color: color.goldInk }]}>UP NEXT</Text></View>}
                     </View>
                     <Label muted size={13}>{lesson.subtitle}</Label>
-                    <Label muted size={12}>{lesson.word_count} {lesson.word_count === 1 ? "word" : "words"} · {state === "done" ? "Completed · tap to practise" : state === "active" ? "Ready when you are" : "Finish earlier lessons to unlock"}</Label>
+                    <Label muted size={12}>{lesson.word_count} {lesson.word_count === 1 ? "word" : "words"} · {state === "done" ? "Tap to practise" : state === "active" ? "Ready" : "Locked"}</Label>
                   </View>
                   {state !== "locked" && <Icon name="arrow" size={18} tint={state === "active" ? color.ink : color.muted} />}
                 </>;
@@ -147,7 +136,7 @@ export function LearnScreen({ path, progress, openLesson, goReview, goQuest }: P
                     {Array.from({ length: 12 }, (_, dot) => {
                       const t = dot / 11;
                       const curve = t * t * (3 - 2 * t);
-                      const x = shifted ? 62 - 34 * curve : 28 + 34 * curve;
+                      const x = shifted ? 63 - 30 * curve : 33 + 30 * curve;
                       return <View key={dot} style={{ position: "absolute", left: x - 2, top: t * 50, width: 4, height: 4, borderRadius: 2,
                         backgroundColor: state === "done" ? gold : color.muted, opacity: state === "done" ? 0.9 : 0.35 }} />;
                     })}
@@ -176,8 +165,6 @@ const styles = StyleSheet.create({
   heroTrack: { height: 6, borderRadius: 3, overflow: "hidden" },
   heroFill: { height: 6, borderRadius: 3 },
   heroButton: { width: "100%", minHeight: 52, borderRadius: 14 },
-  quest: { borderRadius: 18, padding: 12, gap: 12 },
-  village: { width: 58, height: 58, borderRadius: 12 },
   level: { borderWidth: 1, borderRadius: 18, overflow: "hidden" },
   levelMark: { width: 18, height: 18, margin: 3, borderRadius: 3, borderWidth: 2, transform: [{ rotate: "45deg" }], alignItems: "center", justifyContent: "center" },
   levelDot: { width: 6, height: 6, borderRadius: 1 },
@@ -186,6 +173,6 @@ const styles = StyleSheet.create({
   nodeHalo: { width: 58, height: 58, borderRadius: 29, alignItems: "center", justifyContent: "center" },
   node: { width: 46, height: 46, borderRadius: 23, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   pill: { borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 },
-  pillText: { fontFamily: "ManropeBold", fontSize: 10, letterSpacing: 0.8 },
+  pillText: { fontFamily: "ManropeBold", fontSize: 11, letterSpacing: 0.5 },
   trail: { height: 54, width: 96, marginTop: -12, marginBottom: -12 },
 });

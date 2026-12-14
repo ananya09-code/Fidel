@@ -12,8 +12,8 @@ const teacherWhisk = require("../assets/ui/teacher-whisk.png");
 const teacherBook = require("../assets/ui/teacher-book.png");
 const arrive = Easing.bezier(0.22, 1, 0.36, 1);
 
-export function TeacherFeedback({ event, children, companion, animate = true }: {
-  event: EncouragementEvent; children?: ReactNode; companion?: LearningLanguage; animate?: boolean;
+export function TeacherFeedback({ event, children, companion, animate = true, compact = false }: {
+  event: EncouragementEvent; children?: ReactNode; companion?: LearningLanguage; animate?: boolean; compact?: boolean;
 }) {
   const color = usePalette();
   const reduced = useReducedLessonMotion();
@@ -29,8 +29,8 @@ export function TeacherFeedback({ event, children, companion, animate = true }: 
   const accent = missed ? color.error : positive ? color.success : color.line;
   const background = missed ? color.errorBg : positive ? color.dark ? "#23382a" : "#eaf3ec" : color.panel;
   const label = missed ? "Not quite" : event.outcome === "recovered" ? "Pair found" : event.outcome === "complete" ? "Round complete" : "Correct";
-  const width = companion ? 70 : 58;
-  const height = companion ? 84 : 70;
+  const width = compact ? 44 : companion ? 64 : 54;
+  const height = compact ? 54 : companion ? 78 : 66;
 
   useLayoutEffect(() => {
     const animateFeedback = animate && !reduced && (missed || positive);
@@ -52,10 +52,10 @@ export function TeacherFeedback({ event, children, companion, animate = true }: 
     streak ? ["0deg", "-7deg", "5deg", "-2deg", "0deg"] : ["0deg", "-4deg", "2deg", "0deg", "0deg"] }) : companion ? nod : "0deg";
   const bodyShift = positive ? figure.interpolate({ inputRange: [0, 0.3, 0.55, 0.75, 1], outputRange: streak ? [0, -10, -3, -5, 0] : [0, -7, -2, 0, 0] }) : 0;
 
-  return <View accessibilityLiveRegion="polite" style={[row, { width: "100%", maxWidth: 640, gap: 12, paddingVertical: 8 }]}>
+  return <View accessibilityLiveRegion="polite" style={[row, { width: "100%", maxWidth: 640, gap: compact ? 8 : 12, paddingVertical: compact ? 0 : 4 }]}>
     <Animated.View accessible={false} style={{ width, height, justifyContent: "center", alignItems: "center", transformOrigin: "50% 92%",
       transform: [{ translateY: bodyShift }, { rotate: bodyRotation }] }}>
-      {companion ? <Character language={companion} width={62} /> : <>
+      {companion ? <Character language={companion} width={compact ? 40 : 56} /> : <>
         <Animated.Image accessible={false} source={teacherHead} style={[styles.layer, { tintColor: color.ink, transformOrigin: "65% 43%", transform: [{ rotate: missed ? nod : "0deg" }] }]} />
         <Image accessible={false} source={teacherBody} style={[styles.layer, { tintColor: color.ink }]} />
         <Animated.Image accessible={false} source={teacherWhisk} style={[styles.layer, { tintColor: color.ink, transformOrigin: "19% 58%", transform: [{ rotate: positive && event.outcome !== "recovered" ?
@@ -64,21 +64,21 @@ export function TeacherFeedback({ event, children, companion, animate = true }: 
           book.interpolate({ inputRange: [0, 0.4, 0.7, 1], outputRange: [1, 1.06, 0.98, 1] }) : 1 }] }]} />
       </>}
     </Animated.View>
-    <Animated.View style={[grow, { borderWidth: 1, borderColor: accent, backgroundColor: background, borderRadius: 14, padding: 13,
+    <Animated.View style={[grow, { borderWidth: 1.5, borderColor: accent, backgroundColor: background, borderRadius: 18, padding: compact ? 11 : 14,
       opacity: missed ? 1 : bubble, transformOrigin: "0% 65%", transform: [{ translateX: missed ?
         bubble.interpolate({ inputRange: [0, 0.2, 0.45, 0.7, 1], outputRange: [0, -4, 3, -2, 0] }) :
         bubble.interpolate({ inputRange: [0, 1], outputRange: [-6, 0] }) }, { scale: missed ? 1 : bubble.interpolate({ inputRange: [0, 1], outputRange: [0.98, 1] }) }] }]}>
       <View style={{ position: "absolute", top: "50%", left: -7, marginTop: -6, width: 12, height: 12, borderBottomWidth: 1,
         borderLeftWidth: 1, borderColor: accent, backgroundColor: background, transform: [{ rotate: "45deg" }] }} />
-      {event.outcome !== "ready" && <View style={[row, { gap: 6, marginBottom: 6 }]}>
+      {event.outcome !== "ready" && <View style={[row, { gap: 6, marginBottom: compact ? 2 : 6 }]}>
         <Animated.View style={{ opacity: missed ? 1 : check, transform: [{ scale: missed ? 1 : check.interpolate({ inputRange: [0, 0.65, 1], outputRange: [0.5, 1.18, 1] }) }] }}>
           <Icon name={missed ? "close" : "check"} size={16} tint={accent} />
         </Animated.View>
         <Label strong size={12} style={{ color: accent }}>{label}</Label>
       </View>}
       <Label strong size={15} style={{ color: event.outcome === "ready" ? color.ink : accent }}>{message.title}</Label>
-      <Label muted size={13} style={{ marginTop: 4, lineHeight: 20 }}>{message.text}</Label>
-      {!!children && <View style={{ gap: 3, marginTop: 9 }}>{children}</View>}
+      {!compact && <Label muted size={13} style={{ marginTop: 4, lineHeight: 20 }}>{message.text}</Label>}
+      {!!children && <View style={{ gap: 3, marginTop: compact ? 4 : 9 }}>{children}</View>}
     </Animated.View>
   </View>;
 }

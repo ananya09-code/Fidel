@@ -1,15 +1,15 @@
 import { useState } from "react";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { View } from "react-native";
+import { Image, View } from "react-native";
 import { getLessonWords, type LessonAttempt } from "@/lib/api/learning";
 import type { SentenceExercise } from "@/lib/api/sentences";
-import { listeningIndices, matchingIndices } from "../../web/src/components/learn-ui/lesson/exercise-plan";
 import { topicLabel } from "../../web/src/components/homepage-ui/labels";
 import { LessonSession, toLessonCard } from "./Study";
 import { sampleReviewWords } from "./review-preview-data";
-import { Button, Label, Loading, row } from "./ui";
+import { Loading } from "./ui";
 
 const client = new QueryClient();
+const standInAudio: string | null = Image.resolveAssetSource?.(require("../assets/feedback/correct.wav"))?.uri ?? null;
 const fallbackWords = sampleReviewWords.map((word) => ({ ...word, word: word.text, audioUrl: null }));
 
 export function LessonPreview(props: { lessonId: string; back: () => void; onStepChange: () => void }) {
@@ -18,7 +18,7 @@ export function LessonPreview(props: { lessonId: string; back: () => void; onSte
 
 function PreviewSession({ lessonId, back, onStepChange }: { lessonId: string; back: () => void; onStepChange: () => void }) {
   const [attempt, setAttempt] = useState<LessonAttempt>();
-  const [version, setVersion] = useState(0);
+  const [version] = useState(0);
   const [practiced, setPracticed] = useState<ReadonlySet<string>>(() => new Set());
   const catalog = useQuery({
     queryKey: ["preview-lesson", lessonId],
@@ -27,11 +27,11 @@ function PreviewSession({ lessonId, back, onStepChange }: { lessonId: string; ba
   });
 
   if (catalog.isPending) return <Loading label="Getting vocabulary and pronunciation" />;
-  const words = catalog.data?.words.length ? catalog.data.words.slice(0, 10).map(toLessonCard) : fallbackWords;
+  const loaded = catalog.data?.words.length ? catalog.data.words.slice(0, 10).map(toLessonCard) : fallbackWords;
+  // Sample preview only: with no approved recordings, a chime stands in so the listening screen can still be reviewed.
+  const words = loaded.some((word) => word.audioUrl) || !standInAudio ? loaded : loaded.map((word) => ({ ...word, audioUrl: standInAudio }));
   const category = catalog.data?.lesson.category ?? "greetings";
   const title = topicLabel(category);
-  const listening = listeningIndices(words, "practice")[0];
-  const matching = matchingIndices(words, "practice")[0];
   const greeting = words.find(({ word }) => word.toLowerCase() === "akkam jirta") ?? words.find(({ word }) => word.toLowerCase() === "akkam");
   const sampleSentence: SentenceExercise | undefined = greeting && category === "greetings" ? {
     id: "sample-greeting-sentence", language_code: "om", meaning: "How are you?", meaning_amharic: "እንዴት ነህ?",
@@ -50,26 +50,12 @@ function PreviewSession({ lessonId, back, onStepChange }: { lessonId: string; ba
     };
   }
 
-  function jump(stage: LessonAttempt["stage"], index = 0) {
-    setPracticed(new Set());
-    setAttempt(freshAttempt(words.length, stage, index));
-    setVersion((value) => value + 1);
-    onStepChange();
-  }
-
   function requireAttempt(id: string) {
     if (!attempt || attempt.id !== id) throw new Error("Start the preview lesson first.");
     return attempt;
   }
 
-  return <View style={{ gap: 14 }}>
-    {!attempt && <View style={[row, { flexWrap: "wrap", gap: 8 }]}>
-      <Button title="Flashcards" onPress={() => jump("vocabulary")} />
-      {listening !== undefined && <Button title="Voice-only" onPress={() => jump("practice", listening)} />}
-      <Button title="Practice" onPress={() => jump("practice")} />
-      {matching !== undefined && <Button title="Matching" onPress={() => jump("practice", matching)} />}
-    </View>}
-    {!attempt && listening === undefined && <Label size={12} muted>Voice-only practice needs an approved recording. The other exercises are ready.</Label>}
+  return <View style={{ gap: 14, flexGrow: 1 }}>
     <LessonSession key={version} language="om" title={title} words={words}
       practiced={practiced} attempt={attempt} preview back={back} onStepChange={onStepChange}
       onStart={async (size) => freshAttempt(size)}
@@ -96,6 +82,5 @@ function PreviewSession({ lessonId, back, onStepChange }: { lessonId: string; ba
           setPracticed((previous) => new Set([...previous, ...value.answers.map((answer) => answer.question_id)]));
           setAttempt(undefined);
         }
-      }} />
-  </View>;
+      }} />  </View>;
 }
