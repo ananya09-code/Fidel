@@ -4,8 +4,6 @@ import type { DashboardSummary } from "@/lib/api/dashboard";
 import type { DictionaryWord } from "@/lib/api/words";
 import { learningLanguages, type LearningLanguage } from "@/lib/languages";
 import { studyWeek } from "@/lib/weekly-streak";
-import type { QuestItem } from "@/lib/api/quests";
-import { QuestCard } from "./QuestCard";
 import { Character } from "./Character";
 import { Audio, Button, Icon, Label, Loading, Press, Problem, ProgressRing, row, usePalette, WordText } from "./ui";
 
@@ -16,12 +14,12 @@ type Props = {
   name?: string;
   word: Loadable<DictionaryWord | null>;
   quiz: Loadable<{ due_count: number; active_session?: unknown }>;
-  quest?: QuestItem;
+  /** Leaderboard card, shown where Fidel Quest used to be. */
+  leaderboard?: ReactNode;
   openLesson: (id: string) => void;
   goLearn: () => void;
   goReview: () => void;
   goProfile: () => void;
-  goQuest: () => void;
 };
 
 const topicName = (value: string) => value.replace(/[_-]/g, " ").replace(/^./, (letter) => letter.toUpperCase());
@@ -54,7 +52,7 @@ export function DiamondBand() {
   </View>;
 }
 
-export function HomeScreen({ data, language, name, word, quiz, quest, openLesson, goLearn, goReview, goProfile, goQuest }: Props) {
+export function HomeScreen({ data, language, name, word, quiz, leaderboard, openLesson, goLearn, goReview, goProfile }: Props) {
   const color = usePalette();
   const current = data.current_lesson;
   const goal = Math.max(1, data.daily_word_goal);
@@ -143,9 +141,7 @@ export function HomeScreen({ data, language, name, word, quiz, quest, openLesson
       </Press>
     </Rise>}
 
-    {quest && <Rise order={4}>
-      <QuestCard language={language} quest={quest} onPress={goQuest} />
-    </Rise>}
+    {leaderboard && <Rise order={4}>{leaderboard}</Rise>}
 
     <Rise order={5}>
       <View style={[styles.daily, color.dark ? styles.dailyDark : styles.dailyLight]}>

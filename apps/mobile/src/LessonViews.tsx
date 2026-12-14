@@ -100,7 +100,7 @@ export function FlashcardAudio({ url, paused }: { url: string; paused?: boolean 
   </View>;
 }
 
-function ListenButton({ title, playing, disabled, onPress }: { title: string; playing?: boolean; disabled?: boolean; onPress: () => void }) {
+export function ListenButton({ title, playing, disabled, onPress }: { title: string; playing?: boolean; disabled?: boolean; onPress: () => void }) {
   const color = usePalette();
   const ink = playing || !color.dark ? "#493719" : "#ffe7b7";
   return <Press label={title} disabled={disabled} onPress={onPress} style={[row, { minHeight: 50, gap: 9, borderRadius: 25,
@@ -420,7 +420,7 @@ export function StudyResults({ title, topic, correct, total, missed, children }:
           </View>
         </View>
         {item.audioUrl ? <View style={{ backgroundColor: tones.stack, borderRadius: 22 }}><Audio compact url={item.audioUrl} label={item.word} /></View> :
-          <Label size={11} style={{ maxWidth: 74, textAlign: "right", color: tones.muted }}>No recording yet</Label>}
+          <Label size={11} style={{ textAlign: "right", color: tones.muted }}>No audio yet</Label>}
       </View>)}
     </View> : <View style={[row, { gap: 12, padding: 16, borderRadius: 20, backgroundColor: tones.stack }]}>
       <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: color.gold }}>

@@ -421,13 +421,20 @@ export function Review({ token, language, goLearn, goDictionary, onStepChange, s
     goLearn={goLearn} goDictionary={goDictionary} />;
 }
 
-export function ReviewPractice({ language, active, isQuiz, preview = false, onBack, onStepChange, onAnswer, onFinish, onUpdate }: {
+type ReviewPracticeProps = {
   language: LearningLanguage; active: ReviewSession; isQuiz: boolean; preview?: boolean;
   onBack: () => void; onStepChange: () => void;
   onAnswer: (wordId: string, selectedWordId: string) => Promise<ReviewSession>;
   onFinish: () => Promise<ReviewSession>;
   onUpdate: (session: ReviewSession) => void;
-}) {
+};
+
+/** Same spacing and width as lesson practice, so review questions read the same way. */
+export function ReviewPractice(props: ReviewPracticeProps) {
+  return <View style={{ gap: 14, flexGrow: 1, width: "100%", maxWidth: 680, alignSelf: "center" }}><ReviewPracticeBody {...props} /></View>;
+}
+
+function ReviewPracticeBody({ language, active, isQuiz, preview = false, onBack, onStepChange, onAnswer, onFinish, onUpdate }: ReviewPracticeProps) {
   const playFeedback = useFeedback();
   const [feedback, setFeedback] = useState<Feedback>();
   const [heldWordId, setHeldWordId] = useState<string>();
@@ -498,9 +505,14 @@ export function ReviewPractice({ language, active, isQuiz, preview = false, onBa
             void playFeedback(event.outcome === "correct" ? "correct" : "retry");
           },
         })} />
-      <Button title={save.isPending ? "Saving answer" : "Continue"} kind="gold" icon="arrow" style={{ minHeight: 52, borderRadius: 15 }}
+      <Button title={save.isPending ? "Saving answer" : nextWord ? "Next question" : "See my results"} kind="gold" icon="arrow" style={{ minHeight: 52, borderRadius: 15 }}
         busy={save.isPending} disabled={!feedback}
-        onPress={() => { setHeldWordId(undefined); setSelectedId(undefined); setFeedback(undefined); setReadInstead(undefined); onStepChange(); }} />
+        onPress={() => {
+          const clear = () => { setHeldWordId(undefined); setSelectedId(undefined); setFeedback(undefined); setReadInstead(undefined); };
+          // Last answer: go straight to results, as lesson practice does.
+          if (!nextWord) save.mutate(() => onFinish(), { onSuccess: clear });
+          else { clear(); onStepChange(); }
+        }} />
     </> : <Button title={isQuiz ? "Finish quiz" : "Finish review"} kind="gold" icon="check" busy={save.isPending} onPress={() => save.mutate(() => onFinish())} />}
   </>;
 }

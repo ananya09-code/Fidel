@@ -13,7 +13,6 @@ const stops = [
   { destination: "Learn", title: "Follow your path", body: "Pick a topic and finish its words to move forward. You can pause a lesson and continue later." },
   { destination: "Dictionary", title: "Keep words close", body: "Search any word, hear it, and add it to your reviews." },
   { destination: "Review", title: "Bring words back", body: "Quizzes return words right when you’re about to forget them." },
-  { destination: "Quest", title: "Use words in the village", body: "Short Quest conversations let you reply with words you’ve learned." },
 ] as const;
 
 export type TourDestination = typeof stops[number]["destination"];
@@ -41,7 +40,7 @@ export function LearnerTour({ language, goal, onVisit, onClose }: {
   const stop = stops[index];
   const guide = characterFor(language, "student");
   const lastStop = index === stops.length - 1;
-  const spot: TabRect | undefined = stop.destination === "Quest" ? undefined : getTabRect(stop.destination as BottomTab);
+  const spot: TabRect | undefined = getTabRect(stop.destination as BottomTab);
   const body = stop.destination === "Home" ? `${stop.body} Your goal is ${goal} words a day.` : stop.body;
 
   useEffect(() => onTabRects(() => setVersion((value) => value + 1)), []);
