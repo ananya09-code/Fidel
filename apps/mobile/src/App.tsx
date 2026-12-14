@@ -279,10 +279,10 @@ function Learner({ token, onSignOut, offline }: { token: ApiToken; onSignOut: ()
         quest ? <Quest token={token} language={language} goDictionary={setQuestWords} /> :
         tab === "Home" ? <Home key={language} token={token} language={language} name={user?.firstName || user?.fullName || user?.username || undefined}
           offline={offline} openLesson={openLesson} goLearn={() => setTab("Learn")}
-          goReview={() => setTab("Review")} goProfile={() => setTab("Profile")}
+          goReview={() => setTab("Review")} goProfile={() => setTab("Profile")} goQuest={() => { setTab("Learn"); setQuest(true); }}
           leaderboard={showLeaderboard ? <LeaderboardEntry token={token} language={language} onOpen={() => setLeaderboard(true)} /> : undefined} /> :
         tab === "Learn" ? <Learn key={language} token={token} language={language} openLesson={openLesson} goReview={() => setTab("Review")}
-          goDictionary={() => openDictionary()}
+          goDictionary={() => openDictionary()} goQuest={() => setQuest(true)}
           leaderboard={showLeaderboard ? <LeaderboardEntry token={token} language={language} onOpen={() => setLeaderboard(true)} /> : undefined} /> :
         tab === "Review" ? <Review key={language} token={token} language={language} goLearn={() => setTab("Learn")} goDictionary={() => openDictionary()}
           onStepChange={scrollTop} startImmediately={startReviewFromDictionary} onAutoStartHandled={() => setStartReviewFromDictionary(false)} /> :

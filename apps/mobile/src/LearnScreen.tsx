@@ -1,20 +1,26 @@
 import { useState, type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import type { LearningPathResponse, ProgressSummary } from "@/lib/api/learning";
+import type { QuestItem } from "@/lib/api/quests";
 import { Character } from "./Character";
 import { Rise } from "./HomeScreen";
+import { QuestCard } from "./QuestCard";
 import { Button, Icon, Label, Press, row, usePalette } from "./ui";
 
 type Props = {
   path: LearningPathResponse;
-  /** Leaderboard card, shown where Fidel Quest used to be. */
+  /** Leaderboard card, shown when the leaderboard is switched on. */
   leaderboard?: ReactNode;
+  /** The next unfinished Fidel Quest conversation, if any. */
+  quest?: QuestItem;
+  /** Opens the Fidel Quest village. Without it, the Quest card is hidden. */
+  goQuest?: () => void;
   progress: ProgressSummary;
   openLesson: (id: string) => void;
   goReview: () => void;
 };
 
-export function LearnScreen({ path, progress, openLesson, goReview, leaderboard }: Props) {
+export function LearnScreen({ path, progress, openLesson, goReview, leaderboard, quest, goQuest }: Props) {
   const color = usePalette();
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const lessons = path.levels.flatMap((level) => level.lessons);
@@ -81,7 +87,10 @@ export function LearnScreen({ path, progress, openLesson, goReview, leaderboard 
         </View>
       </Rise>
 
-      {leaderboard && <Rise order={2}>{leaderboard}</Rise>}
+      {(leaderboard || goQuest) && <Rise order={2}><View style={{ gap: 16 }}>
+        {leaderboard}
+        {goQuest && <QuestCard language={path.language_code} quest={quest} onPress={goQuest} />}
+      </View></Rise>}
 
       {path.levels.map((level, levelIndex) => {
         const done = level.lessons.filter((lesson) => completed.has(lesson.id)).length;
