@@ -1,6 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dictionaryMeanings, dictionaryTopics, selectDictionaryWords } from "../src/dictionary-state.ts";
+import { dictionaryMeanings, dictionaryTopics, missingQuestSearches, selectDictionaryWords } from "../src/dictionary-state.ts";
+
+test("quest search uses missing terms and their distinct accepted spellings in conversation order", () => {
+  const required = [
+    { key: "coffee", text: "buna", alternatives: [] },
+    { key: "thanks", text: "galatoomi", alternatives: ["galatoomaa", "galatoomi"] },
+    { key: "water", text: "bishaan", alternatives: [] },
+  ];
+  assert.deepEqual(missingQuestSearches({ required, missing_words: ["water", "thanks"] }), ["galatoomi", "galatoomaa", "bishaan"]);
+  assert.deepEqual(missingQuestSearches({ required, missing_words: [] }), []);
+});
 
 const words = [{ id: "first" }, { id: "second" }];
 const states = new Map([["second", { is_favorite: true }], ["off-page", { is_favorite: true }]]);

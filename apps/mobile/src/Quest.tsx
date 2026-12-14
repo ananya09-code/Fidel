@@ -7,7 +7,7 @@ import { QuestChat } from "./QuestChat";
 import { QuestVillageScreen } from "./QuestVillageScreen";
 import { Button, Loading, Problem } from "./ui";
 
-export function Quest({ token, language, goDictionary }: Course & { goDictionary: () => void }) {
+export function Quest({ token, language, goDictionary }: Course & { goDictionary: (words: string[]) => void }) {
   const client = useQueryClient();
   const overview = useQuery({ queryKey: ["quests", language], queryFn: ({ signal }) => getQuests(token, language, signal) });
   const [selected, setSelected] = useState<string>();

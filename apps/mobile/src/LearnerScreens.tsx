@@ -8,7 +8,6 @@ import { getQuests } from "@/lib/api/quests";
 import { getWords } from "@/lib/api/words";
 import { learningLanguages, type LearningLanguage } from "@/lib/languages";
 import { studyWeek } from "@/lib/weekly-streak";
-import { characterForQuest } from "@/lib/character-cast";
 import type { ApiToken } from "./api";
 import { Character } from "./Character";
 import { HomeScreen } from "./HomeScreen";
@@ -82,12 +81,11 @@ export function Home({ token, language, name, offline, openLesson, goLearn, goRe
     </Card>;
   }
   const nextQuest = quests.data?.quests.find((item) => !item.state?.completed);
-  const cast = nextQuest && characterForQuest(language, nextQuest.id, nextQuest.character);
+
   return <HomeScreen data={dashboard.data} language={language} name={name}
     word={{ data: word.data, pending: word.isPending, error: word.error, retry: () => void word.refetch() }}
     quiz={{ data: quiz.data, pending: quiz.isPending, error: quiz.error, retry: () => void quiz.refetch() }}
-    quest={nextQuest && cast ? { id: nextQuest.id, title: nextQuest.title, locked: nextQuest.locked,
-      missingWords: nextQuest.missing_words.length, name: cast.name } : undefined}
+    quest={nextQuest}
     openLesson={openLesson} goLearn={goLearn} goReview={goReview} goProfile={goProfile} goQuest={goQuest} />;
 }
 
@@ -112,7 +110,8 @@ function HomeLoading() {
 export function Learn({ token, language, openLesson, goReview, goQuest }: Course & { openLesson: (id: string) => void; goReview: () => void; goDictionary: () => void; goQuest: () => void }) {
   const path = useQuery({ queryKey: ["path", language], queryFn: ({ signal }) => getLearningPath(language, signal) });
   const progress = useQuery({ queryKey: ["progress", language], queryFn: ({ signal }) => getProgress(token, language, signal) });
+  const quests = useQuery({ queryKey: ["quests", language], queryFn: ({ signal }) => getQuests(token, language, signal) });
   if (path.isPending || progress.isPending) return <Loading label="Loading your learning path" />;
   if (path.error || progress.error || !path.data || !progress.data) return <Problem error={path.error ?? progress.error} retry={() => { void path.refetch(); void progress.refetch(); }} />;
-  return <LearnScreen path={path.data} progress={progress.data} openLesson={openLesson} goReview={goReview} goQuest={goQuest} />;
+  return <LearnScreen quest={quests.data?.quests.find((item) => !item.state?.completed)} path={path.data} progress={progress.data} openLesson={openLesson} goReview={goReview} goQuest={goQuest} />;
 }

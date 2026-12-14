@@ -4,6 +4,7 @@ import type { QuestItem, QuestOverview } from "@/lib/api/quests";
 import { characterForQuest } from "@/lib/character-cast";
 import { learningLanguages, type LearningLanguage } from "@/lib/languages";
 import { CharacterAvatar } from "./Character";
+import { missingQuestSearches } from "./dictionary-state";
 import { Rise } from "./HomeScreen";
 import { Audio, Button, Icon, Label, Press, row, usePalette, WordText } from "./ui";
 
@@ -11,7 +12,7 @@ type Props = {
   overview: QuestOverview;
   language: LearningLanguage;
   onEnter: (quest: QuestItem) => void;
-  goDictionary: () => void;
+  goDictionary: (words: string[]) => void;
   pending?: boolean;
 };
 
@@ -26,8 +27,10 @@ export function QuestVillageScreen({ overview, language, onEnter, goDictionary, 
   const [inspected, setInspected] = useState<string>();
   const [limit, setLimit] = useState(12);
   const next = overview.quests.find((quest) => !quest.state?.completed) ?? overview.quests.at(-1);
+  const searches = next ? missingQuestSearches(next) : [];
   const guide = next ? characterForQuest(language, next.id, next.character) : undefined;
   const visited = overview.quests.filter((quest) => quest.state?.completed).length;
+  const compact = mapWidth < 400;
   const scale = mapWidth / 680;
   const word = overview.bank.find((entry) => entry.id === inspected);
 
@@ -51,7 +54,7 @@ export function QuestVillageScreen({ overview, language, onEnter, goDictionary, 
         <View onLayout={(event) => setMapWidth(event.nativeEvent.layout.width)} style={[styles.map, { backgroundColor: color.paper }]}>
           <Image source={color.dark ? require("../assets/quest/village-dark.png") : require("../assets/quest/village.png")}
             resizeMode="stretch" style={styles.mapImage} />
-          <View style={styles.trailTag}><Label strong size={11} style={{ color: "#f8faf7" }}>The village trail</Label></View>
+          <View style={styles.trailTag}><Label strong size={12} style={{ color: "#f8faf7" }}>The village trail</Label></View>
           {overview.quests.slice(0, houses.length).map((quest, index) => {
             const house = houses[index];
             const name = characterForQuest(language, quest.id, quest.character).name;
@@ -60,15 +63,15 @@ export function QuestVillageScreen({ overview, language, onEnter, goDictionary, 
             const open = done || !quest.locked;
             return <Press key={quest.id} label={`${quest.title} with ${name}${done ? ", visited" : quest.locked ? ", locked" : ""}`}
               disabled={pending || !open} dimDisabled={false} onPress={() => onEnter(quest)}
-              style={[styles.house, { left: house.x * scale - 44, top: house.y * scale - 38 }]}>
+              style={[styles.house, compact && { height: 62 }, { left: house.x * scale - 44, top: house.y * scale - (compact ? 31 : 44) }]}>
               <View style={[styles.badge, isNext && styles.badgeNext, {
                 backgroundColor: open ? color.gold : color.panel, borderColor: isNext ? color.panel : open ? color.gold : color.line }]}>
                 {done || quest.locked ? <Icon name={done ? "check" : "lock"} size={13} tint={done ? color.goldInk : color.muted} /> :
                   <Label strong size={12} style={{ color: color.goldInk }}>{index + 1}</Label>}
               </View>
-              <View style={[styles.houseLabel, { backgroundColor: color.panel, borderColor: isNext ? color.gold : color.line, opacity: open ? 1 : 0.86 }]}>
-                <Label strong size={11} numberOfLines={2} style={styles.center}>{quest.title}</Label>
-                <Label muted size={10}>{name}</Label>
+              <View style={[styles.houseLabel, compact && { paddingHorizontal: 3 }, { backgroundColor: color.panel, borderColor: isNext ? color.gold : color.line, opacity: open ? 1 : 0.86 }]}>
+                {!compact && <Label strong size={12} numberOfLines={2} style={styles.center}>{quest.title}</Label>}
+                <Label strong={compact} muted={!compact} size={12} numberOfLines={1}>{name}</Label>
               </View>
             </Press>;
           })}
@@ -94,7 +97,7 @@ export function QuestVillageScreen({ overview, language, onEnter, goDictionary, 
         {next.required.length > 0 && <View style={styles.pack}>
           <View style={[row, styles.between]}>
             <Text style={[styles.kicker, { color: color.muted }]}>PACK FOR THIS CHAT</Text>
-            <Label muted size={12}>{next.required.length - next.missing_words.length} of {next.required.length} words</Label>
+            <Label muted size={12}>{next.required.length - next.missing_words.length} of {next.required.length} {next.required.length === 1 ? "word" : "words"}</Label>
           </View>
           <View style={styles.chips}>
             {next.required.map((term) => {
@@ -103,7 +106,7 @@ export function QuestVillageScreen({ overview, language, onEnter, goDictionary, 
                 <Icon name={missing ? "lock" : "check"} size={13} tint={missing ? color.muted : color.success} />
                 <View>
                   <WordText size={15}>{term.text}</WordText>
-                  <Label muted size={11}>{term.english} · {term.amharic}</Label>
+                  <Label muted size={12}>{term.english} · {term.amharic}</Label>
                 </View>
               </View>;
             })}
@@ -113,7 +116,7 @@ export function QuestVillageScreen({ overview, language, onEnter, goDictionary, 
         {next.reasons.map((reason) => <Label key={reason} muted size={12}>{reason}</Label>)}
         <Button primary title={next.state?.completed ? "Revisit conversation" : next.state ? "Continue conversation" : "Start conversation"}
           icon="arrow" busy={pending} disabled={pending || (next.locked && !next.state?.completed)} onPress={() => onEnter(next)} style={styles.wide} />
-        {next.missing_words.length > 0 && <Button kind="quiet" title="Find the missing words" icon="arrow" onPress={goDictionary} />}
+        {searches.length > 0 && <Button kind="quiet" title="Find the missing words" icon="arrow" onPress={() => goDictionary(searches)} />}
       </View>
     </Rise>}
 
@@ -140,7 +143,7 @@ export function QuestVillageScreen({ overview, language, onEnter, goDictionary, 
               <WordText size={20}>{word.text}</WordText>
               <Label size={13}>{word.meaning} · {word.amharic ?? "Amharic not available yet"}</Label>
             </View>
-            {word.audio_url ? <Audio url={word.audio_url} label={word.text} compact /> : <Label muted size={11}>No recording yet</Label>}
+            {word.audio_url ? <Audio url={word.audio_url} label={word.text} compact /> : <Label muted size={12}>No recording yet</Label>}
           </View>}
           {overview.bank.length > limit && <Button title="More words" kind="quiet" onPress={() => setLimit(limit + 12)} />}
         </> : <Label muted size={13}>Learn a word to start filling your pouch.</Label>}
@@ -152,7 +155,7 @@ export function QuestVillageScreen({ overview, language, onEnter, goDictionary, 
 const styles = StyleSheet.create({
   page: { gap: 18 },
   intro: { gap: 4 },
-  kicker: { fontFamily: "ManropeBold", fontSize: 11, letterSpacing: 1.3 },
+  kicker: { fontFamily: "ManropeBold", fontSize: 12, letterSpacing: 1.3 },
   pageTitle: { fontFamily: "Merriweather", fontSize: 28, lineHeight: 38, letterSpacing: -0.7 },
   progressRow: { gap: 10, marginTop: 8 },
   track: { flex: 1, height: 6, borderRadius: 3, overflow: "hidden" },
@@ -162,7 +165,7 @@ const styles = StyleSheet.create({
   mapImage: { width: "100%", height: "100%" },
   trailTag: { position: "absolute", top: 10, alignSelf: "center", backgroundColor: "#193b31", paddingHorizontal: 14, paddingVertical: 4, borderRadius: 12 },
   house: { position: "absolute", width: 88, height: 96, alignItems: "center", justifyContent: "space-between" },
-  badge: { alignSelf: "flex-end", width: 28, height: 28, borderRadius: 14, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  badge: { width: 28, height: 28, borderRadius: 14, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   badgeNext: { borderWidth: 3, width: 32, height: 32, borderRadius: 16 },
   houseLabel: { alignItems: "center", paddingHorizontal: 7, paddingVertical: 4, borderRadius: 10, borderWidth: 1, maxWidth: 88 },
   center: { textAlign: "center" },

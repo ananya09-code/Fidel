@@ -8,6 +8,7 @@ import type { QuestOverview } from "@/lib/api/quests";
 import type { VocabularyStateUpdate } from "@/lib/api/vocabulary";
 import { HomeScreen } from "./HomeScreen";
 import { LearnScreen } from "./LearnScreen";
+import { sampleReviewWords } from "./review-preview-data";
 import { QuestChat } from "./QuestChat";
 import { QuestVillageScreen } from "./QuestVillageScreen";
 import { ReviewPreview } from "./ReviewPreview";
@@ -17,6 +18,7 @@ import { sampleIdentity, sampleProfileProgress, sampleSettings, sampleStudyActiv
 import type { AccountSettingsDraft } from "./account-settings-state";
 import { PracticePattern, ProfileLinks, ProfileScreen } from "./ProfileScreen";
 import { SettingsScreen } from "./SettingsScreen";
+import { FeedbackContext } from "./feedback";
 import { LessonPreview } from "./LessonPreview";
 import { FeedbackControl } from "./FeedbackControl";
 import { AppHeader } from "./AppHeader";
@@ -112,13 +114,36 @@ export function HomePreview({ onPreviewAccount, onPreviewStartup, finishedSetup 
   const color = appearance === "system" ? devicePalette : palettes[appearance];
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const [conversation, setConversation] = useState(false);
+  const [questWords, setQuestWords] = useState<string[]>();
   const [questStep, setQuestStep] = useState(0);
+  const [metGuide, setMetGuide] = useState(false);
   const [previewName, setPreviewName] = useState("");
   const [previewFeedback, setPreviewFeedback] = useState<string>();
   const [topic, setTopic] = useState<string>();
   const [practiceWordId, setPracticeWordId] = useState<string>();
   const [dictionaryStates, setDictionaryStates] = useState<DictionaryStates>(sampleDictionaryStates);
+  const chatState = {
+    version: 1, step_index: questStep, completed: questStep >= 2,
+    answers: [{ step_id: "name", value: previewName, text: previewName },
+      { step_id: "hello", value: previewQuests.bank[0].id, text: "Akkam" }].slice(0, questStep),
+  };
+  const village = metGuide ? {
+    ...previewQuests,
+    quests: previewQuests.quests.map((quest) => {
+      if (quest.id === "intro") return { ...quest, state: { ...chatState, completed: true, step_index: 2 } };
+      if (quest.id !== "cafe") return quest;
+      const required = sampleReviewWords.filter(({ id }) => id === "coffee" || id === "milk")
+        .map((word) => ({ key: word.id, text: word.text, english: word.meaning, amharic: word.amharic ?? "", alternatives: [] }));
+      return { ...quest, required, missing_words: required.map((term) => term.key), reasons: ["Collect these words for the caf\u00e9."] };
+    }),
+  } : previewQuests;
+  const nextQuest = village.quests.find((quest) => !quest.state?.completed);
   const tab = page === "Quest" ? "Learn" : page;
+  const visitVillage = () => {
+    setQuestWords(undefined);
+    setConversation(false);
+    setPage("Quest");
+  };
   const hasBottomNavigation = !settingsOpen && !lessonId;
   const openLesson = (id: string) => { setPage("Learn"); setLessonId(id); };
   const closeLesson = () => setLessonId(undefined);
@@ -136,7 +161,7 @@ export function HomePreview({ onPreviewAccount, onPreviewStartup, finishedSetup 
     const back = BackHandler.addEventListener("hardwareBackPress", () => { setLessonId(undefined); return true; });
     return () => back.remove();
   }, [lessonId]);
-  return <Theme.Provider value={color}><SafeAreaView edges={hasBottomNavigation ? ["top", "left", "right"] : undefined} style={{ flex: 1, backgroundColor: color.tint }}>
+  return <Theme.Provider value={color}><FeedbackContext.Provider value={preferences}><SafeAreaView edges={hasBottomNavigation ? ["top", "left", "right"] : undefined} style={{ flex: 1, backgroundColor: color.tint }}>
     <StatusBar barStyle={color.dark ? "light-content" : "dark-content"} />
     <View style={{ paddingLeft: 14, paddingRight: 8, minHeight: 58, borderBottomWidth: 1, borderColor: color.line, justifyContent: "center" }}>
       <View style={[row, { gap: 6 }]}>
@@ -150,14 +175,11 @@ export function HomePreview({ onPreviewAccount, onPreviewStartup, finishedSetup 
         </View>}
       </View>
     </View>
-    <ScrollView ref={scroll} key={lessonId ?? (settingsOpen ? "Settings" : `${page}-${conversation}`)} style={{ backgroundColor: color.paper }} keyboardShouldPersistTaps="handled"
+    <ScrollView ref={scroll} key={lessonId ?? (settingsOpen ? "Settings" : `${page}-${conversation}-${!!questWords}`)} style={{ backgroundColor: color.paper }} keyboardShouldPersistTaps="handled"
       contentContainerStyle={{ width: "100%", alignSelf: "center", maxWidth: lessonId ? 680 : settingsOpen || page === "Profile" || page === "Review" || page === "Dictionary" ? 1164 : 560,
-        padding: 18, paddingBottom: 40 + (hasBottomNavigation ? navigationHeight : 0), flexGrow: page === "Home" && !lessonId && !settingsOpen ? 1 : 0 }}>
-      {page !== "Home" && <View style={{ marginBottom: 18 }}><Label size={12} muted>Sample data · design preview</Label></View>}
-      {page === "Learn" && !lessonId && !settingsOpen && <View style={[row, { flexWrap: "wrap", marginBottom: 16 }]}>
-        <Button title="Preview sign-in and setup" icon="arrow" onPress={onPreviewAccount} />
-        <Button title="Preview launch states" onPress={onPreviewStartup} />
-      </View>}
+        padding: 18, paddingBottom: lessonId ? 18 : 40 + (hasBottomNavigation ? navigationHeight : 0),
+        flexGrow: lessonId || (page === "Home" && !settingsOpen) ? 1 : 0 }}>
+
       {lessonId ? <LessonPreview lessonId={lessonId} back={closeLesson} onStepChange={scrollTop} /> :
         settingsOpen ? <SettingsScreen initial={preferences} preview onAppearance={setAppearanceDraft}
         onSave={async (next) => { setPreferences(next); setAppearanceDraft(undefined); return next; }}
@@ -176,29 +198,35 @@ export function HomePreview({ onPreviewAccount, onPreviewStartup, finishedSetup 
           learned_words: 0, lessons_completed: 0, current_lesson: null } : data}
           language={finishedSetup?.learning_language ?? "om"} name={sampleIdentity.name}
           word={{ data: !finishedSetup || finishedSetup.learning_language === "om" ? word : null }} quiz={{ data: { due_count: 0 } }}
-        quest={{ id: "intro", title: "Meet your guide", locked: false, missingWords: 0, name: "Hawwii" }}
-        openLesson={openLesson} goLearn={() => setPage("Learn")} goReview={openReview} goProfile={() => setPage("Profile")} goQuest={() => { setConversation(false); setPage("Quest"); }} /> :
-        page === "Learn" ? <LearnScreen path={previewPath} progress={previewProgress} openLesson={openLesson} goReview={openReview} goQuest={() => { setConversation(false); setPage("Quest"); }} /> :
-        <View style={{ gap: 16 }}><Press label={conversation ? "Back to village" : "Back to Learn"} onPress={() => conversation ? setConversation(false) : setPage("Learn")}>
-          <Label muted size={13}>← Back to {conversation ? "village" : "Learn"}</Label></Press>
-          {conversation ? <QuestChat sample language="om" item={previewChatItem} bank={previewQuests.bank} ownName={previewName}
-            state={{ version: 1, step_index: questStep, completed: questStep >= 2,
-              answers: [{ step_id: "name", value: previewName, text: previewName }, { step_id: "hello", value: previewQuests.bank[0].id, text: "Akkam" }].slice(0, questStep) }}
+        quest={nextQuest}
+        openLesson={openLesson} goLearn={() => setPage("Learn")} goReview={openReview} goProfile={() => setPage("Profile")} goQuest={visitVillage} /> :
+        page === "Learn" ? <LearnScreen quest={nextQuest} path={previewPath} progress={previewProgress} openLesson={openLesson} goReview={openReview} goQuest={visitVillage} /> :
+        <View style={{ gap: 16 }}><Press label={questWords || conversation ? "Back to village" : "Back to Learn"} onPress={() => questWords ? setQuestWords(undefined) : conversation ? setConversation(false) : setPage("Learn")}>
+          <Label muted size={13}>← Back to {questWords || conversation ? "village" : "Learn"}</Label></Press>
+          {questWords ? <DictionaryPreview questWords={questWords} states={dictionaryStates} onSave={saveWord}
+            onPractice={(id) => { setQuestWords(undefined); openReview(id); }} /> :
+          conversation ? <QuestChat sample language="om" item={previewChatItem} bank={previewQuests.bank} ownName={previewName}
+            state={chatState}
             pending={false} feedback={previewFeedback} onLeave={() => setConversation(false)}
             onName={(name) => { setPreviewName(name); setPreviewFeedback(undefined); setQuestStep(1); }}
-            onWord={(id) => { if (id === previewQuests.bank[0].id) { setPreviewFeedback(undefined); setQuestStep(2); } else setPreviewFeedback("Close! To greet someone, try the word for hello."); }} />
-            : <QuestVillageScreen overview={previewQuests} language="om" onEnter={() => { setQuestStep(0); setPreviewName(""); setPreviewFeedback(undefined); setConversation(true); }} goDictionary={openDictionary} />}
+            onWord={(id) => { if (id === previewQuests.bank[0].id) { setPreviewFeedback(undefined); setQuestStep(2); setMetGuide(true); } else setPreviewFeedback("Close! To greet someone, try the word for hello."); }} />
+            : <QuestVillageScreen overview={village} language="om" onEnter={() => { setQuestStep(0); setPreviewName(""); setPreviewFeedback(undefined); setConversation(true); }} goDictionary={setQuestWords} />}
         </View>}
-      {page === "Home" && !lessonId && !settingsOpen && <Label size={11} muted style={{ marginTop: 22, textAlign: "center" }}>Sample data · design preview</Label>}
+      {page === "Learn" && !lessonId && !settingsOpen && <View style={[row, { flexWrap: "wrap", marginTop: 16 }]}>
+        <Button title="Preview sign-in and setup" icon="arrow" onPress={onPreviewAccount} />
+        <Button title="Preview launch states" onPress={onPreviewStartup} />
+      </View>}
+      <Label size={12} muted style={{ marginTop: 22, textAlign: "center" }}>Sample data · design preview</Label>
     </ScrollView>
     {hasBottomNavigation && <BottomNavigation active={tab} onLayout={({ nativeEvent }) => setNavigationHeight(nativeEvent.layout.height)} onSelect={(name) => {
       if (name === tab && page !== "Quest") return;
       setConversation(false);
+      setQuestWords(undefined);
       if (name === "Review") openReview();
       else if (name === "Dictionary") openDictionary();
       else setPage(name);
     }} />}
     {tourOpen && <LearnerTour language={preferences.learning_language} goal={preferences.daily_goal_words}
       onVisit={setPage} onClose={async () => setTourOpen(false)} />}
-  </SafeAreaView></Theme.Provider>;
+  </SafeAreaView></FeedbackContext.Provider></Theme.Provider>;
 }

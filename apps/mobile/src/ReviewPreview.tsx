@@ -35,7 +35,7 @@ export function ReviewPreview({ goLearn, goDictionary, scrollTop, practiceWordId
   }
 
   if (mode && current) return <QueryClientProvider client={client}>
-    <ReviewPractice active={current} isQuiz={mode === "spaced"} preview onStepChange={scrollTop}
+    <ReviewPractice language="om" active={current} isQuiz={mode === "spaced"} preview onStepChange={scrollTop}
       onBack={() => { setMode(undefined); scrollTop(); }}
       onAnswer={async (wordId, selectedWordId) => {
         const answers = [...current.answers.filter((answer) => answer.word_id !== wordId), { word_id: wordId, is_correct: wordId === selectedWordId }];

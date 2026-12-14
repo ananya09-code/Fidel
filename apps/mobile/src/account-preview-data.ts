@@ -4,7 +4,7 @@ import type { AccountSettingsDraft } from "./account-settings-state";
 export const sampleSettings: AccountSettingsDraft = {
   learning_language: "om", interface_language: "en", proficiency_level: "beginner", daily_goal_words: 10,
   reminders_enabled: true, quiz_notifications_enabled: false, streak_notifications_enabled: true,
-  reminder_time: "19:00", sound_enabled: true, sound_volume: 75, haptics_enabled: false, appearance: "system",
+  reminder_time: "19:00", sound_enabled: true, sound_volume: 75, haptics_enabled: true, appearance: "system",
 };
 
 export const sampleIdentity = {

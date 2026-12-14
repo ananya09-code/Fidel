@@ -85,7 +85,7 @@ function Tab({ name, icon, title, selected, reduced, onPress }: { name: BottomTa
     <Animated.View style={[styles.iconSlot, { transform: [{ scale: lift.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] }) }] }]}>
       <Icon name={icon} size={21} tint={selected ? color.goldInk : color.muted} />
     </Animated.View>
-    <Label size={11} strong={selected} muted={!selected} style={styles.label}>{title}</Label>
+    <Label size={12} strong={selected} muted={!selected} style={styles.label}>{title}</Label>
   </Press></View>;
 }
 

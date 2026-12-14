@@ -1,10 +1,10 @@
 import { useMemo, useRef, useState } from "react";
-import { View } from "react-native";
+import { Text, View } from "react-native";
 import { shuffleExercise } from "../../web/src/components/learn-ui/lesson/exercise-plan";
 import type { EncouragementEvent } from "../../web/src/components/learn-ui/lesson/encouragement";
 import { useFeedback } from "./feedback";
 import { TeacherFeedback } from "./TeacherFeedback";
-import { Button, Card, grow, Icon, Label, Press, Problem, row, usePalette, WordText } from "./ui";
+import { Button, grow, Icon, Label, Press, Problem, row, usePalette, WordText } from "./ui";
 
 export type MatchingWord = { id: string; text: string; meaning: string; amharic: string | null };
 
@@ -87,28 +87,54 @@ export function MatchingRound({ words, initialAnswers, onAnswer, onComplete, com
     const wrong = missedPair?.[side] === word.id;
     const missed = done && results[word.id] === false;
     const label = side === "word" ? word.text : `${word.meaning}, ${word.amharic ?? "Amharic translation unavailable"}`;
+    const ink = wrong ? color.error : done ? color.success : color.ink;
+    const background = selected ? color.dark ? "#3a3229" : "#fdf3df" : wrong ? color.errorBg : done ? color.dark ? "#202a23" : "#eef5ef" : color.panel;
+    const border = selected ? color.gold : wrong ? color.error : done ? color.dark ? "#36503d" : "#cfe3d4" : color.line;
     return <Press key={`${side}-${word.id}`} onPress={() => void choose(side, word.id)} disabled={saving || done || completing} dimDisabled={false}
       selected={selected} label={`${label}${missed ? ", saved for review" : done ? ", matched" : wrong ? ", incorrect pair" : ""}`}
-      style={[row, grow, { minHeight: 70, padding: 9, borderWidth: selected ? 2 : 1, borderColor: wrong ? color.error : selected ? color.gold : color.line,
-        borderRadius: 8, backgroundColor: wrong ? color.errorBg : done ? color.tint : color.panel }]}>
-      <View style={grow}>{side === "word" ? <WordText size={18} selectable={false}>{word.text}</WordText> :
-        <><Label size={14} strong>{word.meaning}</Label><WordText size={12} selectable={false}>{word.amharic ?? "Translation unavailable"}</WordText></>}</View>
-      {(done || wrong) && <Icon name={missed || wrong ? "close" : "check"} size={16} tint={missed || wrong ? color.error : color.success} />}
+      style={[row, grow, { flexBasis: 0, minHeight: 68, paddingHorizontal: 12, paddingVertical: 10, gap: 4,
+        borderWidth: selected || wrong ? 2 : 1, borderBottomWidth: done ? 1 : 3,
+        borderColor: border, borderRadius: 18, backgroundColor: background, opacity: done ? 0.72 : 1 }]}>
+      <View style={[grow, { gap: 2 }]}>{side === "word" ?
+        <WordText size={word.text.length > 12 ? 15 : 18} selectable={false} style={{ textAlign: "center", color: ink }}>{word.text}</WordText> :
+        <><Label size={15} strong style={{ textAlign: "center", color: ink }}>{word.meaning}</Label>
+          <WordText size={13} selectable={false} style={{ textAlign: "center", color: done || wrong ? ink : color.muted }}>
+            {word.amharic ?? "Translation unavailable"}</WordText></>}</View>
+      {(done || wrong) && <View style={{ position: "absolute", top: 6, right: 7, width: 18, height: 18, borderRadius: 9,
+        alignItems: "center", justifyContent: "center", backgroundColor: wrong ? color.error : color.success }}>
+        <Icon name={wrong ? "close" : "check"} size={11} tint={color.panel} />
+      </View>}
     </Press>;
   }
 
-  return <Card style={{ gap: 14 }}>
-    {!error && <TeacherFeedback event={reaction ?? { id: "matching", outcome: complete ? "complete" : "ready", turn: 0 }} animate={!!reaction}>
-      {lastWord && <><Label>{lastWord.text} — {lastWord.meaning}</Label><WordText size={14}>{lastWord.amharic ?? "Translation unavailable"}</WordText></>}
-    </TeacherFeedback>}
-    {saving && <View accessibilityLiveRegion="polite"><Label muted>Saving your answer…</Label></View>}
-    <Label muted size={13}>{matched.size} / {words.length} pairs</Label>
-    <View style={row}>
-      <Label muted size={12} style={grow}>Words</Label><Label muted size={12} style={grow}>English · Amharic</Label>
+  const kicker = { fontFamily: "ManropeBold", fontSize: 11, letterSpacing: 1.3, color: color.muted, textAlign: "center" } as const;
+  return <View style={{ gap: 10, flexGrow: 1 }}>
+    <View style={{ minHeight: 88, justifyContent: "center" }}>
+      {error ? <Problem error={error} /> : reaction ? <TeacherFeedback compact event={reaction}>
+        {lastWord && <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
+          <WordText size={14}>{lastWord.text}</WordText>
+          <Label size={13} muted>{lastWord.meaning} · {lastWord.amharic ?? "Translation unavailable"}</Label>
+        </View>}
+      </TeacherFeedback> : <View style={[row, { gap: 12, padding: 14, borderRadius: 18, borderWidth: 1, borderColor: color.line, backgroundColor: color.panel }]}>
+        <View style={{ width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: color.gold }}>
+          <Icon name="help" size={16} tint={color.goldInk} />
+        </View>
+        <Label size={14} style={grow}>Tap a word, then its meaning, to make a pair.</Label>
+      </View>}
     </View>
-    {left.map((word, index) => <View key={word.id} style={row}>{tile(word, "word")}{tile(right[index], "meaning")}</View>)}
-    {error && <Problem error={error} />}
-    <Label muted size={12}>First answers count. Missed words stay in review.</Label>
-    <Button title={continueLabel} kind="gold" icon="arrow" disabled={!complete || saving} busy={completing} onPress={onComplete} />
-  </Card>;
+    <View style={[row, { justifyContent: "space-between" }]}>
+      <View accessible accessibilityLabel={`${matched.size} of ${words.length} pairs`} style={[row, { gap: 6 }]}>
+        {words.map((word, index) => <View key={word.id} style={{ width: 9, height: 9, transform: [{ rotate: "45deg" }],
+          backgroundColor: index < matched.size ? color.gold : color.line }} />)}
+        <Label strong size={12} style={{ marginLeft: 4 }}>{matched.size} of {words.length}</Label>
+      </View>
+      <Label muted size={12}>{saving ? "Saving answer\u2026" : "First answers count"}</Label>
+    </View>
+    <View style={[row, { marginTop: 4 }]}>
+      <Text style={[kicker, grow, { flexBasis: 0 }]}>WORD</Text>
+      <Text style={[kicker, grow, { flexBasis: 0 }]}>MEANING</Text>
+    </View>
+    {left.map((word, index) => <View key={word.id} style={[row, { alignItems: "stretch" }]}>{tile(word, "word")}{tile(right[index], "meaning")}</View>)}
+    {complete && <Button title={continueLabel} kind="gold" icon="arrow" style={{ minHeight: 52, borderRadius: 15, marginTop: 6 }} disabled={saving} busy={completing} onPress={onComplete} />}
+  </View>;
 }
