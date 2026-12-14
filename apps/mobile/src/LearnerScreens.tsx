@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Pressable, View } from "react-native";
 import { getDashboard, type DashboardSummary } from "@/lib/api/dashboard";
 import { getLearningPath, getProgress } from "@/lib/api/learning";
+import { getQuests } from "@/lib/api/quests";
 import { getSpacedReviews } from "@/lib/api/reviews";
 import { getWords } from "@/lib/api/words";
 import { learningLanguages, type LearningLanguage } from "@/lib/languages";
@@ -51,16 +52,17 @@ export function Streak({ data, onProfile }: { data: DashboardSummary; onProfile:
   </View>;
 }
 
-export function Home({ token, language, name, offline, openLesson, goLearn, goReview, goProfile, leaderboard }: Course & {
+export function Home({ token, language, name, offline, openLesson, goLearn, goReview, goProfile, goQuest, leaderboard }: Course & {
   name?: string;
   offline: boolean;
-  openLesson: (id: string) => void; goLearn: () => void; goReview: () => void; goProfile: () => void; leaderboard?: ReactNode;
+  openLesson: (id: string) => void; goLearn: () => void; goReview: () => void; goProfile: () => void; goQuest: () => void; leaderboard?: ReactNode;
 }) {
   const dashboard = useQuery({
     queryKey: ["dashboard", language], enabled: !offline,
     queryFn: ({ signal }) => startupRequest(signal, (requestSignal) => getDashboard(token, language, requestSignal)),
   });
   const quiz = useQuery({ queryKey: ["spaced", language], queryFn: ({ signal }) => getSpacedReviews(token, language, signal) });
+  const quests = useQuery({ queryKey: ["quests", language], queryFn: ({ signal }) => getQuests(token, language, signal) });
   const word = useQuery({ queryKey: ["daily-word", language], staleTime: 60 * 60_000, queryFn: async ({ signal }) => {
     const result = await getWords({ language_code: language, audio_available: true, page_size: 100 }, signal);
     const available = result.data.filter((item) => item.audio.available && item.audio.url);
@@ -81,7 +83,7 @@ export function Home({ token, language, name, offline, openLesson, goLearn, goRe
   return <HomeScreen data={dashboard.data} language={language} name={name}
     word={{ data: word.data, pending: word.isPending, error: word.error, retry: () => void word.refetch() }}
     quiz={{ data: quiz.data, pending: quiz.isPending, error: quiz.error, retry: () => void quiz.refetch() }}
-    leaderboard={leaderboard}
+    leaderboard={leaderboard} quest={quests.data?.quests.find((item) => !item.state?.completed)} goQuest={goQuest}
     openLesson={openLesson} goLearn={goLearn} goReview={goReview} goProfile={goProfile} />;
 }
 
@@ -103,10 +105,12 @@ function HomeLoading() {
   </View>;
 }
 
-export function Learn({ token, language, openLesson, goReview, leaderboard }: Course & { openLesson: (id: string) => void; goReview: () => void; goDictionary: () => void; leaderboard?: ReactNode }) {
+export function Learn({ token, language, openLesson, goReview, goQuest, leaderboard }: Course & { openLesson: (id: string) => void; goReview: () => void; goDictionary: () => void; goQuest: () => void; leaderboard?: ReactNode }) {
+  const quests = useQuery({ queryKey: ["quests", language], queryFn: ({ signal }) => getQuests(token, language, signal) });
   const path = useQuery({ queryKey: ["path", language], queryFn: ({ signal }) => getLearningPath(language, signal) });
   const progress = useQuery({ queryKey: ["progress", language], queryFn: ({ signal }) => getProgress(token, language, signal) });
   if (path.isPending || progress.isPending) return <Loading label="Loading your learning path" />;
   if (path.error || progress.error || !path.data || !progress.data) return <Problem error={path.error ?? progress.error} retry={() => { void path.refetch(); void progress.refetch(); }} />;
-  return <LearnScreen path={path.data} progress={progress.data} openLesson={openLesson} goReview={goReview} leaderboard={leaderboard} />;
+  return <LearnScreen path={path.data} progress={progress.data} openLesson={openLesson} goReview={goReview} leaderboard={leaderboard}
+    quest={quests.data?.quests.find((item) => !item.state?.completed)} goQuest={goQuest} />;
 }
