@@ -33,7 +33,9 @@ export function DictionaryPreview({ initialTopic, questWords, states, onSave, on
   const [limit, setLimit] = useState(pageSize);
   const search = query.trim().toLowerCase();
   const matching = sampleDictionaryWords.filter((word) => (!topic || word.category === topic) && (!search ||
-    [word.text, ...word.translations.map((item) => item.meaning)].some((value) => value.toLowerCase().includes(search))));
+    [word.text, ...word.translations.map((item) => item.meaning)].some((value) => value.toLowerCase().includes(search))))
+    // Same order as the words API (alphabetical), so letter sections read correctly in the preview.
+    .sort((a, b) => a.text.toLowerCase().localeCompare(b.text.toLowerCase()));
 
   return <DictionaryScreen questWords={questWords} language="om" words={matching.slice(0, limit)} states={states} categories={sampleDictionaryTopics}
     query={query} topic={topic} total={matching.length} hasMore={matching.length > limit} preview

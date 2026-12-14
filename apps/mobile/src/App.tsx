@@ -19,6 +19,7 @@ import { Dictionary } from "./Dictionary";
 import { Home, Learn } from "./LearnerScreens";
 import { Onboarding, Profile, Settings, SignOut } from "./AccountScreens";
 import { ProfileLinks } from "./ProfileScreen";
+import { Leaderboard, LeaderboardEntry, showLeaderboard } from "./Leaderboard";
 import { Lesson, Review } from "./Study";
 import { Quest } from "./Quest";
 import { HomePreview } from "./HomePreview";
@@ -198,6 +199,7 @@ function Learner({ token, onSignOut, offline }: { token: ApiToken; onSignOut: ()
   const [questWords, setQuestWords] = useState<string[]>();
   const [quest, setQuest] = useState(false);
   const [settings, setSettings] = useState(false);
+  const [leaderboard, setLeaderboard] = useState(false);
   const [appearanceDraft, setAppearanceDraft] = useState<"light" | "dark" | "system">();
   const [topic, setTopic] = useState<string>();
   const [startReviewFromDictionary, setStartReviewFromDictionary] = useState(false);
@@ -208,25 +210,26 @@ function Learner({ token, onSignOut, offline }: { token: ApiToken; onSignOut: ()
   const color = dark ? palettes.dark : palettes.light;
   const ready = prefs.data?.onboarding_completed;
   const tourPreferences = prefs.data?.onboarding_completed && !prefs.error && prefs.data.tour_completed_version < TOUR_VERSION ? prefs.data : undefined;
-  const hasBottomNavigation = !!ready && !lesson && !settings && !quest;
+  const hasBottomNavigation = !!ready && !lesson && !settings && !quest && !leaderboard;
   const openLesson = (id: string) => { setLesson(id); setTab("Learn"); };
   const openDictionary = (category?: string) => { setTopic(category); setTab("Dictionary"); };
-  const back = () => { if (questWords) setQuestWords(undefined); else if (lesson) setLesson(undefined); else if (quest) setQuest(false); else { setSettings(false); setAppearanceDraft(undefined); } };
+  const back = () => { if (questWords) setQuestWords(undefined); else if (lesson) setLesson(undefined); else if (quest) setQuest(false); else if (leaderboard) setLeaderboard(false); else { setSettings(false); setAppearanceDraft(undefined); } };
   const scrollTop = () => scroll.current?.scrollTo({ y: 0, animated: false });
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
       if (questWords) { setQuestWords(undefined); return true; }
       if (lesson) { setLesson(undefined); return true; }
       if (quest) { setQuest(false); return true; }
+      if (leaderboard) { setLeaderboard(false); return true; }
       if (settings) { setSettings(false); setAppearanceDraft(undefined); return true; }
       if (tab !== "Home") { setTab("Home"); return true; }
       return false;
     });
     return () => sub.remove();
-  }, [lesson, quest, questWords, settings, tab]);
+  }, [lesson, quest, questWords, settings, leaderboard, tab]);
   useAlarmSync(token, user?.id, prefs.data?.onboarding_completed ? prefs.data.learning_language : undefined, prefs.data?.reminder_time);
   useAlarmLink((to) => {
-    setLesson(undefined); setQuest(false); setQuestWords(undefined); setSettings(false); setAppearanceDraft(undefined);
+    setLesson(undefined); setQuest(false); setQuestWords(undefined); setSettings(false); setLeaderboard(false); setAppearanceDraft(undefined);
     setTab(to === "review" ? "Review" : "Learn");
   });
 
@@ -250,22 +253,23 @@ function Learner({ token, onSignOut, offline }: { token: ApiToken; onSignOut: ()
     <View style={[styles.header, { borderColor: color.line }]}>
       <View style={styles.shellWidth}>
         <View style={[row, { minHeight: 52 }]}>
-          {lesson || settings || quest ? <>
-            <IconButton name="back" label={questWords ? "Back to village" : lesson || quest ? "Back to Learn" : "Close settings"} onPress={back} />
-            <Label strong size={16} style={grow}>{lesson ? "Lesson" : quest ? "Fidel Quest" : "Settings"}</Label>
-            {!!ready && !settings && <FeedbackControl token={token} pagePath={feedbackPagePath(quest ? "Quest" : tab, lesson)} />}
+          {lesson || settings || quest || leaderboard ? <>
+            <IconButton name="back" label={questWords ? "Back to village" : lesson || quest ? "Back to Learn" : leaderboard ? "Close leaderboard" : "Close settings"} onPress={back} />
+            <Label strong size={16} style={grow}>{lesson ? "Lesson" : quest ? "Fidel Quest" : leaderboard ? "Leaderboard" : "Settings"}</Label>
+            {!!ready && !settings && !leaderboard && <FeedbackControl token={token} pagePath={feedbackPagePath(quest ? "Quest" : tab, lesson)} />}
           </> : <View style={grow}>
             <AppHeader token={token} onHome={() => setTab("Home")} onSettings={() => setSettings(true)} onReminder={setTab} />
           </View>}
         </View>
       </View>
     </View>
-    <ScrollView ref={scroll} key={lesson ?? (settings ? "Settings" : questWords ? "Quest words" : quest ? "Quest" : `${tab}-${topic ?? ""}`)} style={{ backgroundColor: color.paper }}
-      contentContainerStyle={[styles.body, ready && !lesson && !quest && (settings || tab === "Review" || tab === "Dictionary" || tab === "Profile") && styles.wideBody,
+    <ScrollView ref={scroll} key={lesson ?? (leaderboard ? "Leaderboard" : settings ? "Settings" : questWords ? "Quest words" : quest ? "Quest" : `${tab}-${topic ?? ""}`)} style={{ backgroundColor: color.paper }}
+      contentContainerStyle={[styles.body, ready && !lesson && !quest && (settings || leaderboard || tab === "Review" || tab === "Dictionary" || tab === "Profile") && styles.wideBody,
         hasBottomNavigation && { paddingBottom: styles.body.paddingBottom + navigationHeight },
         !!lesson && { flexGrow: 1, paddingBottom: 18 },
         tab === "Home" && !lesson && !settings && !quest && { flexGrow: 1 }]} keyboardShouldPersistTaps="handled">
       {lesson ? <Lesson key={lesson} token={token} language={language} lessonId={lesson} back={back} onStepChange={scrollTop} /> :
+        leaderboard ? <Leaderboard token={token} language={language} goLearn={() => { setLeaderboard(false); setTab("Learn"); }} /> :
         settings ? <Settings token={token} prefs={prefs.data} onSignOut={onSignOut}
           onAppearancePreview={setAppearanceDraft} /> :
         questWords ? <Dictionary token={token} language={language} questWords={questWords} goReview={() => {
@@ -277,15 +281,18 @@ function Learner({ token, onSignOut, offline }: { token: ApiToken; onSignOut: ()
         quest ? <Quest token={token} language={language} goDictionary={setQuestWords} /> :
         tab === "Home" ? <Home key={language} token={token} language={language} name={user?.firstName || user?.fullName || user?.username || undefined}
           offline={offline} openLesson={openLesson} goLearn={() => setTab("Learn")}
-          goReview={() => setTab("Review")} goProfile={() => setTab("Profile")} goQuest={() => { setTab("Learn"); setQuest(true); }} /> :
+          goReview={() => setTab("Review")} goProfile={() => setTab("Profile")}
+          leaderboard={showLeaderboard ? <LeaderboardEntry token={token} language={language} onOpen={() => setLeaderboard(true)} /> : undefined} /> :
         tab === "Learn" ? <Learn key={language} token={token} language={language} openLesson={openLesson} goReview={() => setTab("Review")}
-          goDictionary={() => openDictionary()} goQuest={() => setQuest(true)} /> :
+          goDictionary={() => openDictionary()}
+          leaderboard={showLeaderboard ? <LeaderboardEntry token={token} language={language} onOpen={() => setLeaderboard(true)} /> : undefined} /> :
         tab === "Review" ? <Review key={language} token={token} language={language} goLearn={() => setTab("Learn")} goDictionary={() => openDictionary()}
           onStepChange={scrollTop} startImmediately={startReviewFromDictionary} onAutoStartHandled={() => setStartReviewFromDictionary(false)} /> :
         tab === "Dictionary" ? <Dictionary key={language} token={token} language={language} initialTopic={topic}
           goReview={() => { setStartReviewFromDictionary(true); setTab("Review"); }} /> :
         <Profile key={language} token={token} language={language} openSettings={() => setSettings(true)} goLearn={() => setTab("Learn")}
           more={<ProfileLinks openSettings={() => setSettings(true)} onTour={() => { setTab("Home"); setTourAgain(true); }}
+            onLeaderboard={showLeaderboard ? () => setLeaderboard(true) : undefined}
             onSignOut={() => void onSignOut()} feedback={(trigger) => <FeedbackControl token={token} pagePath={feedbackPagePath("Profile")} trigger={trigger} />} />} />}
     </ScrollView>
     {hasBottomNavigation && <BottomNavigation active={tab} onLayout={({ nativeEvent }) => setNavigationHeight(nativeEvent.layout.height)} onSelect={(name) => {
@@ -295,8 +302,8 @@ function Learner({ token, onSignOut, offline }: { token: ApiToken; onSignOut: ()
     }} />}
     {(tourPreferences || tourAgain) && language && <LearnerTour language={language} goal={prefs.data.daily_goal_words} onVisit={(destination) => {
       setTopic(undefined);
-      setQuest(destination === "Quest");
-      setTab(destination === "Quest" ? "Learn" : destination);
+      setQuest(false);
+      setTab(destination);
     }} onClose={async () => {
       setTourAgain(false);
       if (!tourPreferences) return;

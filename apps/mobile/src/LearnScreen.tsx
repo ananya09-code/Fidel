@@ -1,22 +1,20 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import type { LearningPathResponse, ProgressSummary } from "@/lib/api/learning";
-import type { QuestItem } from "@/lib/api/quests";
-import { QuestCard } from "./QuestCard";
 import { Character } from "./Character";
 import { Rise } from "./HomeScreen";
 import { Button, Icon, Label, Press, row, usePalette } from "./ui";
 
 type Props = {
   path: LearningPathResponse;
-  quest?: QuestItem;
+  /** Leaderboard card, shown where Fidel Quest used to be. */
+  leaderboard?: ReactNode;
   progress: ProgressSummary;
   openLesson: (id: string) => void;
   goReview: () => void;
-  goQuest: () => void;
 };
 
-export function LearnScreen({ path, quest, progress, openLesson, goReview, goQuest }: Props) {
+export function LearnScreen({ path, progress, openLesson, goReview, leaderboard }: Props) {
   const color = usePalette();
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const lessons = path.levels.flatMap((level) => level.lessons);
@@ -83,9 +81,7 @@ export function LearnScreen({ path, quest, progress, openLesson, goReview, goQue
         </View>
       </Rise>
 
-      <Rise order={2}>
-        <QuestCard language={path.language_code} quest={quest} onPress={goQuest} />
-      </Rise>
+      {leaderboard && <Rise order={2}>{leaderboard}</Rise>}
 
       {path.levels.map((level, levelIndex) => {
         const done = level.lessons.filter((lesson) => completed.has(lesson.id)).length;

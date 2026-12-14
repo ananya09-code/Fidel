@@ -92,8 +92,8 @@ export function ProfileScreen({ name, username, email, imageUrl, joinedLabel, la
 }
 
 /** Account actions that used to sit in the header's avatar menu. */
-export function ProfileLinks({ openSettings, onTour, onSignOut, feedback }: {
-  openSettings: () => void; onTour: () => void; onSignOut: () => void;
+export function ProfileLinks({ openSettings, onTour, onSignOut, feedback, onLeaderboard }: {
+  openSettings: () => void; onTour: () => void; onSignOut: () => void; onLeaderboard?: () => void;
   feedback: (row: (open: () => void) => ReactNode) => ReactNode;
 }) {
   const color = usePalette();
@@ -102,6 +102,10 @@ export function ProfileLinks({ openSettings, onTour, onSignOut, feedback }: {
     <Icon name={icon} size={19} /><Label size={15} style={grow}>{title}</Label><Icon name="arrow" size={15} tint={color.muted} />
   </Press>;
   return <View style={[styles.panel, { backgroundColor: color.panel, borderWidth: 1, borderColor: color.line, paddingVertical: 4 }]}>
+    {onLeaderboard && <Press label="Leaderboard" onPress={onLeaderboard} style={[row, styles.link, { borderBottomWidth: 1, borderColor: color.line }]}>
+      <View style={{ width: 19, height: 19, alignItems: "center", justifyContent: "center" }}><View style={{ width: 11, height: 11, borderRadius: 2, backgroundColor: color.gold, transform: [{ rotate: "45deg" }] }} /></View>
+      <Label size={15} style={grow}>Leaderboard</Label><Icon name="arrow" size={15} tint={color.muted} />
+    </Press>}
     {item("settings", "Settings", openSettings)}
     {feedback((open) => item("feedback", "Send feedback", open))}
     {item("help", "Take the tour", onTour)}
