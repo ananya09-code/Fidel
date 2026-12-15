@@ -2,7 +2,8 @@ import { isClerkAPIResponseError, useSSO } from "@clerk/expo";
 import { useHostedAuth } from "@clerk/expo/hosted-auth";
 import { useSignIn, useSignUp } from "@clerk/expo/legacy";
 import { useEffect, useRef, useState } from "react";
-import { BackHandler } from "react-native";
+import * as WebBrowser from "expo-web-browser";
+import { BackHandler, Platform } from "react-native";
 import { AuthScreen, type AuthMode } from "./AuthScreen";
 import { authPrivacyUrl, authTermsUrl, emailAuthFactor, type AuthStep } from "./auth-flow";
 
@@ -21,6 +22,13 @@ export function AccountAccess({ getHostedCallback }: { getHostedCallback: () => 
   const [offerHosted, setOfferHosted] = useState(false);
   const [error, setError] = useState<Error>();
   const opening = useRef(false);
+
+  // Clerk's Expo guide: warming Android's custom tab makes the Google page open faster and more reliably.
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    void WebBrowser.warmUpAsync().catch(() => undefined);
+    return () => { void WebBrowser.coolDownAsync().catch(() => undefined); };
+  }, []);
 
   function clearState() {
     setStep({ kind: "email" });
@@ -151,7 +159,6 @@ export function AccountAccess({ getHostedCallback }: { getHostedCallback: () => 
     onContinue={(email, secret) => void run("continue", () => mode === "sign-in"
       ? submitSignIn(email, secret) : submitSignUp(email, secret))}
     onGoogle={() => void startProvider("google")}
-    onApple={() => void startProvider("apple")}
     onEditEmail={clearState}
     onForgotPassword={mode === "sign-in" && step.kind === "password"
       ? () => void run("other", () => sendRecoveryCode(step.email)) : undefined}

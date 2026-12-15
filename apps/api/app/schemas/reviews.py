@@ -57,3 +57,15 @@ class SpacedReviewOverview(BaseModel):
     active_session: ReviewSession | None
     interval_days: list[int]
 
+
+
+class DeckWord(ReviewWord):
+    learned_at: datetime
+
+
+class ReviewDeck(BaseModel):
+    """Every word the learner has learned, newest first, one page at a time."""
+
+    data: list[DeckWord]
+    total: int
+    next_offset: int | None = None

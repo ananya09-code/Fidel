@@ -1,11 +1,16 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { LearningPath } from "@/components/learn-ui/LearningPath";
 import { ArrowUpRight } from "lucide-react";
+import { LeaderboardLearnCard } from "@/components/leaderboard-ui/LeaderboardLearnCard";
+import { leaderboardEnabled } from "@/lib/leaderboard";
+
+const showLeaderboard = leaderboardEnabled(import.meta.env.VITE_LEADERBOARD_ENABLED);
 
 export const Route = createFileRoute("/_app/Learn/")({ component: LearnPage });
 
 function LearnPage() {
   return <div className="fidel-learn">
+    <div className={showLeaderboard ? "learn-features" : undefined}>
     <Link to="/quest" className="learn-quest-feature" aria-label="Explore Fidel Quest village conversations">
       <span className="learn-quest-feature-copy">
         <span className="learn-quest-kicker">Fidel Quest</span>
@@ -24,6 +29,8 @@ function LearnPage() {
         <circle className="learn-quest-sun" cx="252" cy="35" r="10" />
       </svg>
     </Link>
+    {showLeaderboard && <LeaderboardLearnCard />}
+    </div>
     <LearningPath />
   </div>;
 }

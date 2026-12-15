@@ -49,23 +49,24 @@ async def _seed(client, session_factory, monkeypatch):
 
     monkeypatch.setattr(words.storage, "generate_audio_url", lambda *args, **kwargs: "https://audio.example.test/sentence.mp3")
     assert (await client.post("/api/v1/auth/profile", headers=AUTH_HEADERS)).status_code == 200
-    ids = [uuid4(), uuid4()]
+    ids = [uuid4(), uuid4(), uuid4()]
     sentence_id, exercise_id, recording_id = uuid4(), uuid4(), uuid4()
     with session_factory() as db:
         uid = db.execute(text("SELECT id FROM users WHERE clerk_id='user_test'")).scalar_one()
-        for word_id, value in zip(ids, ["Buna", "maaloo"]):
+        for word_id, value in zip(ids, ["Buna", "maaloo", "har'a"]):
             db.execute(text("INSERT INTO words (id,language_code,text,status,category) VALUES (:id,'om',:value,'approved','food')"),
                        {"id": word_id, "value": value})
         db.execute(text("""INSERT INTO words (id,language_code,text,status,content_type)
-            VALUES (:id,'om','Buna maaloo.','approved','sentence')"""), {"id": sentence_id})
+            VALUES (:id,'om','Buna maaloo har''a.','approved','sentence')"""), {"id": sentence_id})
         db.execute(text("""INSERT INTO word_translations (id,word_id,language_code,meaning)
             VALUES (:id,:word,'en','Coffee, please.')"""), {"id": uuid4(), "word": sentence_id})
         db.execute(text("""INSERT INTO sentence_exercises (id,sentence_word_id,tiles,accepted_orders)
             VALUES (:id,:word,:tiles,:orders)""").bindparams(bindparam("tiles", type_=JSON), bindparam("orders", type_=JSON)),
             {"id": exercise_id, "word": sentence_id,
              "tiles": [{"id": "a", "word_id": str(ids[0]), "text": "Buna"},
-                       {"id": "b", "word_id": str(ids[1]), "text": "maaloo"}],
-             "orders": [["a", "b"]]})
+                       {"id": "b", "word_id": str(ids[1]), "text": "maaloo"},
+                       {"id": "c", "word_id": str(ids[2]), "text": "har'a"}],
+             "orders": [["a", "b", "c"]]})
         db.execute(text("""INSERT INTO audio_recordings (id,word_id,storage_key,status)
             VALUES (:id,:word,'sentences/test.mp3','approved')"""), {"id": recording_id, "word": sentence_id})
         db.commit()
@@ -85,7 +86,7 @@ async def _check_gates(auth_client, session_factory, mock_clerk, monkeypatch):
     async def get():
         return await auth_client.get(BASE, params={"language_code": "om"}, headers=AUTH_HEADERS)
     assert (await get()).json()["exercises"][0]["locked"]
-    assert (await auth_client.post(url, json={"selected_order": ["a", "b"]}, headers=AUTH_HEADERS)).status_code == 409
+    assert (await auth_client.post(url, json={"selected_order": ["a", "b", "c"]}, headers=AUTH_HEADERS)).status_code == 409
     with session_factory() as db:
         for word_id in ids:
             db.execute(text("""INSERT INTO user_words (user_id,word_id,learning_state)
@@ -98,25 +99,25 @@ async def _check_gates(auth_client, session_factory, mock_clerk, monkeypatch):
             {"uid": uid, "word": ids[0]})
         db.commit()
     assert not (await get()).json()["exercises"][0]["locked"]
-    assert (await auth_client.post(url, json={"selected_order": ["a", "a"]}, headers=AUTH_HEADERS)).status_code == 422
-    wrong = await auth_client.post(url, json={"selected_order": ["b", "a"]}, headers=AUTH_HEADERS)
+    assert (await auth_client.post(url, json={"selected_order": ["a", "a", "b"]}, headers=AUTH_HEADERS)).status_code == 422
+    wrong = await auth_client.post(url, json={"selected_order": ["b", "a", "c"]}, headers=AUTH_HEADERS)
     assert wrong.status_code == 200 and not wrong.json()["is_correct"]
     assert wrong.json()["sentence"] is None and wrong.json()["hint"] == "Start with Buna."
     assert not (await get()).json()["exercises"][0]["completed"]
-    right = await auth_client.post(url, json={"selected_order": ["a", "b"]}, headers=AUTH_HEADERS)
+    right = await auth_client.post(url, json={"selected_order": ["a", "b", "c"]}, headers=AUTH_HEADERS)
     assert right.status_code == 200 and right.json()["is_correct"]
-    assert right.json()["sentence"] == "Buna maaloo."
+    assert right.json()["sentence"] == "Buna maaloo har'a."
     assert (await get()).json()["exercises"][0]["completed"]
     with session_factory() as db:
         assert db.execute(text("SELECT COUNT(*) FROM sentence_attempts WHERE user_id=:uid"), {"uid": uid}).scalar_one() == 2
         db.execute(text("UPDATE audio_recordings SET status='rejected' WHERE id=:id"), {"id": recording_id})
         db.commit()
     assert (await get()).json()["exercises"][0]["locked"]
-    assert (await auth_client.post(url, json={"selected_order": ["a", "b"]}, headers=AUTH_HEADERS)).status_code == 409
+    assert (await auth_client.post(url, json={"selected_order": ["a", "b", "c"]}, headers=AUTH_HEADERS)).status_code == 409
     mock_clerk(user_id="another_learner")
     other = (await get()).json()["exercises"][0]
     assert other["locked"] and not other["completed"]
-    assert (await auth_client.post(url, json={"selected_order": ["a", "b"]}, headers=AUTH_HEADERS)).status_code == 409
+    assert (await auth_client.post(url, json={"selected_order": ["a", "b", "c"]}, headers=AUTH_HEADERS)).status_code == 409
     mock_clerk(user_id="")
     assert (await get()).status_code == 401
 
@@ -128,14 +129,14 @@ async def test_sentences_do_not_become_lesson_words(session_factory, mock_clerk,
         await _seed(auth_client, session_factory, monkeypatch)
         path_response = await auth_client.get("/api/v1/learning/path", params={"language_code": "om"})
         path = path_response.json()
-    assert path["total_words"] == 2
+    assert path["total_words"] == 3
     lesson = path["levels"][0]["lessons"][0]["id"]
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
         words = (await client.get(f"/api/v1/learning/lessons/{lesson}/words", params={"language_code": "om"})).json()
-    assert words["pagination"]["total"] == 2
+    assert words["pagination"]["total"] == 3
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
         dictionary = (await client.get("/api/v1/words", params={"language_code": "om"})).json()
-        assert dictionary["meta"]["pagination"]["total_items"] == 2
+        assert dictionary["meta"]["pagination"]["total_items"] == 3
 
 
 @pytest.mark.anyio
@@ -148,6 +149,38 @@ async def test_draft_sentence_is_not_published(session_factory, mock_clerk, monk
             db.commit()
         response = await client.get(BASE, params={"language_code": "om"}, headers=AUTH_HEADERS)
         assert response.status_code == 200 and response.json()["exercises"] == []
+
+
+@pytest.mark.anyio
+async def test_first_learned_date_unlocks_a_sentence(session_factory, mock_clerk, monkeypatch):
+    app = _test_app(session_factory, monkeypatch)
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        uid, ids, _, _, _ = await _seed(client, session_factory, monkeypatch)
+        with session_factory() as db:
+            for word_id in ids:
+                db.execute(text("""INSERT INTO user_words (user_id,word_id,learning_state,first_learned_at)
+                    VALUES (:uid,:word,'learning',CURRENT_TIMESTAMP)"""), {"uid": uid, "word": word_id})
+            db.commit()
+        exercise = (await client.get(BASE, params={"language_code": "om"}, headers=AUTH_HEADERS)).json()["exercises"][0]
+        assert not exercise["locked"] and exercise["missing_words"] == []
+
+
+@pytest.mark.anyio
+async def test_two_word_sentences_stay_out_of_practice(session_factory, mock_clerk, monkeypatch):
+    app = _test_app(session_factory, monkeypatch)
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        _, ids, _, exercise_id, _ = await _seed(client, session_factory, monkeypatch)
+        with session_factory() as db:
+            db.execute(text("UPDATE sentence_exercises SET tiles=:tiles, accepted_orders=:orders WHERE id=:id").bindparams(
+                bindparam("tiles", type_=JSON), bindparam("orders", type_=JSON)),
+                {"id": exercise_id, "tiles": [{"id": "a", "word_id": str(ids[0]), "text": "Buna"},
+                                              {"id": "b", "word_id": str(ids[1]), "text": "maaloo"}],
+                 "orders": [["a", "b"]]})
+            db.commit()
+        response = await client.get(BASE, params={"language_code": "om"}, headers=AUTH_HEADERS)
+        assert response.json()["exercises"] == []
+        answer = await client.post(f"{BASE}/{exercise_id}/answers", json={"selected_order": ["a", "b"]}, headers=AUTH_HEADERS)
+        assert answer.status_code == 404
 
 
 def test_migration_preserves_existing_catalogue(db_engine):

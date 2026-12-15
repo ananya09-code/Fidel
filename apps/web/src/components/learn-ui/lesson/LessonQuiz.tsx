@@ -1,12 +1,15 @@
 
 import { useMemo, useRef, useState } from "react";
 import { useAuth } from "@clerk/tanstack-react-start";
+import { useQuery } from "@tanstack/react-query";
 import type { FlashcardWord } from "./Flashcard";
 import { ArrowLeft, ArrowRight, Check, LoaderCircle, RotateCcw, X } from "lucide-react";
-import { FidelTeacherMark } from "@/components/common-ui/FidelTeacherMark";
+import { NoelAside } from "@/components/onboarding/NoelAside";
 import { topicLabel } from "@/components/homepage-ui/labels";
+import { NoelGuide } from "@/components/onboarding/NoelGuide";
+import { lessonCompleteLine } from "@/lib/noel";
 import { MatchingRound } from "./MatchingRound";
-import { listeningIndices, matchingIndices, shuffleExercise as shuffle } from "./exercise-plan";
+import { choiceOptions, listeningIndices, matchingIndices } from "./exercise-plan";
 import { ListeningPrompt } from "./ListeningPrompt";
 import { TeacherFeedback } from "./TeacherFeedback";
 import { correctRun, type EncouragementEvent } from "./encouragement";
@@ -14,9 +17,10 @@ import { usePreferences } from "@/hooks/use-preferences";
 import { playFeedbackSound, prepareFeedbackSound } from "@/lib/feedback-sounds";
 import { characterFor, reviewCharacterFor } from "@/lib/character-cast";
 import { playFeedbackHaptic } from "@/lib/feedback-haptics";
-import { getSentenceExercises, type SentenceExercise } from "@/lib/api/sentences";
+import { getSentenceExercises, sentenceQueryKey, type SentenceExercise } from "@/lib/api/sentences";
 import { SentenceRound } from "./SentenceRound";
-import { sentenceAfterWord } from "./sentence-plan";
+import { sentenceUnlockedBy } from "./sentence-plan";
+import { createAnswerSaveQueue, type SaveQueueState } from "./answer-save-queue";
 import "./lesson.css";
 
 type LessonQuizProps = {
@@ -30,19 +34,22 @@ type LessonQuizProps = {
   onBack?: () => void;
   onContinue?: () => void;
   remainingWordCount?: number;
+  /** Every word in the lesson, for Noel's note when the lesson is finished. */
+  lessonWordCount?: number;
   onRetryMissed?: (words: FlashcardWord[]) => void;
   onAnswer?: (answer: {
     questionId: string;
     wordId: string;
     selectedWordId: string;
     questionIndex: number;
-    questionType?: "multiple_choice" | "matching";
+    questionType?: "multiple_choice" | "matching" | "self_review";
+    remembered?: boolean;
   }) => Promise<void> | void;
   onFinish?: (result: {
     score: number;
     total: number;
     missedWords: FlashcardWord[];
-  }) => Promise<void> | void;
+  }) => Promise<{ saved: boolean; lessonCompleted?: boolean } | void> | { saved: boolean; lessonCompleted?: boolean } | void;
 };
 
 type QuizQuestion = {
@@ -61,12 +68,23 @@ export function LessonQuiz({
   onBack,
   onContinue,
   remainingWordCount = 0,
+  lessonWordCount = 0,
   onRetryMissed,
   onAnswer,
   onFinish,
 }: LessonQuizProps) {
-  const { getToken } = useAuth();
+  const { getToken, userId } = useAuth();
   const shownSentences = useRef(new Set<string>());
+  const [saveState, setSaveState] = useState<SaveQueueState>({ pending: 0, failed: 0, error: null });
+  const saveQueue = useRef<ReturnType<typeof createAnswerSaveQueue> | null>(null);
+  saveQueue.current ??= createAnswerSaveQueue({ onChange: setSaveState });
+  // Loaded once up front so a correct answer can offer a sentence without waiting.
+  const sentenceCatalogue = useQuery({
+    queryKey: sentenceQueryKey(userId, languageCode),
+    queryFn: ({ signal }) => getSentenceExercises(getToken, languageCode, signal),
+    enabled: variant === "practice" && Boolean(onAnswer) && Boolean(userId),
+    retry: false,
+  });
   const feedbackPreferences = usePreferences().data;
   const soundEnabled = feedbackPreferences?.sound_enabled ?? false;
   const soundVolume = feedbackPreferences?.sound_volume ?? 75;
@@ -76,16 +94,10 @@ export function LessonQuiz({
       (word) => word.word.trim() && word.meaning.trim(),
     );
 
-    return usableWords.map((word) => {
-      const distractors = shuffle(
-        (choiceWords?.length ? choiceWords : usableWords).filter((candidate) => candidate.id !== word.id && candidate.meaning.trim() && candidate.meaning !== word.meaning), word.id,
-      ).slice(0, 3);
-
-      return {
-        word,
-        options: shuffle([word, ...distractors], word.id + "-options"),
-      };
-    });
+    return usableWords.map((word) => ({
+      word,
+      options: choiceOptions(word, usableWords, choiceWords ?? []),
+    }));
   }, [words, choiceWords]);
   const companion = variant === "quiz"
     ? reviewCharacterFor(languageCode, questions.map(({ word }) => word.id))
@@ -107,12 +119,15 @@ export function LessonQuiz({
     ),
   );
   const [finished, setFinished] = useState(false);
+  const [lessonCompleted, setLessonCompleted] = useState(false);
+  const [resultSaved, setResultSaved] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [reaction, setReaction] = useState<EncouragementEvent | null>(null);
   const [readInstead, setReadInstead] = useState<string | null>(null);
   const [nextSentence, setNextSentence] = useState<SentenceExercise | null>(null);
   const [showSentence, setShowSentence] = useState(false);
+  const [revealed, setRevealed] = useState(false);
 
   const currentQuestion = questions[currentIndex];
   const selectedId = currentQuestion
@@ -134,45 +149,44 @@ export function LessonQuiz({
       ? Math.round((score / questions.length) * 100)
       : 0;
 
-  async function selectAnswer(wordId: string) {
+  function saveInBackground(answer: Parameters<NonNullable<typeof onAnswer>>[0]) {
+    if (!onAnswer) return;
+    saveQueue.current!.enqueue(async () => { await onAnswer(answer); });
+  }
+
+  function selectAnswer(wordId: string, remembered?: boolean) {
     if (answered || isSaving || !currentQuestion) return;
     prepareFeedbackSound(soundEnabled, soundVolume);
-    setIsSaving(true);
-    setSaveError(null);
-    try {
-      await onAnswer?.({
-        questionId: currentQuestion.word.id,
-        wordId: currentQuestion.word.id,
-        selectedWordId: wordId,
-        questionIndex: currentIndex,
-      });
-      const savedAnswers = { ...answers, [currentQuestion.word.id]: wordId };
-      setAnswers(savedAnswers);
-      setReaction({
-        id: currentQuestion.word.id,
-        outcome: wordId === currentQuestion.word.id ? "correct" : "incorrect",
-        turn: Object.keys(savedAnswers).length,
-        streak: correctRun(savedAnswers),
-      });
-      const cue = wordId === currentQuestion.word.id ? "correct" : "retry";
-      playFeedbackSound(cue, soundEnabled, soundVolume);
-      playFeedbackHaptic(cue, hapticsEnabled);
-      if (variant === "practice" && wordId === currentQuestion.word.id) {
-        try {
-          const catalogue = await getSentenceExercises(getToken, languageCode);
-          const eligible = sentenceAfterWord(catalogue.exercises, currentQuestion.word.id, shownSentences.current);
-          if (eligible) {
-            shownSentences.current.add(eligible.id);
-            setNextSentence(eligible);
-          }
-        } catch {
-          // Sentence practice is an optional step; the saved word answer still stands.
-        }
+    // Show the result right away; the server still scores and saves the answer.
+    const right = remembered ?? wordId === currentQuestion.word.id;
+    const savedAnswers = { ...answers, [currentQuestion.word.id]: right ? currentQuestion.word.id : "__incorrect__" };
+    setAnswers(savedAnswers);
+    setReaction({
+      id: currentQuestion.word.id,
+      outcome: right ? "correct" : "incorrect",
+      turn: Object.keys(savedAnswers).length,
+      streak: correctRun(savedAnswers),
+    });
+    const cue = right ? "correct" : "retry";
+    playFeedbackSound(cue, soundEnabled, soundVolume);
+    playFeedbackHaptic(cue, hapticsEnabled);
+    saveInBackground({
+      questionId: currentQuestion.word.id,
+      wordId: currentQuestion.word.id,
+      selectedWordId: wordId,
+      questionIndex: currentIndex,
+      ...(remembered === undefined ? {} : { questionType: "self_review" as const, remembered }),
+    });
+    // One sentence per practice session keeps the lesson about its words.
+    if (variant === "practice" && right && sentenceCatalogue.data && shownSentences.current.size === 0) {
+      const learned = new Set(questions
+        .filter((question) => savedAnswers[question.word.id] === question.word.id)
+        .map((question) => question.word.word));
+      const eligible = sentenceUnlockedBy(sentenceCatalogue.data.exercises, currentQuestion.word.id, learned, shownSentences.current);
+      if (eligible) {
+        shownSentences.current.add(eligible.id);
+        setNextSentence(eligible);
       }
-    } catch (error) {
-      setSaveError(error instanceof Error ? error.message : "Unable to save your answer.");
-    } finally {
-      setIsSaving(false);
     }
   }
 
@@ -199,11 +213,15 @@ export function LessonQuiz({
       setIsSaving(true);
       setSaveError(null);
       try {
-        await onFinish?.({
+        // Every answer must be stored before the lesson can be completed.
+        await saveQueue.current!.flush();
+        const completed = await onFinish?.({
           score: finalScore,
           total: questions.length,
           missedWords: finalMissedWords,
         });
+        setLessonCompleted(Boolean(completed && completed.lessonCompleted));
+        setResultSaved(Boolean(completed && completed.saved));
         setFinished(true);
         playFeedbackSound("complete", soundEnabled, soundVolume);
         playFeedbackHaptic("complete", hapticsEnabled);
@@ -218,6 +236,7 @@ export function LessonQuiz({
 
     setReaction(null);
     setReadInstead(null);
+    setRevealed(false);
     setCurrentIndex(nextIndex);
   }
 
@@ -225,19 +244,23 @@ export function LessonQuiz({
     setCurrentIndex(0);
     setAnswers({});
     setFinished(false);
+    setLessonCompleted(false);
+    setResultSaved(false);
     setReaction(null);
   }
 
 
   if (!questions.length) {
-    return <div className="fidel-study"><section className="study-milestone"><h1>Nothing to practise yet</h1><p>Explore some words before starting your practice.</p><button type="button" className="study-primary" onClick={onBack}>Back to learning</button></section></div>;
+    return <div className="fidel-study"><section className="study-milestone"><NoelAside step={1}>Your first practice will be here once you have words to learn.</NoelAside><h1>Nothing to practise yet</h1><p>Explore some words before starting your practice.</p><button type="button" className="study-primary" onClick={onBack}>Back to learning</button></section></div>;
   }
 
   if (finished) {
     return <div className={"fidel-study" + (variant === "quiz" ? " is-quiz" : "")}><section className="study-milestone">
-      <FidelTeacherMark className="study-teacher" />
-      <h1>{variant === "quiz" ? "Quiz complete." : score === questions.length ? "Every word remembered." : "A little more familiar."}</h1>
-      <p>{variant === "quiz" ? score === questions.length ? "A perfect score. You remembered every word." : "Your score is saved. Words you missed will return for another quiz." : score === questions.length ? "You recalled every word in this practice." : "Keep coming back. Familiarity grows with practice."}</p>
+      {variant !== "quiz" && lessonCompleted
+        ? <div className="study-lesson-noel"><span className="study-lesson-noel-figure" aria-hidden="true"><NoelGuide step={5} /></span><p><strong>Noel</strong>{lessonCompleteLine(topicLabel(category), lessonWordCount)}</p></div>
+        : <NoelAside step={5} className="study-result-noel">{variant === "quiz" ? resultSaved ? "Your quiz is saved. Come back when more words are ready." : "You finished this quiz." : resultSaved ? "This practice is saved. Keep going when you’re ready." : "Practice finished. Keep going when you’re ready."}</NoelAside>}
+      <h1>{variant === "quiz" ? "Quiz complete." : lessonCompleted ? "Lesson complete." : score === questions.length ? "Every word remembered." : "A little more familiar."}</h1>
+      <p>{variant === "quiz" ? score === questions.length ? "A perfect score. You remembered every word." : resultSaved ? "Your score is saved. Words you missed will return for another quiz." : "Words you missed are listed below." : score === questions.length ? "You recalled every word in this practice." : "Keep coming back. Familiarity grows with practice."}</p>
       <dl className="study-results"><div><dt>Correct</dt><dd>{score}/{questions.length}</dd></div><div><dt>Accuracy</dt><dd>{accuracy}%</dd></div><div><dt>To revisit</dt><dd>{missedWords.length}</dd></div></dl>
       {missedWords.length > 0 && <section className="study-missed"><h2>Words to revisit</h2><ul>{missedWords.map((word) => <li key={word.id}><strong>{word.word}</strong><span>{word.meaning}<span lang="am">{word.amharic ?? "Amharic translation unavailable"}</span></span></li>)}</ul></section>}
       <div className="study-milestone-actions">
@@ -250,6 +273,14 @@ export function LessonQuiz({
   }
 
   if (!currentQuestion) return null;
+
+  const saveNotice = <>
+    {saveState.failed > 0 && !saveError && <p className="study-error" role="alert">
+      {saveState.failed === 1 ? "An answer hasn't been saved yet." : `${saveState.failed} answers haven't been saved yet.`} {saveState.error}{" "}
+      <button type="button" className="study-text-button" onClick={() => saveQueue.current!.retryFailed()}>Try again</button>
+    </p>}
+    {saveError && <p className="study-error" role="alert">{saveError}</p>}
+  </>;
 
   if (showSentence && nextSentence) {
     return <SentenceRound key={nextSentence.id} exercise={nextSentence} character={companion} onContinue={() => void nextQuestion(currentIndex + 1, true)} />;
@@ -268,11 +299,25 @@ export function LessonQuiz({
         onAnswer={async (wordId, selectedWordId) => {
           const questionIndex = questions.findIndex(question => question.word.id === wordId);
           if (questionIndex < 0) throw new Error("This word is no longer in the practice session.");
-          await onAnswer?.({ questionId: wordId, wordId, selectedWordId, questionIndex, questionType: "matching" });
           setAnswers(previous => ({ ...previous, [wordId]: selectedWordId }));
+          saveInBackground({ questionId: wordId, wordId, selectedWordId, questionIndex, questionType: "matching" });
         }}
         onComplete={() => nextQuestion(nextIndex)} />
-      {saveError && <p className="study-error" role="alert">{saveError}</p>}
+      {saveNotice}
+    </div>;
+  }
+
+  if (variant === "practice" && currentQuestion.options.length < 2) {
+    return <div className="fidel-study">
+      <header className="study-header"><button type="button" className="study-text-button" onClick={onBack}><ArrowLeft size={18} aria-hidden="true" />Exit practice</button><span>{topicLabel(category)}</span></header>
+      <div className="study-progress-label"><h1>Recall this word</h1><span>{currentIndex + 1} of {questions.length}</span></div>
+      <progress className="study-progress" value={currentIndex + 1} max={questions.length} aria-label="Practice progress" />
+      <div className="study-feedback-space" aria-live="polite">{answered && <TeacherFeedback event={reaction ?? { id: currentQuestion.word.id, outcome: correct ? "correct" : "incorrect", turn: 0 }} animate={reaction !== null}><p>{currentQuestion.word.meaning} — <strong>{currentQuestion.word.word}</strong></p></TeacherFeedback>}</div>
+      <section className="study-question"><p>Think of the word for this meaning before you reveal it.</p><dl className="study-translations"><div><dt>English</dt><dd>{currentQuestion.word.meaning}</dd></div><div><dt>Amharic</dt><dd lang="am">{currentQuestion.word.amharic ?? "Translation unavailable"}</dd></div></dl></section>
+      {!revealed && !answered ? <button type="button" className="study-primary" onClick={() => setRevealed(true)}>Reveal word</button> : <section className="study-question"><strong>{currentQuestion.word.word}</strong>{currentQuestion.word.transliteration && <p>{currentQuestion.word.transliteration}</p>}</section>}
+      {revealed && !answered && <div className="study-practice-actions"><button type="button" className="study-secondary" disabled={isSaving} onClick={() => void selectAnswer(currentQuestion.word.id, false)}>Need another look</button><button type="button" className="study-primary" disabled={isSaving} onClick={() => void selectAnswer(currentQuestion.word.id, true)}>I remembered</button></div>}
+      {answered && <div className="study-practice-actions"><button type="button" className="study-primary" disabled={isSaving} onClick={() => void nextQuestion()}>{currentIndex === questions.length - 1 ? "See my results" : "Continue"}<ArrowRight size={18} aria-hidden="true" /></button></div>}
+      {saveNotice}
     </div>;
   }
 
@@ -302,10 +347,10 @@ export function LessonQuiz({
       })}
     </div>
     <div className="study-practice-actions">
-      <span className="study-save-status" role="status">{isSaving ? <><LoaderCircle size={18} className="study-spinner" aria-hidden="true" /><span className="sr-only">Saving your answer</span></> : variant === "quiz" && answered ? "Answer saved" : null}</span>
+      <span className="study-save-status" role="status">{isSaving ? <><LoaderCircle size={18} className="study-spinner" aria-hidden="true" /><span className="sr-only">Saving your results</span></> : variant === "quiz" && answered && !saveState.failed ? saveState.pending ? "Saving…" : "Answer saved" : null}</span>
       <button type="button" className="study-primary" disabled={!answered || isSaving} onClick={() => void nextQuestion()}>{currentIndex === questions.length - 1 ? variant === "quiz" ? "Finish quiz" : "See my results" : variant === "quiz" ? "Next question" : "Continue"}<ArrowRight size={18} aria-hidden="true" /></button>
     </div>
-    {saveError && <p className="study-error" role="alert">{saveError}</p>}
+    {saveNotice}
 
   </div>;
 }

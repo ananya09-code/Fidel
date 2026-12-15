@@ -16,8 +16,10 @@ type Toggle = "reminders_enabled" | "quiz_notifications_enabled" | "streak_notif
 type Status = "idle" | "saving" | "saved" | "error";
 
 /** Settings as grouped list rows. Every change saves on its own; the status line only says "Saved" after the server confirms. */
-export function SettingsScreen({ initial, onSave, onAppearance, onSignOut, onDelete, preview }: {
+export function SettingsScreen({ initial, onSave, onAppearance, onSignOut, onDelete, preview, notifications }: {
   initial: AccountSettingsDraft;
+  /** This phone's full-screen alarm controls, when the device supports them. */
+  notifications?: ReactNode;
   onSave: (settings: AccountSettingsDraft) => Promise<AccountSettingsDraft>;
   onAppearance: (appearance: AccountSettingsDraft["appearance"]) => void;
   onSignOut: () => Promise<void>;
@@ -89,12 +91,14 @@ export function SettingsScreen({ initial, onSave, onAppearance, onSignOut, onDel
       <ValueRow title="App language" value={languageName(settings.interface_language)} disabled={locked} onPress={() => setSheet("interface")} last />
     </Group>
 
-    <Group title="Reminders" note="Reminders are sent through Fidel on the web for now. Phone notifications are coming.">
+    <Group title="Reminders" note={notifications ? "These reach a web device where you turned them on. On this phone, use the Alarm below." : "Reminders are sent through Fidel on the web for now."}>
       {toggle("reminders_enabled", "Daily word goal", "When you still have words left today")}
       {toggle("streak_notifications_enabled", "Streak saver", "If you studied yesterday but not yet today")}
       {toggle("quiz_notifications_enabled", "Quiz is due", "When a spaced quiz is ready", !reminders)}
       {reminders && <ValueRow title="Reminder time" value={settings.reminder_time} disabled={locked} onPress={() => setSheet("time")} last />}
     </Group>
+
+    {notifications && <Group title="Alarm" note="Rings full screen on this phone, even when it’s locked.">{notifications}</Group>}
 
     <Group title="App">
       <ValueRow title="Appearance" value={appearances[settings.appearance]} disabled={locked} onPress={() => setSheet("appearance")} />
@@ -132,6 +136,15 @@ function Group({ title, note, children }: { title: string; note?: string; childr
     <Text accessibilityRole="header" style={[styles.groupTitle, { color: color.muted }]}>{title.toUpperCase()}</Text>
     <View style={[styles.group, { backgroundColor: color.panel, borderColor: color.line }]}>{children}</View>
     {note && <Label muted size={12} style={{ paddingHorizontal: 4 }}>{note}</Label>}
+  </View>;
+}
+
+/** A row with a title, a short detail and a control on the right, matching the grouped list. */
+export function SettingRow({ title, detail, children, last }: { title: string; detail: string; children?: ReactNode; last?: boolean }) {
+  const color = usePalette();
+  return <View style={[row, styles.row, !last && { borderBottomWidth: 1, borderColor: color.line }]}>
+    <View style={[grow, { gap: 1 }]}><Label size={15}>{title}</Label><Label muted size={12}>{detail}</Label></View>
+    {children}
   </View>;
 }
 

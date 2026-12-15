@@ -17,6 +17,10 @@ const answerSchema = z.object({
 export type SentenceExercise = z.infer<typeof exerciseSchema>;
 export type SentenceAnswerResult = z.infer<typeof answerSchema>;
 
+/** One cache entry per learner and language, shared by practice and the sentence session. */
+export const sentenceQueryKey = (userId: string | null | undefined, languageCode: string) =>
+  ["auth", "sentence-exercises", userId ?? "signed-out", languageCode] as const;
+
 export function getSentenceExercises(token: ApiToken, languageCode: string, signal?: AbortSignal) {
   const params = new URLSearchParams({ language_code: languageCode });
   return apiFetch(`/api/v1/sentences?${params}`, listSchema, { ...authenticatedRequest(token), signal });

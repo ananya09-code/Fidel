@@ -1,0 +1,13 @@
+/* Noel's drawing and its quiet motion; each place decides its size, and most turn motion off. */
+.noel-guide { display:block; width:100%; height:auto; overflow:visible; color:#173b30; }
+.guide-figure { transform-origin:140px 230px; animation:guide-idle 3.2s ease-in-out infinite; }
+.guide-face { transform-origin:140px 115px; } .guide-eye { transform-origin:center; animation:guide-blink 3.2s ease-in-out infinite; }
+.guide-arm--right,.guide-hand--right { transform-origin:207px 156px; animation:guide-wave 3.2s ease-in-out infinite; }
+.guide-page { transform-origin:140px 180px; animation:guide-page-turn 3.2s ease-in-out infinite; }
+.noel-guide--1 .guide-face { transform:translateY(4px); } .noel-guide--2 .guide-arm--left,.noel-guide--2 .guide-hand--left { transform:translateY(-10px); }
+.noel-guide--3 .guide-figure { animation-duration:2.8s; } .noel-guide--4 .guide-face { transform:rotate(-4deg); }
+@keyframes guide-idle { 0%,100% { transform:translateY(0); } 45% { transform:translateY(-6px); } }
+@keyframes guide-blink { 0%,42%,47%,100% { transform:scaleY(1); } 44% { transform:scaleY(.12); } }
+@keyframes guide-wave { 0%,55%,100% { transform:rotate(0); } 68% { transform:rotate(-13deg); } 78% { transform:rotate(5deg); } }
+@keyframes guide-page-turn { 0%,60%,100% { transform:scaleX(1); } 75% { transform:scaleX(.65); } }
+@media (prefers-reduced-motion:reduce) { .noel-guide * { animation:none !important; } }

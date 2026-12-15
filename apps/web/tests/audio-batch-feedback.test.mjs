@@ -70,6 +70,7 @@ function dashboard(data) {
     '@/lib/audioReviewApi': api,
     '@/components/audio-review/OverviewPanel': { __esModule: true, default: props => { overviewProps = props; return null; } },
     '@/components/audio-review/RecordingCard': { __esModule: true, default: () => null },
+    '@/components/audio-review/SentenceImportPanel': { __esModule: true, default: () => null },
   });
   renderToStaticMarkup(React.createElement(route.Route.component));
   effects.forEach(effect => effect());

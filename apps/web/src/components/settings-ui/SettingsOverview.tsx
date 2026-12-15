@@ -10,6 +10,7 @@ import { deleteProfile } from "@/lib/api/profile";
 import { usePreferences, useUpdatePreferences } from "@/hooks/use-preferences";
 import type { UserPreferences } from "@/lib/api/preferences";
 import { playFeedbackSound, prepareFeedbackSound } from "@/lib/feedback-sounds";
+import { LeaderboardSettings } from "@/components/leaderboard-ui/LeaderboardSettings";
 import { PushDeviceControls } from "@/components/settings-ui/PushDeviceControls";
 import { disablePushOnThisDevice } from "@/lib/push-device";
 import "@/components/common-ui/app-ui.css";
@@ -55,6 +56,7 @@ export function SettingsForm({ settings, onChange, onAppearance, onSave, onSignO
       {error && <p className="app-error" role="alert">{error}</p>}
     </form>
     <PushDeviceControls />
+    <LeaderboardSettings />
     {!installed && <section className="settings-section settings-install-section"><div className="settings-section-title"><h2>Install Fidel</h2><p>Keep learning close.</p></div><div className="settings-panel"><div className="settings-row"><span>Fidel on this device<span>Open it from your home screen. Lessons still need internet.</span></span><InstallFidel /></div></div></section>}
     <section className="settings-section settings-account"><div className="settings-section-title"><h2>Account</h2><p>Your account and this device.</p></div><div className="settings-panel">
       <div className="settings-row"><span>Sign out<span>End your session on this device</span></span><button type="button" className="app-secondary" onClick={onSignOut} disabled={deleting || isSaving}><LogOut size={16} aria-hidden="true" />Sign out</button></div>

@@ -7,6 +7,7 @@ import {
   type VocabularyStateUpdate,
 } from "@/lib/api/vocabulary";
 import { usePreferences } from "@/hooks/use-preferences";
+import { reviewDeckKey } from "@/hooks/use-review-deck";
 
 const key = (userId: string | null | undefined, languageCode: string) =>
   ["auth", "vocabulary-state", userId ?? "signed-out", languageCode] as const;
@@ -39,6 +40,7 @@ export function useUpdateVocabularyState() {
         queryClient.invalidateQueries({ queryKey: ["auth", "spaced-reviews", userId ?? "signed-out"] }),
         queryClient.invalidateQueries({ queryKey: ["auth", "reviews", userId ?? "signed-out"] }),
         queryClient.invalidateQueries({ queryKey: ["auth", "dashboard", userId ?? "signed-out"] }),
+        queryClient.invalidateQueries({ queryKey: reviewDeckKey(userId) }),
       ]);
     },
   });

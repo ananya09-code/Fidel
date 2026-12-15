@@ -67,6 +67,7 @@ words = Table(
         name="words_content_type_check",
     ),
     CheckConstraint("status IN ('draft','approved')", name="words_status_check"),
+    UniqueConstraint("language_code", "text", name="words_language_text_unique"),
 )
 
 word_translations = Table(
@@ -83,6 +84,7 @@ word_translations = Table(
         nullable=False,
         server_default=text("CURRENT_TIMESTAMP"),
     ),
+    UniqueConstraint("word_id", "language_code", "meaning", name="word_translations_unique"),
 )
 
 users = Table(
@@ -254,6 +256,7 @@ user_words = Table(
     Column("learning_state", String, nullable=False, server_default="learning"),
     Column("first_seen_at", DateTime(timezone=True), nullable=False, server_default=text("CURRENT_TIMESTAMP")),
     Column("last_seen_at", DateTime(timezone=True), nullable=False, server_default=text("CURRENT_TIMESTAMP")),
+    Column("first_learned_at", DateTime(timezone=True)),
     CheckConstraint("times_seen >= 0", name="user_words_times_seen_check"),
     CheckConstraint("times_correct >= 0", name="user_words_times_correct_check"),
     CheckConstraint("times_correct <= times_seen", name="user_words_correct_not_above_seen_check"),
@@ -264,6 +267,18 @@ user_words = Table(
     Index("user_words_user_recent_idx", "user_id", "last_seen_at"),
     Index("user_words_user_state_idx", "user_id", "learning_state"),
     Index("user_words_user_favorite_idx", "user_id", "is_favorite"),
+)
+
+leaderboard_profiles = Table(
+    "leaderboard_profiles",
+    metadata,
+    Column("user_id", Uuid, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column("visibility", String(10), nullable=False, server_default="everyone"),
+    Column("public_name", String(24)),
+    Column("suspended_at", DateTime(timezone=True)),
+    Column("created_at", DateTime(timezone=True), nullable=False, server_default=text("CURRENT_TIMESTAMP")),
+    Column("updated_at", DateTime(timezone=True), nullable=False, server_default=text("CURRENT_TIMESTAMP")),
+    CheckConstraint("visibility IN ('everyone','hidden')", name="leaderboard_profiles_visibility_check"),
 )
 
 sentence_exercises = Table(

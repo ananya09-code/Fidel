@@ -156,3 +156,28 @@ class ReviewSummary(BaseModel):
     remaining_eligible: int
     running_batch: BatchState | None = None
     has_audio: int = 0
+
+
+class SentenceImportRequest(BaseModel):
+    """A sentence CSV file sent from the admin page."""
+
+    csv: str = Field(min_length=1, max_length=500_000)
+    write: bool = False
+
+
+class SentenceImportRow(BaseModel):
+    line: int
+    language_code: str
+    sentence: str
+    meaning: str
+    words: list[str]
+    status: Literal["ready", "exists", "problem"]
+    problems: list[str] = Field(default_factory=list)
+
+
+class SentenceImportResult(BaseModel):
+    rows: list[SentenceImportRow]
+    ready: int
+    existing: int
+    problems: int
+    imported: int

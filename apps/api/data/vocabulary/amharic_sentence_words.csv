@@ -1,0 +1,86 @@
+language_code,text,transliteration,meaning,meaning_amharic,category,difficulty
+am,ቡና,buna,coffee,,food,beginner
+am,ሻይ,shay,tea,,food,beginner
+am,ውሃ,wiha,water,,food,beginner
+am,ዳቦ,dabo,bread,,food,beginner
+am,ወተት,wetet,milk,,food,beginner
+am,ምግብ,migib,food,,food,beginner
+am,እንጀራ,injera,injera,,food,beginner
+am,ቁርስ,qurs,breakfast,,food,beginner
+am,ቤት,bet,house / home,,places,beginner
+am,ገበያ,gebeya,market,,places,beginner
+am,ከተማ,ketema,city / town,,places,beginner
+am,ሥራ,sira,work / job,,everyday,beginner
+am,ትምህርት,timhirt,lesson / class,,everyday,beginner
+am,መጽሐፍ,metsihaf,book,,everyday,beginner
+am,መኪና,mekina,car,,everyday,beginner
+am,ስም,sim,name,,everyday,beginner
+am,ልጅ,lij,child,,family,beginner
+am,እናት,inat,mother,,family,beginner
+am,አባት,abat,father,,family,beginner
+am,ወንድም,wendim,brother,,family,beginner
+am,እህት,ihit,sister,,family,beginner
+am,ጓደኛ,gwadegna,friend,,people,beginner
+am,አስተማሪ,astemari,teacher,,people,beginner
+am,እኔ,ine,I,,pronouns,beginner
+am,እሱ,isu,he,,pronouns,beginner
+am,እሷ,iswa,she,,pronouns,beginner
+am,እኛ,igna,we,,pronouns,beginner
+am,እነሱ,inesu,they,,pronouns,beginner
+am,ይህ,yih,this,,everyday,beginner
+am,ማን,man,who,,questions,beginner
+am,ምን,min,what,,questions,beginner
+am,የት,yet,where,,questions,beginner
+am,እንዴት,indet,how,,questions,beginner
+am,ዛሬ,zare,today,,time,beginner
+am,ነገ,nege,tomorrow,,time,beginner
+am,ትናንት,tinant,yesterday,,time,beginner
+am,ጠዋት,tewat,morning / in the morning,,time,beginner
+am,ማታ,mata,evening / in the evening,,time,beginner
+am,አሁን,ahun,now,,time,beginner
+am,ጥሩ,tiru,good,,describing,beginner
+am,ትልቅ,tilliq,big,,describing,beginner
+am,ትንሽ,tinish,small / a little,,describing,beginner
+am,አዲስ,addis,new,,describing,beginner
+am,ሞቃት,moqat,hot / warm,,describing,beginner
+am,ቀዝቃዛ,qezqaza,cold,,describing,beginner
+am,ጣፋጭ,tafach,tasty / sweet,,describing,beginner
+am,ደህና,dehna,fine / well,,describing,beginner
+am,በጣም,betam,very,,describing,beginner
+am,ነው,new,is (he/it),,verbs,beginner
+am,ናት,nat,is (she),,verbs,beginner
+am,ነኝ,negn,I am,,verbs,beginner
+am,ነህ,neh,you are (to a man),,verbs,beginner
+am,ነሽ,nesh,you are (to a woman),,verbs,beginner
+am,አለ,alle,there is / he is (somewhere),,verbs,beginner
+am,አለኝ,allegn,I have,,verbs,beginner
+am,አለው,allew,he has,,verbs,beginner
+am,እፈልጋለሁ,ifeligallehu,I want,,verbs,beginner
+am,እወዳለሁ,iwedallehu,I like / I love,,verbs,beginner
+am,እንወዳለን,inwedallen,we like / we love,,verbs,beginner
+am,እጠጣለሁ,itetallehu,I drink,,verbs,beginner
+am,ትጠጣለች,titetallech,she drinks,,verbs,beginner
+am,ይበላል,yibelal,he eats,,verbs,beginner
+am,ትሠራለች,tiserallech,she makes / she works,,verbs,beginner
+am,እሄዳለሁ,ihedallehu,I go / I am going,,verbs,beginner
+am,ሄደ,hede,he went,,verbs,beginner
+am,ሄድኩ,hedku,I went,,verbs,beginner
+am,ሄዱ,hedu,they went,,verbs,beginner
+am,ና,na,come (to a man),,verbs,beginner
+am,ኑ,nu,come (to a group),,verbs,beginner
+am,ጠጣ,teta,drink (to a man),,verbs,beginner
+am,ስጠኝ,sitegn,give me (to a man),,verbs,beginner
+am,ስጪኝ,sichign,give me (to a woman),,verbs,beginner
+am,እንጠጣ,intet'a,let's drink,,verbs,beginner
+am,እንብላ,inbila,let's eat,,verbs,beginner
+am,እባክህ,ibakih,please (to a man),,greetings,beginner
+am,እባክሽ,ibakish,please (to a woman),,greetings,beginner
+am,አመሰግናለሁ,ameseginallehu,thank you,,greetings,beginner
+am,ሰላም,selam,hello / peace,,greetings,beginner
+am,አዎ,awo,yes,,greetings,beginner
+am,አይ,ay,no,,greetings,beginner
+am,ወደ,wede,to / toward,,linking,beginner
+am,ጋር,gar,with (after ከ…),,linking,beginner
+am,ውስጥ,wist,inside / in,,linking,beginner
+am,እዚህ,izzih,here,,linking,beginner
+am,አብረን,abren,together (we),,linking,beginner

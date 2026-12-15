@@ -4,6 +4,8 @@ import { useNavigate } from "@tanstack/react-router";
 import "./dictionary.css";
 
 import { PageState } from "@/components/common-ui/PageState";
+import { NoelAside } from "@/components/onboarding/NoelAside";
+import { DICTIONARY_INTRO_KEY, dictionaryIntroLine } from "@/lib/noel";
 import { useInfiniteWords, useWordCategories } from "@/hooks/use-words";
 import { usePreferences } from "@/hooks/use-preferences";
 import { useUpdateVocabularyState, useVocabularyState } from "@/hooks/use-vocabulary-state";
@@ -26,6 +28,17 @@ export function DictionaryOverview({
 }: DictionaryOverviewProps) {
   const [query, setQuery] = useState("");
   const [audioNotice, setAudioNotice] = useState<string | null>(null);
+  const [showIntro, setShowIntro] = useState(false);
+  useEffect(() => {
+    let firstVisit = false;
+    try { firstVisit = !window.localStorage.getItem(DICTIONARY_INTRO_KEY); } catch { /* storage unavailable: skip the intro */ }
+    if (!firstVisit) return;
+    const timer = window.setTimeout(() => {
+      try { window.localStorage.setItem(DICTIONARY_INTRO_KEY, "seen"); } catch { /* shown this visit only */ }
+      setShowIntro(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
   const audioPlayer = useRef<HTMLAudioElement | null>(null);
   const activeCategory = initialCategory ?? "All words";
   const [favoritesOnly, setFavoritesOnly] = useState(false);
@@ -128,6 +141,7 @@ export function DictionaryOverview({
 
   return <div className="fidel-dictionary">
     <DictionaryHeader languageCode={languageCode} />
+    {showIntro && <NoelAside step={2} className="dict-noel">{dictionaryIntroLine}</NoelAside>}
     <DictionaryFilters query={query} onQueryChange={setQuery} activeCategory={activeCategory} onCategoryChange={changeCategory} categories={categories.data?.data ?? []} guideReady={!loading && !failed} />
     {updateVocabulary.isError && <p className="dict-error" role="alert">{updateVocabulary.error.message}</p>}
     {audioNotice && <p className="dict-error" role="alert">{audioNotice}</p>}

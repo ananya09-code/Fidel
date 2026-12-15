@@ -13,6 +13,7 @@ from app.api.v1.endpoints.words import _audio_payload, _load_audio
 from app.core.clerk_auth import ClerkUser, get_current_user
 from app.db.database import SessionLocal
 from app.schemas.sentences import SentenceAnswer, SentenceAnswerResult, SentenceExercise, SentenceList
+from app.services.sentence_csv import MIN_WORDS
 
 router = APIRouter(prefix="/sentences", tags=["sentences"])
 
@@ -36,6 +37,9 @@ def _catalogue(db: Session, language: str, user_id: UUID | None):
         FROM sentence_exercises e JOIN words w ON w.id=e.sentence_word_id
         WHERE w.language_code=:lang AND w.content_type='sentence' AND w.status='approved'
         ORDER BY e.created_at, e.id"""), {"lang": language}).mappings().all()
+    # Every sentence a learner builds has at least MIN_WORDS words; shorter
+    # catalogue entries (imported before the rule) stay out of practice.
+    rows = [row for row in rows if len(_json(row["tiles"])) >= MIN_WORDS]
     if not rows:
         return []
     ids = list({UUID(str(tile["word_id"])) for row in rows for tile in _json(row["tiles"])})
@@ -44,7 +48,7 @@ def _catalogue(db: Session, language: str, user_id: UUID | None):
     learned = set()
     if user_id:
         learned = {str(value) for value in db.execute(text("""SELECT word_id FROM user_words
-            WHERE user_id=:uid AND (learning_state='learned' OR
+            WHERE user_id=:uid AND (first_learned_at IS NOT NULL OR learning_state='learned' OR
                 (learning_state='needs_review' AND times_correct>0)) AND word_id IN :ids""").bindparams(bindparam("ids", expanding=True)), {"uid": user_id, "ids": ids}).scalars()}
     completed = set()
     if user_id:

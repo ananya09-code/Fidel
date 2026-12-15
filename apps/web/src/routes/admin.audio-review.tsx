@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 
 import OverviewPanel from '@/components/audio-review/OverviewPanel'
 import RecordingCard from '@/components/audio-review/RecordingCard'
+import SentenceImportPanel from '@/components/audio-review/SentenceImportPanel'
 import {
   approveRecording,
   cancelBatch,
@@ -379,6 +380,7 @@ function AdminDashboard({
         ) : (
           <>
             {generationControls}
+            {contentType === 'sentence' && <SentenceImportPanel onImported={refresh} />}
             <OverviewPanel
               summary={summaryQuery.data}
               latestBatch={batches[0] ?? null}

@@ -117,7 +117,8 @@ export function AuthScreen({ mode, step, onContinue, onSwitch, onExit, onEditEma
   onExit?: () => void;
   onEditEmail: () => void;
   onGoogle: () => void;
-  onApple: () => void;
+  /** Shown only when passed. Apple sign-in is off until it is set up in Clerk. */
+  onApple?: () => void;
   onForgotPassword?: () => void;
   onSecurePage?: () => void;
   onUseCode?: () => void;
@@ -212,11 +213,11 @@ export function AuthScreen({ mode, step, onContinue, onSwitch, onExit, onEditEma
                 </Press>}
           </View>
           {emailStep && <>
-            <Press label="Continue with Apple" disabled={disabled} onPress={onApple}
+            {onApple && <Press label="Continue with Apple" disabled={disabled} onPress={onApple}
               style={[row, styles.provider, { backgroundColor: color.action, borderColor: color.action }]}>
               {pending === "apple" && <ActivityIndicator color={color.actionInk} />}
               <Label strong style={{ color: color.actionInk }}>Continue with Apple</Label>
-            </Press>
+            </Press>}
             <Press label="Continue with Google" disabled={disabled} onPress={onGoogle}
               style={[row, styles.provider, { borderColor: color.line }]}>
               {pending === "google" ? <ActivityIndicator color={color.ink} /> : <Image accessible={false} source={googleMark} style={styles.googleMark} />}
