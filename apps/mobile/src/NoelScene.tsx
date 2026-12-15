@@ -14,6 +14,31 @@ const sceneInk = "#173b30";
 const sceneColors = ["#a8d1a0", "#a8d1a0", "#9acfc0", "#f3bb97", "#efc36b", "#a8c7af", "#eec46e"];
 const storyLines = ["", "Start with a hello.", "Start from where you are.", "Keep your reason close.", "A few words, every day.", "Make this place yours.", "Let’s begin."];
 
+export function NoelFigure({ size, entry, idle, shadow }: { size: number; entry: Animated.Value; idle: Animated.Value; shadow?: string }) {
+  return <View style={{ width: size, height: size * 0.96 }}>
+    <View style={[styles.shadow, shadow ? { backgroundColor: shadow } : null]} />
+    <Animated.View accessible={false} style={[StyleSheet.absoluteFill, {
+      opacity: entry.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }),
+      transform: [
+        { translateY: Animated.add(idle.interpolate({ inputRange: [0, 1], outputRange: [0, -6] }),
+          entry.interpolate({ inputRange: [0, 1], outputRange: [12, 0] })) },
+        { scale: entry.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) },
+      ],
+    }]}>
+        <Animated.Image source={noelArm} style={[styles.layer, { transformOrigin: "74% 57%", transform: [{
+          rotate: idle.interpolate({ inputRange: [0, 0.53, 0.68, 0.79, 1], outputRange: ["0deg", "0deg", "-15deg", "6deg", "0deg"] }),
+        }] }]} />
+        <Animated.Image source={noelBody} style={styles.layer} />
+        <Animated.Image source={noelEyes} style={[styles.layer, { transformOrigin: "50% 40%", transform: [{
+          scaleY: idle.interpolate({ inputRange: [0, 0.39, 0.44, 0.49, 1], outputRange: [1, 1, 0.12, 1, 1] }),
+        }] }]} />
+        <Animated.Image source={noelBook} style={[styles.layer, { transformOrigin: "50% 70%", transform: [{
+          scaleX: idle.interpolate({ inputRange: [0, 0.62, 0.8, 1], outputRange: [1, 1, 0.9, 1] }),
+        }] }]} />
+    </Animated.View>
+  </View>;
+}
+
 export function NoelScene({ scene, speech, welcome, paused, onToggle }: {
   scene: number; speech?: string; paused: boolean; onToggle: () => void;
   welcome?: { onBegin: () => void; exit?: ReactNode; preview?: boolean };
@@ -53,28 +78,7 @@ export function NoelScene({ scene, speech, welcome, paused, onToggle }: {
   }, [speech, reaction, moving]);
 
   const size = welcome ? Math.min(218, width * 0.59) : Math.min(fontScale > 1.35 ? 116 : 154, width * 0.38);
-  const guide = <View style={{ width: size, height: size * 0.96 }}>
-    <View style={styles.shadow} />
-    <Animated.View accessible={false} style={[StyleSheet.absoluteFill, {
-      opacity: entry.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }),
-      transform: [
-        { translateY: Animated.add(idle.interpolate({ inputRange: [0, 1], outputRange: [0, -6] }),
-          entry.interpolate({ inputRange: [0, 1], outputRange: [12, 0] })) },
-        { scale: entry.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) },
-      ],
-    }]}>
-        <Animated.Image source={noelArm} style={[styles.layer, { transformOrigin: "74% 57%", transform: [{
-          rotate: idle.interpolate({ inputRange: [0, 0.53, 0.68, 0.79, 1], outputRange: ["0deg", "0deg", "-15deg", "6deg", "0deg"] }),
-        }] }]} />
-        <Animated.Image source={noelBody} style={styles.layer} />
-        <Animated.Image source={noelEyes} style={[styles.layer, { transformOrigin: "50% 40%", transform: [{
-          scaleY: idle.interpolate({ inputRange: [0, 0.39, 0.44, 0.49, 1], outputRange: [1, 1, 0.12, 1, 1] }),
-        }] }]} />
-        <Animated.Image source={noelBook} style={[styles.layer, { transformOrigin: "50% 70%", transform: [{
-          scaleX: idle.interpolate({ inputRange: [0, 0.62, 0.8, 1], outputRange: [1, 1, 0.9, 1] }),
-        }] }]} />
-    </Animated.View>
-  </View>;
+  const guide = <NoelFigure size={size} entry={entry} idle={idle} />;
 
   return <View style={[welcome ? styles.welcome : styles.scene, { backgroundColor: sceneColors[scene] }]}>
     <Animated.Image source={weave} accessible={false} resizeMode="repeat" style={[styles.weave, {

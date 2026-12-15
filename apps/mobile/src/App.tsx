@@ -288,6 +288,7 @@ function Learner({ token, onSignOut, offline }: { token: ApiToken; onSignOut: ()
         }} /> :
         quest ? <Quest token={token} language={language} goDictionary={setQuestWords} /> :
         tab === "Home" ? <Home key={language} token={token} language={language} name={user?.firstName || user?.fullName || user?.username || undefined}
+          celebrationUserId={tourPreferences || tourAgain ? undefined : user?.id}
           offline={offline} openLesson={openLesson} goLearn={() => setTab("Learn")}
           goReview={() => setTab("Review")} goProfile={() => setTab("Profile")} goQuest={() => setQuest(true)} /> :
         tab === "Learn" ? <Learn key={language} token={token} language={language} openLesson={openLesson} goReview={() => setTab("Review")}
