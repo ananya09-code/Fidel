@@ -7,6 +7,7 @@ import { getSpacedReviews } from "@/lib/api/reviews";
 import { getWords } from "@/lib/api/words";
 import { learningLanguages, type LearningLanguage } from "@/lib/languages";
 import { studyWeek } from "@/lib/weekly-streak";
+import { HomeCelebration } from "./StreakCelebration";
 import type { ApiToken } from "./api";
 import { Character } from "./Character";
 import { HomeScreen } from "./HomeScreen";
@@ -51,7 +52,8 @@ export function Streak({ data, onProfile }: { data: DashboardSummary; onProfile:
   </View>;
 }
 
-export function Home({ token, language, name, offline, openLesson, goLearn, goReview, goProfile, leaderboard }: Course & {
+export function Home({ token, language, name, offline, openLesson, goLearn, goReview, goProfile, leaderboard, celebrationUserId }: Course & {
+  celebrationUserId?: string;
   name?: string;
   offline: boolean;
   openLesson: (id: string) => void; goLearn: () => void; goReview: () => void; goProfile: () => void; leaderboard?: ReactNode;
@@ -78,11 +80,15 @@ export function Home({ token, language, name, offline, openLesson, goLearn, goRe
       <Button title="Try again" onPress={() => void dashboard.refetch()} busy={dashboard.isFetching} />
     </Card>;
   }
-  return <HomeScreen data={dashboard.data} language={language} name={name}
+  return <>
+    {celebrationUserId && !offline && !dashboard.isFetching && !dashboard.error &&
+      <HomeCelebration userId={celebrationUserId} data={dashboard.data} language={language} />}
+    <HomeScreen data={dashboard.data} language={language} name={name}
     word={{ data: word.data, pending: word.isPending, error: word.error, retry: () => void word.refetch() }}
     quiz={{ data: quiz.data, pending: quiz.isPending, error: quiz.error, retry: () => void quiz.refetch() }}
     leaderboard={leaderboard}
-    openLesson={openLesson} goLearn={goLearn} goReview={goReview} goProfile={goProfile} />;
+    openLesson={openLesson} goLearn={goLearn} goReview={goReview} goProfile={goProfile} />
+  </>;
 }
 
 function HomeLoading() {

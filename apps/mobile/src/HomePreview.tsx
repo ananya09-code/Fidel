@@ -7,6 +7,8 @@ import type { LearningPathResponse, ProgressSummary } from "@/lib/api/learning";
 import type { QuestOverview } from "@/lib/api/quests";
 import type { VocabularyStateUpdate } from "@/lib/api/vocabulary";
 import { HomeScreen } from "./HomeScreen";
+import { StreakCelebration } from "./StreakCelebration";
+import type { StreakMilestone } from "./streak-celebration";
 import { LearnScreen } from "./LearnScreen";
 import { sampleReviewWords } from "./review-preview-data";
 import { QuestChat } from "./QuestChat";
@@ -106,6 +108,7 @@ export function HomePreview({ onPreviewAccount, onPreviewStartup, finishedSetup 
   const devicePalette = usePalette();
   const [page, setPage] = useState<BottomTab | "Quest">(finishedSetup ? "Home" : "Learn");
   const [tourOpen, setTourOpen] = useState(!!finishedSetup);
+  const [milestone, setMilestone] = useState<StreakMilestone>();
   const [navigationHeight, setNavigationHeight] = useState(0);
   const [lessonId, setLessonId] = useState<string>();
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -201,6 +204,7 @@ export function HomePreview({ onPreviewAccount, onPreviewStartup, finishedSetup 
         page === "Home" ? <HomeScreen data={finishedSetup ? { ...data, daily_word_goal: finishedSetup.daily_goal_words, words_learned_today: 0,
           learned_words: 0, lessons_completed: 0, current_lesson: null } : data}
           language={finishedSetup?.learning_language ?? "om"} name={sampleIdentity.name}
+          onPreviewStreak={() => setMilestone(3)}
           word={{ data: !finishedSetup || finishedSetup.learning_language === "om" ? word : null }} quiz={{ data: { due_count: 0 } }}
         leaderboard={<LeaderboardPreviewCard language={finishedSetup?.learning_language ?? "om"} onPress={() => setLeaderboardOpen(true)} />}
         openLesson={openLesson} goLearn={() => setPage("Learn")} goReview={openReview} goProfile={() => setPage("Profile")} /> :
@@ -220,6 +224,7 @@ export function HomePreview({ onPreviewAccount, onPreviewStartup, finishedSetup 
       {page === "Learn" && !lessonId && !settingsOpen && !leaderboardOpen && <View style={[row, { flexWrap: "wrap", marginTop: 16 }]}>
         <Button title="Preview sign-in and setup" icon="arrow" onPress={onPreviewAccount} />
         <Button title="Preview launch states" onPress={onPreviewStartup} />
+        <Button title="Preview Noel’s streaks" onPress={() => setMilestone(3)} />
       </View>}
       <Label size={12} muted style={{ marginTop: 22, textAlign: "center" }}>Sample data · design preview</Label>
     </ScrollView>
@@ -231,6 +236,9 @@ export function HomePreview({ onPreviewAccount, onPreviewStartup, finishedSetup 
       else if (name === "Dictionary") openDictionary();
       else setPage(name);
     }} />}
+    {milestone && <StreakCelebration milestone={milestone} language={preferences.learning_language}
+      activity={data.weekly_activity.map((day) => milestone === 3 ? day : { ...day, minutes: 4, events: 1 })}
+      onPreview={setMilestone} onClose={() => setMilestone(undefined)} />}
     {tourOpen && <LearnerTour language={preferences.learning_language} goal={preferences.daily_goal_words}
       onVisit={setPage} onClose={async () => setTourOpen(false)} />}
   </SafeAreaView></FeedbackContext.Provider></Theme.Provider>;

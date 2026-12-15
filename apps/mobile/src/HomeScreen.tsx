@@ -20,6 +20,7 @@ type Props = {
   goLearn: () => void;
   goReview: () => void;
   goProfile: () => void;
+  onPreviewStreak?: () => void;
 };
 
 const topicName = (value: string) => value.replace(/[_-]/g, " ").replace(/^./, (letter) => letter.toUpperCase());
@@ -52,7 +53,7 @@ export function DiamondBand() {
   </View>;
 }
 
-export function HomeScreen({ data, language, name, word, quiz, leaderboard, openLesson, goLearn, goReview, goProfile }: Props) {
+export function HomeScreen({ data, language, name, word, quiz, leaderboard, openLesson, goLearn, goReview, goProfile, onPreviewStreak }: Props) {
   const color = usePalette();
   const current = data.current_lesson;
   const goal = Math.max(1, data.daily_word_goal);
@@ -109,7 +110,8 @@ export function HomeScreen({ data, language, name, word, quiz, leaderboard, open
           </ProgressRing>
           <Label strong size={13} style={{ textAlign: "center" }}>{data.words_learned_today >= goal ? "Goal met" : "Today"}</Label>
         </View>
-        <Press label={`${data.streak_days}-day streak. Open activity`} onPress={goProfile} style={{ flex: 1, gap: 10, justifyContent: "center" }}>
+        <Press label={onPreviewStreak ? "Preview streak celebration" : `${data.streak_days}-day streak. Open activity`}
+          onPress={onPreviewStreak ?? goProfile} style={{ flex: 1, gap: 10, justifyContent: "center" }}>
           <View style={[row, { justifyContent: "space-between" }]}>
             <Label strong size={14}>{data.streak_days}-day streak</Label>
             <View style={[styles.streakMark, { backgroundColor: gold }]} />
