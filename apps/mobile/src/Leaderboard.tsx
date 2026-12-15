@@ -2,13 +2,13 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getLeaderboard, getLeaderboardProfile, updateLeaderboardProfile, type LeaderboardVisibility } from "@/lib/api/leaderboard";
 import { learningLanguages, type LearningLanguage } from "@/lib/languages";
-import { leaderboardEnabled, type LeaderboardPeriod } from "@/lib/leaderboard";
+import type { LeaderboardPeriod } from "@/lib/leaderboard";
 import type { ApiToken } from "./api";
 import { LeaderboardNameForm, LeaderboardScreen, LeaderboardCard } from "./LeaderboardScreen";
 import { Loading, Problem } from "./ui";
 
-/** Mirrors the web's VITE_LEADERBOARD_ENABLED switch, so the page only appears once the API is live. */
-export const showLeaderboard = leaderboardEnabled(process.env.EXPO_PUBLIC_LEADERBOARD_ENABLED);
+/** The leaderboard API (/api/v1/leaderboard) is live, so the app always shows it. */
+export const showLeaderboard = true;
 
 // Kept under ["dashboard", language] so the refresh after every saved answer also updates the board.
 const boardKey = (language: LearningLanguage, period: LeaderboardPeriod) => ["dashboard", language, "leaderboard", period];

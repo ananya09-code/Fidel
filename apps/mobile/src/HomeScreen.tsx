@@ -1,10 +1,12 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View } from "react-native";
 import type { DashboardSummary } from "@/lib/api/dashboard";
+import type { QuestItem } from "@/lib/api/quests";
 import type { DictionaryWord } from "@/lib/api/words";
 import { learningLanguages, type LearningLanguage } from "@/lib/languages";
 import { studyWeek } from "@/lib/weekly-streak";
 import { Character } from "./Character";
+import { QuestCard } from "./QuestCard";
 import { Audio, Button, Icon, Label, Loading, Press, Problem, ProgressRing, row, usePalette, WordText } from "./ui";
 
 type Loadable<T> = { data?: T; pending?: boolean; error?: unknown; retry?: () => void };
@@ -14,8 +16,12 @@ type Props = {
   name?: string;
   word: Loadable<DictionaryWord | null>;
   quiz: Loadable<{ due_count: number; active_session?: unknown }>;
-  /** Leaderboard card, shown where Fidel Quest used to be. */
+  /** Leaderboard card, shown when the leaderboard is switched on. */
   leaderboard?: ReactNode;
+  /** The next unfinished Fidel Quest conversation, if any. */
+  quest?: QuestItem;
+  /** Opens the Fidel Quest village. Without it, the Quest card is hidden. */
+  goQuest?: () => void;
   openLesson: (id: string) => void;
   goLearn: () => void;
   goReview: () => void;
@@ -53,7 +59,7 @@ export function DiamondBand() {
   </View>;
 }
 
-export function HomeScreen({ data, language, name, word, quiz, leaderboard, openLesson, goLearn, goReview, goProfile, onPreviewStreak }: Props) {
+export function HomeScreen({ data, language, name, word, quiz, leaderboard, quest, goQuest, openLesson, goLearn, goReview, goProfile, onPreviewStreak }: Props) {
   const color = usePalette();
   const current = data.current_lesson;
   const goal = Math.max(1, data.daily_word_goal);
@@ -143,7 +149,10 @@ export function HomeScreen({ data, language, name, word, quiz, leaderboard, open
       </Press>
     </Rise>}
 
-    {leaderboard && <Rise order={4}>{leaderboard}</Rise>}
+    {(leaderboard || goQuest) && <Rise order={4}><View style={{ gap: 14 }}>
+      {leaderboard}
+      {goQuest && <QuestCard language={language} quest={quest} onPress={goQuest} />}
+    </View></Rise>}
 
     <Rise order={5}>
       <View style={[styles.daily, color.dark ? styles.dailyDark : styles.dailyLight]}>
