@@ -97,15 +97,13 @@ export function ProfileLinks({ openSettings, onTour, onSignOut, feedback, onLead
   feedback: (row: (open: () => void) => ReactNode) => ReactNode;
 }) {
   const color = usePalette();
-  const item = (icon: IconName, title: string, onPress: () => void, last = false) => <Press key={title} label={title} onPress={onPress}
-    style={[row, styles.link, !last && { borderBottomWidth: 1, borderColor: color.line }]}>
-    <Icon name={icon} size={19} /><Label size={15} style={grow}>{title}</Label><Icon name="arrow" size={15} tint={color.muted} />
+  const item = (icon: IconName, title: string, onPress: () => void, last = false, tint?: string) => <Press key={title} label={title} onPress={onPress}
+    style={[row, styles.link, { gap: 14 }, !last && { borderBottomWidth: 1, borderColor: color.line }]}>
+    <View style={[styles.linkIcon, { backgroundColor: tint ?? color.tint }]}><Icon name={icon} size={18} tint={tint ? color.goldInk : color.ink} /></View>
+    <Label size={15} style={grow}>{title}</Label><Icon name="arrow" size={15} tint={color.muted} />
   </Press>;
   return <View style={[styles.panel, { backgroundColor: color.panel, borderWidth: 1, borderColor: color.line, paddingVertical: 4 }]}>
-    {onLeaderboard && <Press label="Leaderboard" onPress={onLeaderboard} style={[row, styles.link, { borderBottomWidth: 1, borderColor: color.line }]}>
-      <View style={{ width: 19, height: 19, alignItems: "center", justifyContent: "center" }}><View style={{ width: 11, height: 11, borderRadius: 2, backgroundColor: color.gold, transform: [{ rotate: "45deg" }] }} /></View>
-      <Label size={15} style={grow}>Leaderboard</Label><Icon name="arrow" size={15} tint={color.muted} />
-    </Press>}
+    {onLeaderboard && item("trophy", "Leaderboard", onLeaderboard, false, color.gold)}
     {item("settings", "Settings", openSettings)}
     {feedback((open) => item("feedback", "Send feedback", open))}
     {item("help", "Take the tour", onTour)}
@@ -195,6 +193,7 @@ export function PracticePattern({ activity }: { activity: StudyActivity }) {
 }
 
 const styles = StyleSheet.create({
+  linkIcon: { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   panel: { padding: 18, borderRadius: 18, gap: 12 },
   card: { borderWidth: 1, borderRadius: 18, padding: 16, gap: 10 },
   kicker: { fontFamily: "ManropeBold", fontSize: 11, letterSpacing: 1.3 },

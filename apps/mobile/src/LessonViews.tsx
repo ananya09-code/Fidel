@@ -175,8 +175,8 @@ export function LessonSetup({ title, language, available, size, onSize, onStart,
   const guide = characterFor(language, "student");
   const limits = [...new Set([5, 10, 15, 20, Math.min(available, 20)])].filter((limit) => limit <= available).sort((a, b) => a - b);
   const kicker = { fontFamily: "ManropeBold", fontSize: 11, letterSpacing: 1.4 } as const;
-  return <View style={{ flexGrow: 1, gap: 16 }}>
-    <View style={[shadow, { flexGrow: 1, minHeight: 230, borderRadius: 28, borderWidth: 1, borderColor: tones.line, backgroundColor: tones.base, overflow: "hidden" }]}>
+  return <View style={{ gap: 20 }}>
+    <View style={[shadow, { minHeight: 230, borderRadius: 28, borderWidth: 1, borderColor: tones.line, backgroundColor: tones.base, overflow: "hidden" }]}>
       <View accessible={false} style={{ position: "absolute", right: -40, bottom: -50, width: 210, height: 210, borderRadius: 105,
         backgroundColor: color.dark ? "#2f2b24" : "#fdf3df" }} />
       <View accessible={false} style={{ position: "absolute", right: 18, bottom: 0 }}><Character language={language} width={112} /></View>
@@ -185,7 +185,7 @@ export function LessonSetup({ title, language, available, size, onSize, onStart,
         <Text accessibilityRole="header" style={{ fontFamily: "Merriweather", fontSize: 32, lineHeight: 42, letterSpacing: -0.9, color: tones.ink }}>{title}</Text>
         <Label size={14} style={{ color: tones.muted, lineHeight: 21 }}>Meet each word on a flashcard, then see what you remember.</Label>
       </View>
-      <View style={{ marginTop: "auto", padding: 22, paddingRight: 140 }}>
+      <View style={{ marginTop: "auto", paddingHorizontal: 22, paddingTop: 8, paddingBottom: 22, paddingRight: 140 }}>
         <View style={[row, { alignSelf: "flex-start", gap: 8, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, backgroundColor: color.paper, borderWidth: 1, borderColor: tones.line }]}>
           <View style={{ width: 7, height: 7, backgroundColor: color.gold, transform: [{ rotate: "45deg" }] }} />
           <Label size={12} strong style={{ color: tones.ink }}>Learning with {guide.name}</Label>
@@ -195,12 +195,12 @@ export function LessonSetup({ title, language, available, size, onSize, onStart,
 
     <LessonSteps current={0} />
 
-    <View style={[shadow, { borderRadius: 24, borderWidth: 1, borderColor: tones.line, backgroundColor: tones.base, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 16, gap: 12 }]}>
+    <View style={[shadow, { borderRadius: 24, borderWidth: 1, borderColor: tones.line, backgroundColor: tones.base, paddingHorizontal: 20, paddingTop: 20, paddingBottom: 20, gap: 16 }]}>
       <View style={[row, { justifyContent: "space-between" }]}>
         <Text style={[kicker, { color: tones.muted }]}>HOW MANY WORDS?</Text>
         <Label size={12} style={{ color: tones.muted }}>{available} in this lesson</Label>
       </View>
-      <View accessibilityRole="radiogroup" accessibilityLabel="How many words" style={[row, { gap: 4, padding: 4, borderRadius: 16, backgroundColor: color.paper, borderWidth: 1, borderColor: tones.line }]}>
+      <View accessibilityRole="radiogroup" accessibilityLabel="How many words" style={[row, { gap: 6, padding: 5, borderRadius: 16, backgroundColor: color.paper, borderWidth: 1, borderColor: tones.line }]}>
         {limits.map((limit) => {
           const chosen = size === limit;
           return <Press key={limit} label={`${limit} ${limit === 1 ? "word" : "words"}`} selected={chosen} disabled={pending} onPress={() => onSize(limit)}

@@ -9,7 +9,8 @@ import { completeReview, getReviews, getSpacedReviews, saveReviewAnswer, startRe
 import { topicName, type Course } from "./LearnerScreens";
 import type { LearningLanguage } from "@/lib/languages";
 import { choiceOptions, listeningIndices, matchingIndices, shuffleExercise } from "../../web/src/components/learn-ui/lesson/exercise-plan";
-import { sentenceAfterWord } from "../../web/src/components/learn-ui/lesson/sentence-plan";
+import { sentenceUnlockedBy } from "../../web/src/components/learn-ui/lesson/sentence-plan";
+import { createAnswerSaveQueue, type SaveQueueState } from "./answer-save-queue";
 import { getSentenceExercises, submitSentenceAnswer, type SentenceAnswerResult, type SentenceExercise } from "@/lib/api/sentences";
 import { availableLessonWords, firstUnansweredWord, lessonAnswerFeedback, mayFinishLesson } from "./lesson-session-state";
 import { StudyResults, MeaningPrompt, StudyHeader, LessonFlashcard, LessonMilestone, LessonSetup, ListeningCard, Meanings, type LessonCardWord } from "./LessonViews";
@@ -173,7 +174,11 @@ export function LessonSession({ language, title, words, practiced, attempt, choi
   const [revealed, setRevealed] = useState<string>();
   const [nextSentence, setNextSentence] = useState<SentenceExercise>();
   const [showSentence, setShowSentence] = useState(false);
-  const [sentenceLoading, setSentenceLoading] = useState(false);
+  const [sentences, setSentences] = useState<SentenceExercise[]>();
+  const [local, setLocal] = useState<{ id: string; answers: LessonAttempt["answers"] }>();
+  const [saveState, setSaveState] = useState<SaveQueueState>({ pending: 0, failed: 0, error: null });
+  const queue = useRef<ReturnType<typeof createAnswerSaveQueue>>(undefined);
+  queue.current ??= createAnswerSaveQueue({ onChange: setSaveState });
   const [finished, setFinished] = useState<{ attempt: LessonAttempt; words: LessonCardWord[]; remaining: number }>();
   const [continuing, setContinuing] = useState(false);
   const [continueError, setContinueError] = useState<Error>();
@@ -182,6 +187,29 @@ export function LessonSession({ language, title, words, practiced, attempt, choi
   const size = Math.min(wordLimit, available.length);
   const session = reserved && reserved.id === attempt?.id ? reserved.words : available.slice(0, attempt?.question_count ?? size);
   const pending = save.isPending;
+  // Answers show at once and are saved in order behind the scenes, as on the web.
+  const localAnswers = local && local.id === attempt?.id ? local.answers : [];
+  const answers = attempt ? [...attempt.answers, ...localAnswers.filter((item) => !attempt.answers.some((saved) => saved.question_id === item.question_id))] : [];
+  const record = (questionId: string, isCorrect: boolean) => {
+    if (!attempt) return [];
+    const next = [...localAnswers.filter((item) => item.question_id !== questionId), { question_id: questionId, is_correct: isCorrect }];
+    setLocal({ id: attempt.id, answers: next });
+    return [...answers.filter((item) => item.question_id !== questionId), { question_id: questionId, is_correct: isCorrect }];
+  };
+  const inBackground = (task: () => Promise<LessonAttempt>, apply = true) =>
+    queue.current!.enqueue(async () => { const result = await task(); if (apply) onUpdate(result); });
+  const practiceStage = attempt?.stage === "practice";
+  // Loaded once when practice starts, so a correct answer can offer a sentence without waiting.
+  const sentencesRequested = useRef(false);
+  useEffect(() => {
+    if (!practiceStage || sentencesRequested.current) return;
+    sentencesRequested.current = true;
+    void getSentences().then(setSentences).catch(() => setSentences([]));
+  }, [practiceStage, getSentences]);
+  const saveNotice = saveState.failed > 0 ? <Card style={{ backgroundColor: color.errorBg, gap: 8 }}>
+    <Label size={13} style={{ color: color.error }}>{saveState.failed === 1 ? "An answer hasn’t been saved yet." : `${saveState.failed} answers haven’t been saved yet.`} {saveState.error ?? ""}</Label>
+    <Button title="Try again" kind="quiet" onPress={() => queue.current!.retryFailed()} />
+  </Card> : null;
 
   function clearQuestion() {
     setHeldIndex(undefined); setSelectedId(undefined); setFeedback(undefined); setReadInstead(undefined);
@@ -224,39 +252,48 @@ export function LessonSession({ language, title, words, practiced, attempt, choi
 
   if (attempt.stage === "vocabulary") {
     const index = cardIndex ?? attempt.question_index;
+    // Cards move at once; the checkpoint is saved in the background.
     const move = (stage: LessonAttempt["stage"], nextIndex: number) => {
       if (pending) return;
       const destination = stage === "vocabulary" ? nextIndex : 0;
-      save.mutate(() => onCheckpoint(attempt.id, stage, destination), { onSuccess: () => {
-        setDirection(nextIndex < index ? -1 : 1);
-        setCardIndex(stage === "vocabulary" ? destination : undefined);
-        if (stage === "practice" || destination === session.length) onStepChange();
-      } });
+      setDirection(nextIndex < index ? -1 : 1);
+      if (stage === "practice") {
+        onUpdate({ ...attempt, stage: "practice", question_index: 0 });
+        setCardIndex(undefined);
+        inBackground(() => onCheckpoint(attempt.id, "practice", 0));
+        onStepChange();
+        return;
+      }
+      setCardIndex(destination);
+      inBackground(() => onCheckpoint(attempt.id, "vocabulary", destination), false);
+      if (destination === session.length) onStepChange();
     };
     if (index >= session.length) return <LessonMilestone complete words={session} title="Ready to practise?"
       detail={`You met ${session.length} ${session.length === 1 ? "word" : "words"} in ${title}. Now let’s see what stays with you.`}>
       <Button title="Start practice" kind="gold" style={{ minHeight: 54, borderRadius: 16 }} icon="arrow" busy={pending} onPress={() => move("practice", 0)} />
       <Button title="Review the cards again" kind="quiet" style={{ minHeight: 48 }} disabled={pending} onPress={() => { setCardIndex(0); setDirection(0); onStepChange(); }} />
-      {save.error && <Problem error={save.error} />}
+      {saveNotice}
     </LessonMilestone>;
     return <>
       <LessonFlashcard word={session[index]} index={index} total={session.length} title={title} direction={direction} pending={pending}
         previous={index > 0 && !pending ? () => { setDirection(-1); setCardIndex(index - 1); } : undefined}
         next={pending ? undefined : () => move("vocabulary", index + 1)} />
-      {save.error && <Problem error={save.error} />}
+      {saveNotice}
     </>;
   }
 
-  const nextUnanswered = firstUnansweredWord(session, attempt.answers);
+  const nextUnanswered = firstUnansweredWord(session, answers);
   const index = heldIndex ?? nextUnanswered;
   const target = session[index];
   const round = matchingIndices(session, "practice");
   const inRound = round.includes(index) || matchingStarted;
-  const done = mayFinishLesson(session, attempt);
+  const done = mayFinishLesson(session, { question_count: attempt.question_count, answers });
   const buttonLabel = done ? "See my results" : "Next question";
   function finish() {
     if (!done || pending) return;
     save.mutate(async () => {
+      // Every answer must be stored before the lesson can be completed.
+      await queue.current!.flush();
       const result = await onFinish(attempt!.id);
       if (result.status !== "completed") throw new Error("The lesson has not been saved as complete.");
       return result;
@@ -272,13 +309,14 @@ export function LessonSession({ language, title, words, practiced, attempt, choi
     onSubmit={(order) => submitSentence(nextSentence.id, order)} onContinue={clearQuestion} />;
   if (inRound) {
     const roundWords = round.map((position) => session[position]);
-    const initialAnswers = Object.fromEntries(attempt.answers.filter((answer) => roundWords.some((item) => item.id === answer.question_id)).map((answer) => [answer.question_id, answer.is_correct]));
+    const initialAnswers = Object.fromEntries(answers.filter((answer) => roundWords.some((item) => item.id === answer.question_id)).map((answer) => [answer.question_id, answer.is_correct]));
     return <>
-      <StudyHeader title="Match the pairs" detail={title} value={attempt.answers.length} total={session.length} />
+      <StudyHeader title="Match the pairs" detail={title} value={answers.length} total={session.length} />
       <MatchingRound key={attempt.id + round.join("|")} words={roundWords.map((item) => ({ ...item, text: item.word }))}
         initialAnswers={initialAnswers} onAnswer={async (wordId, selectedWordId) => {
           setMatchingStarted(true);
-          await save.mutateAsync(() => onAnswer(attempt.id, {
+          record(wordId, wordId === selectedWordId);
+          inBackground(() => onAnswer(attempt.id, {
             question_id: wordId, word_id: wordId, selected_word_id: selectedWordId,
             question_index: session.findIndex((item) => item.id === wordId), question_type: "matching",
           }));
@@ -286,6 +324,7 @@ export function LessonSession({ language, title, words, practiced, attempt, choi
         completing={pending} continueLabel={done ? buttonLabel : undefined}
         onComplete={() => { if (done) finish(); else { setMatchingStarted(false); onStepChange(); } }} />
       {done && save.error && <Problem error={save.error} />}
+      {saveNotice}
     </>;
   }
   if (!target) return <>
@@ -298,27 +337,26 @@ export function LessonSession({ language, title, words, practiced, attempt, choi
   if (options.length < 4 && choicesLoading) return <Loading label="Preparing your practice" />;
   const listening = listeningIndices(session, "practice").includes(index) && readInstead !== target.id;
   const recall = options.length < 2;
-  const answered = attempt.answers.some((answer) => answer.question_id === target.id);
+  const answered = answers.some((answer) => answer.question_id === target.id);
 
   function answer(selected: string, remembered?: boolean) {
     if (!target || !attempt || pending || answered) return;
-    save.mutate(() => onAnswer(attempt.id, {
+    // Show the result right away; the server still scores and saves the answer.
+    const correct = remembered ?? selected === target.id;
+    const nextAnswers = record(target.id, correct);
+    inBackground(() => onAnswer(attempt.id, {
       question_id: target.id, word_id: target.id, selected_word_id: selected, question_index: index,
       question_type: remembered === undefined ? "multiple_choice" : "self_review", remembered,
-    }), { onSuccess: (saved) => {
-      const event = lessonAnswerFeedback(target.id, saved.answers);
-      if (!event) return;
-      const actualCorrect = event.outcome === "correct";
-      setHeldIndex(index); setSelectedId(selected); setFeedback({ event, word: target.word, meaning: target.meaning, amharic: target.amharic });
-      void playFeedback(actualCorrect ? "correct" : "retry");
-      onStepChange();
-      if (!actualCorrect) return;
-      setSentenceLoading(true);
-      void getSentences().then((exercises) => {
-        const eligible = sentenceAfterWord(exercises, target.id, shownSentences.current);
-        if (eligible) { shownSentences.current.add(eligible.id); setNextSentence(eligible); }
-      }).catch(() => undefined).finally(() => setSentenceLoading(false));
-    } });
+    }));
+    const event = lessonAnswerFeedback(target.id, nextAnswers);
+    setHeldIndex(index); setSelectedId(selected);
+    if (event) setFeedback({ event, word: target.word, meaning: target.meaning, amharic: target.amharic });
+    void playFeedback(correct ? "correct" : "retry");
+    onStepChange();
+    if (!correct || !sentences) return;
+    const learned = new Set(session.filter((word) => nextAnswers.some((item) => item.question_id === word.id && item.is_correct)).map((word) => word.word));
+    const eligible = sentenceUnlockedBy(sentences, target.id, learned, shownSentences.current);
+    if (eligible) { shownSentences.current.add(eligible.id); setNextSentence(eligible); }
   }
 
   return <>
@@ -338,10 +376,11 @@ export function LessonSession({ language, title, words, practiced, attempt, choi
       <Choices options={options.map((word) => ({ ...word, text: word.word }))} mode={listening ? "meaning" : "word"}
         pending={pending || answered} answered={answered} correctId={target.id} selectedId={selectedId} choose={(option) => answer(option.id)} />}
     {save.error && <Problem error={save.error} />}
+    {saveNotice}
     {recall && !answered && choicesError && <Button title="Retry loading answer choices" kind="quiet" onPress={() => retryChoices?.()} />}
     {(!recall || answered) && <Button disabled={!answered} style={{ minHeight: 52, borderRadius: 15 }}
-      title={pending && !answered ? "Saving answer" : sentenceLoading ? "Checking sentence practice" : nextSentence ? "Continue to sentence" : buttonLabel}
-      kind="gold" icon="arrow" busy={pending || sentenceLoading} onPress={() => {
+      title={nextSentence ? "Continue to sentence" : buttonLabel}
+      kind="gold" icon="arrow" busy={pending} onPress={() => {
         if (nextSentence) { setShowSentence(true); onStepChange(); return; }
         if (done) finish();
         else clearQuestion();
@@ -435,6 +474,7 @@ export function ReviewPractice(props: ReviewPracticeProps) {
 }
 
 function ReviewPracticeBody({ language, active, isQuiz, preview = false, onBack, onStepChange, onAnswer, onFinish, onUpdate }: ReviewPracticeProps) {
+  const color = usePalette();
   const playFeedback = useFeedback();
   const [feedback, setFeedback] = useState<Feedback>();
   const [heldWordId, setHeldWordId] = useState<string>();
@@ -442,6 +482,22 @@ function ReviewPracticeBody({ language, active, isQuiz, preview = false, onBack,
   const [matchingStarted, setMatchingStarted] = useState(false);
   const [matchingDismissed, setMatchingDismissed] = useState(false);
   const [readInstead, setReadInstead] = useState<string>();
+  // Answers show at once and are saved in order behind the scenes, as in lessons.
+  const [local, setLocal] = useState<ReviewSession["answers"]>([]);
+  const [saveState, setSaveState] = useState<SaveQueueState>({ pending: 0, failed: 0, error: null });
+  const queue = useRef<ReturnType<typeof createAnswerSaveQueue>>(undefined);
+  queue.current ??= createAnswerSaveQueue({ onChange: setSaveState });
+  const answers = [...active.answers, ...local.filter((item) => !active.answers.some((saved) => saved.word_id === item.word_id))];
+  const record = (wordId: string, selectedWordId: string) => {
+    const entry = { word_id: wordId, is_correct: wordId === selectedWordId };
+    setLocal((previous) => [...previous.filter((item) => item.word_id !== wordId), entry]);
+    queue.current!.enqueue(async () => { onUpdate(await onAnswer(wordId, selectedWordId)); });
+    return [...answers.filter((item) => item.word_id !== wordId), entry];
+  };
+  const saveNotice = saveState.failed > 0 ? <Card style={{ backgroundColor: color.errorBg, gap: 8 }}>
+    <Label size={13} style={{ color: color.error }}>{saveState.failed === 1 ? "An answer hasn’t been saved yet." : `${saveState.failed} answers haven’t been saved yet.`} {saveState.error ?? ""}</Label>
+    <Button title="Try again" kind="quiet" onPress={() => queue.current!.retryFailed()} />
+  </Card> : null;
   const save = useMutation({
     mutationFn: (action: () => Promise<ReviewSession>) => action(),
     onSuccess: (result) => {
@@ -452,7 +508,7 @@ function ReviewPracticeBody({ language, active, isQuiz, preview = false, onBack,
       }
     },
   });
-  const nextWord = active.words.find((candidate) => !active.answers.some((answer) => answer.word_id === candidate.id));
+  const nextWord = active.words.find((candidate) => !answers.some((answer) => answer.word_id === candidate.id));
   const word = active.words.find((candidate) => candidate.id === heldWordId) ?? nextWord;
   const wordIndex = word ? active.words.findIndex((candidate) => candidate.id === word.id) : -1;
   const round = matchingIndices(active.words.map((item) => ({ id: item.id, word: item.text, meaning: item.meaning })), "quiz");
@@ -470,17 +526,18 @@ function ReviewPracticeBody({ language, active, isQuiz, preview = false, onBack,
   }
   if (inRound) {
     const roundWords = round.map((position) => active.words[position]);
-    const initialAnswers = Object.fromEntries(active.answers.filter((answer) => roundWords.some((item) => item.id === answer.word_id)).map((answer) => [answer.word_id, answer.is_correct]));
+    const initialAnswers = Object.fromEntries(answers.filter((answer) => roundWords.some((item) => item.id === answer.word_id)).map((answer) => [answer.word_id, answer.is_correct]));
     return <>
       {backButton}
-      <StudyHeader title="Match the pairs" detail={preview ? "Sample practice" : isQuiz ? "Quiz" : "Review"} value={active.answers.length} total={active.total_count} />
+      <StudyHeader title="Match the pairs" detail={preview ? "Sample practice" : isQuiz ? "Quiz" : "Review"} value={answers.length} total={active.total_count} />
       <MatchingRound key={active.id + round.map((position) => active.words[position].id).join("|")}
         words={roundWords.map((item) => ({ id: item.id, text: item.text, meaning: item.meaning, amharic: item.amharic }))}
         initialAnswers={initialAnswers}
         onAnswer={async (wordId, selectedWordId) => {
           setMatchingStarted(true);
-          await save.mutateAsync(() => onAnswer(wordId, selectedWordId));
+          record(wordId, selectedWordId);
         }} onComplete={() => { setMatchingDismissed(true); setMatchingStarted(false); onStepChange(); }} />
+      {saveNotice}
     </>;
   }
   return <>
@@ -493,26 +550,28 @@ function ReviewPracticeBody({ language, active, isQuiz, preview = false, onBack,
         <ListeningCard key={word.id} audioUrl={word.audio_url} language={language} saving={save.isPending} onRead={() => setReadInstead(word.id)} /> :
         <MeaningPrompt {...word} />}
       <Choices options={shuffleExercise(choicesFor(word, active.choice_words.length ? active.choice_words : active.words), word.id + "-options")}
-        mode={listening ? "meaning" : "word"} pending={save.isPending || active.answers.some((answer) => answer.word_id === word.id)}
-        answered={active.answers.some((answer) => answer.word_id === word.id)} correctId={word.id} selectedId={selectedId}
-        choose={(option) => save.mutate(() => onAnswer(word.id, option.id), {
-          onSuccess: (saved) => {
-            const event = lessonAnswerFeedback(word.id, saved.answers.map(({ word_id, is_correct }) => ({ question_id: word_id, is_correct })));
-            if (!event) return;
-            onStepChange();
-            setHeldWordId(word.id); setSelectedId(option.id);
-            setFeedback({ event, word: word.text, meaning: word.meaning, amharic: word.amharic });
-            void playFeedback(event.outcome === "correct" ? "correct" : "retry");
-          },
-        })} />
-      <Button title={save.isPending ? "Saving answer" : nextWord ? "Next question" : "See my results"} kind="gold" icon="arrow" style={{ minHeight: 52, borderRadius: 15 }}
+        mode={listening ? "meaning" : "word"} pending={save.isPending || answers.some((answer) => answer.word_id === word.id)}
+        answered={answers.some((answer) => answer.word_id === word.id)} correctId={word.id} selectedId={selectedId}
+        choose={(option) => {
+          if (save.isPending || answers.some((answer) => answer.word_id === word.id)) return;
+          // Show the result right away; the server still scores and saves the answer.
+          const next = record(word.id, option.id);
+          const event = lessonAnswerFeedback(word.id, next.map(({ word_id, is_correct }) => ({ question_id: word_id, is_correct })));
+          onStepChange();
+          setHeldWordId(word.id); setSelectedId(option.id);
+          if (event) setFeedback({ event, word: word.text, meaning: word.meaning, amharic: word.amharic });
+          void playFeedback(word.id === option.id ? "correct" : "retry");
+        }} />
+      {saveNotice}
+      <Button title={save.isPending ? "Saving your results" : nextWord ? "Next question" : "See my results"} kind="gold" icon="arrow" style={{ minHeight: 52, borderRadius: 15 }}
         busy={save.isPending} disabled={!feedback}
         onPress={() => {
           const clear = () => { setHeldWordId(undefined); setSelectedId(undefined); setFeedback(undefined); setReadInstead(undefined); };
           // Last answer: go straight to results, as lesson practice does.
-          if (!nextWord) save.mutate(() => onFinish(), { onSuccess: clear });
+          if (!nextWord) save.mutate(async () => { await queue.current!.flush(); return onFinish(); }, { onSuccess: clear });
           else { clear(); onStepChange(); }
         }} />
-    </> : <Button title={isQuiz ? "Finish quiz" : "Finish review"} kind="gold" icon="check" busy={save.isPending} onPress={() => save.mutate(() => onFinish())} />}
+    </> : <Button title={isQuiz ? "Finish quiz" : "Finish review"} kind="gold" icon="check" busy={save.isPending} onPress={() => save.mutate(async () => { await queue.current!.flush(); return onFinish(); })} />}
+    {!word && saveNotice}
   </>;
 }

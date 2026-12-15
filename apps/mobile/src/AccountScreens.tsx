@@ -75,7 +75,6 @@ export function Onboarding({ token, prefs, onSignOut, onAppearancePreview }: {
   const saved = useRef<UserPreferences>(undefined);
 
   return <OnboardingScreen initial={prefs} tourPending={prefs.tour_completed_version < TOUR_VERSION} onAppearancePreview={onAppearancePreview}
-    exit={<SignOut onSignOut={onSignOut} />}
     onSave={async (choices) => {
       const result = await updatePreferences(token, { ...choices, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" });
       saved.current = result;

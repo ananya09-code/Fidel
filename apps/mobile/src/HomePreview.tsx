@@ -202,14 +202,12 @@ export function HomePreview({ onPreviewAccount, onPreviewStartup, finishedSetup 
           learned_words: 0, lessons_completed: 0, current_lesson: null } : data}
           language={finishedSetup?.learning_language ?? "om"} name={sampleIdentity.name}
           word={{ data: !finishedSetup || finishedSetup.learning_language === "om" ? word : null }} quiz={{ data: { due_count: 0 } }}
-        leaderboard={<LeaderboardPreviewCard language={finishedSetup?.learning_language ?? "om"} onPress={() => setLeaderboardOpen(true)} />}
         quest={nextQuest} goQuest={() => { setConversation(false); setPage("Quest"); }}
         openLesson={openLesson} goLearn={() => setPage("Learn")} goReview={openReview} goProfile={() => setPage("Profile")} /> :
         page === "Learn" ? <LearnScreen path={previewPath} progress={previewProgress} openLesson={openLesson} goReview={openReview}
-          leaderboard={<LeaderboardPreviewCard language={preferences.learning_language} onPress={() => setLeaderboardOpen(true)} />}
-          quest={nextQuest} goQuest={() => { setConversation(false); setPage("Quest"); }} /> :
-        <View style={{ gap: 16 }}><Press label={questWords || conversation ? "Back to village" : "Back to Learn"} onPress={() => questWords ? setQuestWords(undefined) : conversation ? setConversation(false) : setPage("Learn")}>
-          <Label muted size={13}>← Back to {questWords || conversation ? "village" : "Learn"}</Label></Press>
+          leaderboard={<LeaderboardPreviewCard language={preferences.learning_language} onPress={() => setLeaderboardOpen(true)} />} /> :
+        <View style={{ gap: 16 }}><Press label={questWords || conversation ? "Back to village" : "Back to Home"} onPress={() => questWords ? setQuestWords(undefined) : conversation ? setConversation(false) : setPage("Home")}>
+          <Label muted size={13}>← Back to {questWords || conversation ? "village" : "Home"}</Label></Press>
           {questWords ? <DictionaryPreview questWords={questWords} states={dictionaryStates} onSave={saveWord}
             onPractice={(id) => { setQuestWords(undefined); openReview(id); }} /> :
           conversation ? <QuestChat sample language="om" item={previewChatItem} bank={previewQuests.bank} ownName={previewName}

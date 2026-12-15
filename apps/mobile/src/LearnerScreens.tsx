@@ -52,10 +52,10 @@ export function Streak({ data, onProfile }: { data: DashboardSummary; onProfile:
   </View>;
 }
 
-export function Home({ token, language, name, offline, openLesson, goLearn, goReview, goProfile, goQuest, leaderboard }: Course & {
+export function Home({ token, language, name, offline, openLesson, goLearn, goReview, goProfile, goQuest }: Course & {
   name?: string;
   offline: boolean;
-  openLesson: (id: string) => void; goLearn: () => void; goReview: () => void; goProfile: () => void; goQuest: () => void; leaderboard?: ReactNode;
+  openLesson: (id: string) => void; goLearn: () => void; goReview: () => void; goProfile: () => void; goQuest: () => void;
 }) {
   const dashboard = useQuery({
     queryKey: ["dashboard", language], enabled: !offline,
@@ -83,7 +83,7 @@ export function Home({ token, language, name, offline, openLesson, goLearn, goRe
   return <HomeScreen data={dashboard.data} language={language} name={name}
     word={{ data: word.data, pending: word.isPending, error: word.error, retry: () => void word.refetch() }}
     quiz={{ data: quiz.data, pending: quiz.isPending, error: quiz.error, retry: () => void quiz.refetch() }}
-    leaderboard={leaderboard} quest={quests.data?.quests.find((item) => !item.state?.completed)} goQuest={goQuest}
+    quest={quests.data?.quests.find((item) => !item.state?.completed)} goQuest={goQuest}
     openLesson={openLesson} goLearn={goLearn} goReview={goReview} goProfile={goProfile} />;
 }
 
@@ -105,12 +105,10 @@ function HomeLoading() {
   </View>;
 }
 
-export function Learn({ token, language, openLesson, goReview, goQuest, leaderboard }: Course & { openLesson: (id: string) => void; goReview: () => void; goDictionary: () => void; goQuest: () => void; leaderboard?: ReactNode }) {
-  const quests = useQuery({ queryKey: ["quests", language], queryFn: ({ signal }) => getQuests(token, language, signal) });
+export function Learn({ token, language, openLesson, goReview, leaderboard }: Course & { openLesson: (id: string) => void; goReview: () => void; goDictionary: () => void; leaderboard?: ReactNode }) {
   const path = useQuery({ queryKey: ["path", language], queryFn: ({ signal }) => getLearningPath(language, signal) });
   const progress = useQuery({ queryKey: ["progress", language], queryFn: ({ signal }) => getProgress(token, language, signal) });
   if (path.isPending || progress.isPending) return <Loading label="Loading your learning path" />;
   if (path.error || progress.error || !path.data || !progress.data) return <Problem error={path.error ?? progress.error} retry={() => { void path.refetch(); void progress.refetch(); }} />;
-  return <LearnScreen path={path.data} progress={progress.data} openLesson={openLesson} goReview={goReview} leaderboard={leaderboard}
-    quest={quests.data?.quests.find((item) => !item.state?.completed)} goQuest={goQuest} />;
+  return <LearnScreen path={path.data} progress={progress.data} openLesson={openLesson} goReview={goReview} leaderboard={leaderboard} />;
 }
