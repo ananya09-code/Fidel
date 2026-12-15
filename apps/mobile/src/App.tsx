@@ -39,6 +39,7 @@ import { Button, grow, IconButton, Label, palettes, row, Teacher, Theme, usePale
 import { fonts, publicKey } from "./appConfig";
 import { cancelAlarms } from "./alarms";
 import { useAlarmLink, useAlarmSync } from "./useAlarmSync";
+import { forgetAppearance, isDark, rememberAppearance, useSavedAppearance } from "./saved-appearance";
 
 const previewClient = new QueryClient();
 
@@ -72,7 +73,9 @@ function signInCallback() {
 }
 
 export default function App() {
-  const systemDark = useColorScheme() === "dark";
+  const system = useColorScheme();
+  const saved = useSavedAppearance();
+  const systemDark = isDark(saved, system);
   const [ready, fontError] = useFonts(fonts);
   const splashHidden = useRef(false);
   return <SafeAreaProvider>
@@ -123,6 +126,8 @@ function Session() {
     clerk.on("status", setStatus, { notify: true });
     return () => { clerk.off("status", setStatus); };
   }, [clerk]);
+  // Signed out (by the learner or an expired session): sign-in screens follow the phone again.
+  useEffect(() => { if (auth.isLoaded && !auth.isSignedIn) forgetAppearance(); }, [auth.isLoaded, auth.isSignedIn]);
 
   if (!auth.isLoaded || (!auth.isSignedIn && (offline || status === "error"))) {
     return <Frame><StartupScreen phase="account" state={offline ? "offline" : status === "error" ? "error" : "loading"}
@@ -131,7 +136,7 @@ function Session() {
   if (!auth.isSignedIn) return <Frame><AccountAccess getHostedCallback={signInCallback} /></Frame>;
   // Alarms belong to this account, so signing out removes them from the phone.
   return <Account key={auth.userId} token={auth.getToken} offline={offline}
-    onSignOut={async () => { await cancelAlarms().catch(() => undefined); await auth.signOut(); }} />;
+    onSignOut={async () => { await cancelAlarms().catch(() => undefined); await auth.signOut(); forgetAppearance(); }} />;
 }
 
 function AppPreview() {
@@ -205,8 +210,11 @@ function Learner({ token, onSignOut, offline }: { token: ApiToken; onSignOut: ()
   const [startReviewFromDictionary, setStartReviewFromDictionary] = useState(false);
   const [tourAgain, setTourAgain] = useState(false);
   const { user } = useUser();
-  const appearance = appearanceDraft ?? prefs.data?.appearance;
-  const dark = appearance === "dark" || ((appearance === "system" || !appearance) && system === "dark");
+  const saved = useSavedAppearance();
+  const appearance = appearanceDraft ?? prefs.data?.appearance ?? saved;
+  const dark = isDark(appearance, system);
+  const savedChoice = prefs.data?.appearance;
+  useEffect(() => { if (savedChoice) rememberAppearance(savedChoice); }, [savedChoice]);
   const color = dark ? palettes.dark : palettes.light;
   const ready = prefs.data?.onboarding_completed;
   const tourPreferences = prefs.data?.onboarding_completed && !prefs.error && prefs.data.tour_completed_version < TOUR_VERSION ? prefs.data : undefined;
@@ -254,9 +262,9 @@ function Learner({ token, onSignOut, offline }: { token: ApiToken; onSignOut: ()
       <View style={styles.shellWidth}>
         <View style={[row, { minHeight: 52 }]}>
           {lesson || settings || quest || leaderboard ? <>
-            <IconButton name="back" label={questWords ? "Back to village" : lesson || quest ? "Back to Learn" : leaderboard ? "Close leaderboard" : "Close settings"} onPress={back} />
+            <IconButton name="back" label={questWords ? "Back to village" : lesson ? "Back to Learn" : quest ? "Back to Home" : leaderboard ? "Close leaderboard" : "Close settings"} onPress={back} />
             <Label strong size={16} style={grow}>{lesson ? "Lesson" : quest ? "Fidel Quest" : leaderboard ? "Leaderboard" : "Settings"}</Label>
-            {!!ready && !settings && !leaderboard && <FeedbackControl token={token} pagePath={feedbackPagePath(quest ? "Quest" : tab, lesson)} />}
+            {!!ready && !lesson && !settings && !leaderboard && <FeedbackControl token={token} pagePath={feedbackPagePath(quest ? "Quest" : tab, lesson)} />}
           </> : <View style={grow}>
             <AppHeader token={token} onHome={() => setTab("Home")} onSettings={() => setSettings(true)} onReminder={setTab} />
           </View>}
@@ -280,11 +288,11 @@ function Learner({ token, onSignOut, offline }: { token: ApiToken; onSignOut: ()
         }} /> :
         quest ? <Quest token={token} language={language} goDictionary={setQuestWords} /> :
         tab === "Home" ? <Home key={language} token={token} language={language} name={user?.firstName || user?.fullName || user?.username || undefined}
+          celebrationUserId={tourPreferences || tourAgain ? undefined : user?.id}
           offline={offline} openLesson={openLesson} goLearn={() => setTab("Learn")}
-          goReview={() => setTab("Review")} goProfile={() => setTab("Profile")} goQuest={() => { setTab("Learn"); setQuest(true); }}
-          leaderboard={showLeaderboard ? <LeaderboardEntry token={token} language={language} onOpen={() => setLeaderboard(true)} /> : undefined} /> :
+          goReview={() => setTab("Review")} goProfile={() => setTab("Profile")} goQuest={() => setQuest(true)} /> :
         tab === "Learn" ? <Learn key={language} token={token} language={language} openLesson={openLesson} goReview={() => setTab("Review")}
-          goDictionary={() => openDictionary()} goQuest={() => setQuest(true)}
+          goDictionary={() => openDictionary()}
           leaderboard={showLeaderboard ? <LeaderboardEntry token={token} language={language} onOpen={() => setLeaderboard(true)} /> : undefined} /> :
         tab === "Review" ? <Review key={language} token={token} language={language} goLearn={() => setTab("Learn")} goDictionary={() => openDictionary()}
           onStepChange={scrollTop} startImmediately={startReviewFromDictionary} onAutoStartHandled={() => setStartReviewFromDictionary(false)} /> :

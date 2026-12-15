@@ -26,6 +26,7 @@ type Props = {
   goLearn: () => void;
   goReview: () => void;
   goProfile: () => void;
+  onPreviewStreak?: () => void;
 };
 
 const topicName = (value: string) => value.replace(/[_-]/g, " ").replace(/^./, (letter) => letter.toUpperCase());
@@ -58,7 +59,7 @@ export function DiamondBand() {
   </View>;
 }
 
-export function HomeScreen({ data, language, name, word, quiz, leaderboard, quest, goQuest, openLesson, goLearn, goReview, goProfile }: Props) {
+export function HomeScreen({ data, language, name, word, quiz, leaderboard, quest, goQuest, openLesson, goLearn, goReview, goProfile, onPreviewStreak }: Props) {
   const color = usePalette();
   const current = data.current_lesson;
   const goal = Math.max(1, data.daily_word_goal);
@@ -115,7 +116,8 @@ export function HomeScreen({ data, language, name, word, quiz, leaderboard, ques
           </ProgressRing>
           <Label strong size={13} style={{ textAlign: "center" }}>{data.words_learned_today >= goal ? "Goal met" : "Today"}</Label>
         </View>
-        <Press label={`${data.streak_days}-day streak. Open activity`} onPress={goProfile} style={{ flex: 1, gap: 10, justifyContent: "center" }}>
+        <Press label={onPreviewStreak ? "Preview streak celebration" : `${data.streak_days}-day streak. Open activity`}
+          onPress={onPreviewStreak ?? goProfile} style={{ flex: 1, gap: 10, justifyContent: "center" }}>
           <View style={[row, { justifyContent: "space-between" }]}>
             <Label strong size={14}>{data.streak_days}-day streak</Label>
             <View style={[styles.streakMark, { backgroundColor: gold }]} />
@@ -137,13 +139,23 @@ export function HomeScreen({ data, language, name, word, quiz, leaderboard, ques
     </Rise>
 
     {quizReady && <Rise order={3}>
-      <Press label="Start your quiz" onPress={goReview} style={[styles.card, row, card, { borderColor: gold }]}>
-        <View style={[styles.quizBadge, { backgroundColor: color.tint }]}><Label strong size={16} style={{ color: color.ink }}>{quiz.data?.due_count || "•"}</Label></View>
-        <View style={{ flex: 1 }}>
-          <Label strong size={14}>{quiz.data?.active_session ? "Your quiz is waiting" : `${quiz.data?.due_count} ${quiz.data?.due_count === 1 ? "word is" : "words are"} ready to review`}</Label>
-          <Label muted size={12}>A quick quiz keeps them with you.</Label>
+      <Press label={quiz.data?.active_session ? "Continue your quiz" : `Start your quiz. ${quiz.data?.due_count ?? 0} words ready`} onPress={goReview}
+        style={[styles.quizCard, card]}>
+        <View accessible={false} style={[styles.quizAccent, { backgroundColor: gold }]} />
+        <View style={[styles.quizIcon, { backgroundColor: color.tint }]}>
+          <Icon name="review" size={22} tint={color.ink} />
+          {!!quiz.data?.due_count && <View style={[styles.quizCount, { backgroundColor: gold, borderColor: color.panel }]}>
+            <Text style={[styles.quizCountText, { color: color.goldInk }]}>{Math.min(quiz.data.due_count, 99)}</Text>
+          </View>}
         </View>
-        <Icon name="arrow" size={17} />
+        <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+          <Text style={[styles.quizKicker, { color: color.success }]}>{quiz.data?.active_session ? "QUIZ IN PROGRESS" : "REVIEW TIME"}</Text>
+          <Text style={[styles.quizTitle, { color: color.ink }]}>
+            {quiz.data?.active_session ? "Pick up your quiz" : `${quiz.data?.due_count} ${quiz.data?.due_count === 1 ? "word" : "words"} to revisit`}
+          </Text>
+          <Label muted size={13}>A quick quiz keeps them with you.</Label>
+        </View>
+        <View style={[styles.quizGo, { backgroundColor: gold }]}><Icon name="arrow" size={17} tint={color.goldInk} /></View>
       </Press>
     </Rise>}
 
@@ -243,7 +255,14 @@ const styles = StyleSheet.create({
   goalCard: { width: "30%", paddingRight: 8, borderRightWidth: 1, alignItems: "center", justifyContent: "center", gap: 5 },
   streakMark: { width: 10, height: 10, transform: [{ rotate: "45deg" }], borderRadius: 1.5 },
   dayDiamond: { width: 13, height: 13, borderRadius: 2, transform: [{ rotate: "45deg" }] },
-  quizBadge: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  quizCard: { flexDirection: "row", alignItems: "center", gap: 14, borderWidth: 1, borderRadius: 18, paddingVertical: 16, paddingLeft: 18, paddingRight: 14, overflow: "hidden" },
+  quizAccent: { position: "absolute", left: 0, top: 0, bottom: 0, width: 4 },
+  quizIcon: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
+  quizCount: { position: "absolute", top: -4, right: -6, minWidth: 22, height: 22, paddingHorizontal: 5, borderRadius: 11, borderWidth: 2, alignItems: "center", justifyContent: "center" },
+  quizCountText: { fontFamily: "ManropeBold", fontSize: 11, fontVariant: ["tabular-nums"] },
+  quizKicker: { fontFamily: "ManropeBold", fontSize: 11, letterSpacing: 1.3 },
+  quizTitle: { fontFamily: "Merriweather", fontSize: 17, lineHeight: 24 },
+  quizGo: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   daily: { padding: 18, gap: 10, borderWidth: 1, borderRadius: 20, overflow: "hidden" },
   dailyLight: { backgroundColor: "#fff6e6", borderColor: "#eeddbd" },
   dailyDark: { backgroundColor: "#312d23", borderColor: "#514734" },
