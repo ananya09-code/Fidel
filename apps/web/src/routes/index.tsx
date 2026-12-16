@@ -7,8 +7,10 @@ import { AuthLoading } from "@/components/auth/AuthLoading";
 import { PageState } from "@/components/common-ui/PageState";
 import { usePreferences } from "@/hooks/use-preferences";
 import { appEntryState } from "@/lib/first-run";
+import { landingHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/")({
+  head: landingHead,
   component: LandingPage,
 });
 
@@ -26,7 +28,17 @@ function LandingPage() {
     else if (entry === "ready") window.location.replace("/Home");
   }, [entry]);
 
-  if (entry === "sign-in") return <EditorialLanding />;
+  const signedOut = isLoaded && !isSignedIn;
+  useEffect(() => {
+    if (signedOut) delete document.documentElement.dataset.fidelSession;
+  }, [signedOut]);
+
+  // Render the landing page on the server and until Clerk answers, so search engines and
+  // first-time visitors get real content. Returning learners are covered by the session hint
+  // (see sessionHintScript), which swaps the landing for the loading state before first paint.
+  if (!isLoaded || entry === "sign-in") {
+    return <><EditorialLanding /><div className="landing-session-wait"><AuthLoading /></div></>;
+  }
   if (entry === "error") return <main className="app-standalone"><PageState kind="error" title="We couldn’t load your setup" description={preferences.error instanceof Error ? preferences.error.message : "Please try again."} actionLabel="Try again" onAction={() => void preferences.refetch()} /></main>;
   return <AuthLoading />;
 }

@@ -29,6 +29,8 @@ export function ParticlePortrait({ index }: { index: number }) {
       const sampling = sample.getContext("2d", { willReadFrequently: true });
       if (!sampling) return;
       const portrait = portraits[index];
+      // Crops and outlines are authored in the original photo's pixels; the served file may be smaller.
+      const k = image.naturalWidth / portrait.sourceWidth;
       const [cx, cy, cw, ch] = portrait.crop;
       // Authored silhouettes remove distracting backgrounds without changing a person's features.
       sampling.beginPath();
@@ -37,7 +39,7 @@ export function ParticlePortrait({ index }: { index: number }) {
         if(i===0) sampling.moveTo(px,py); else sampling.lineTo(px,py);
       });
       sampling.closePath(); sampling.clip();
-      sampling.drawImage(image,cx,cy,cw,ch,0,0,width,height);
+      sampling.drawImage(image,cx*k,cy*k,cw*k,ch*k,0,0,width,height);
       const pixels = sampling.getImageData(0,0,width,height).data;
       const points: Stroke[] = [];
       for(let y=4;y<height-4;y+=3) for(let x=4;x<width-4;x+=5.5) {
@@ -69,7 +71,9 @@ export function ParticlePortrait({ index }: { index: number }) {
           const style=getComputedStyle(target);
           const ink=style.getPropertyValue("--particle-ink").trim();
           const orange=style.getPropertyValue("--particle-orange").trim();
-          const dark=document.documentElement.classList.contains("dark");
+          // A surface can opt out of the page theme (the auth art panel stays light in dark mode).
+          const mode=style.getPropertyValue("--particle-mode").trim();
+          const dark=mode?mode==="dark":document.documentElement.classList.contains("dark");
           context.clearRect(0,0,width,height);
           const blend=progress*progress*(3-2*progress);
           // Preserve facial midtones on light paper; hatching alone washed them out.

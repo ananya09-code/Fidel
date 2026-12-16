@@ -1,7 +1,7 @@
-@font-face { font-family: Merriweather; font-style: normal; font-weight: 400; font-display: swap; src: url('/landing/merriweather-0.ttf') format('truetype'); }
-@font-face { font-family: Merriweather; font-style: normal; font-weight: 700; font-display: swap; src: url('/landing/merriweather-1.ttf') format('truetype'); }
-@font-face { font-family: Merriweather; font-style: normal; font-weight: 900; font-display: swap; src: url('/landing/merriweather-2.ttf') format('truetype'); }
-@font-face { font-family: 'Noto Serif Ethiopic'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('/landing/noto-serif-ethiopic.ttf') format('truetype'); }
+@font-face { font-family: Merriweather; font-style: normal; font-weight: 400; font-display: swap; src: url('/landing/merriweather-0.woff2') format('woff2'); }
+@font-face { font-family: Merriweather; font-style: normal; font-weight: 700; font-display: swap; src: url('/landing/merriweather-1.woff2') format('woff2'); }
+@font-face { font-family: Merriweather; font-style: normal; font-weight: 900; font-display: swap; src: url('/landing/merriweather-2.woff2') format('woff2'); }
+@font-face { font-family: 'Noto Serif Ethiopic'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('/landing/noto-serif-ethiopic.woff2') format('woff2'); }
 
 .fidel-editorial {
   --e-ground:#edf4ee; --e-ink:#183b31; --e-muted:#476157; --e-field:#dce9dc;
@@ -262,3 +262,8 @@
   .fidel-editorial *,.fidel-editorial *::before,.fidel-editorial *::after {animation:none!important;transition:none!important;scroll-behavior:auto!important;}
   .portrait-progress button[aria-pressed=true] span {transform:none;}
 }
+
+/* Returning learners: hide the server-rendered landing while Clerk confirms the session. */
+.landing-session-wait { display: none; }
+html[data-fidel-session] .landing-session-wait { display: block; }
+html[data-fidel-session] .fidel-editorial { display: none; }
