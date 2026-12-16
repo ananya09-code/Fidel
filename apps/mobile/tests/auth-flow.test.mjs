@@ -29,3 +29,9 @@ test("the resend countdown measures elapsed time and never goes negative", () =>
   assert.equal(authResendSeconds(deadline, deadline), 0);
   assert.equal(authResendSeconds(deadline, deadline + 10_000), 0);
 });
+
+test("sign-up links to Fidel's published policies by default", async () => {
+  const { authPrivacyUrl, authTermsUrl } = await import("../src/auth-flow.ts");
+  assert.equal(authTermsUrl, "https://fidelapp.et/terms");
+  assert.equal(authPrivacyUrl, "https://fidelapp.et/privacy");
+});

@@ -1,10 +1,11 @@
 import { useAudioPlayer } from "expo-audio";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { learningLanguageCodes, learningLanguages } from "@/lib/languages";
 import { hasReminders, proficiencyOptions, proficiencyShort, reminderTimeInput, validReminderTime, type AccountSettingsDraft } from "./account-settings-state";
 import { Button, grow, Icon, Label, Press, Problem, Progress, row, usePalette } from "./ui";
+import { authPrivacyUrl, authTermsUrl } from "./auth-flow";
 
 const appearances = { light: "Light", dark: "Dark", system: "Device" } as const;
 const interfaceLanguages = ["en", ...learningLanguageCodes] as const;
@@ -107,6 +108,11 @@ export function SettingsScreen({ initial, onSave, onAppearance, onSignOut, onDel
       {toggle("haptics_enabled", "Touch feedback", "Gentle taps on supported phones", true)}
     </Group>
 
+    <Group title="About">
+      <ValueRow title="Privacy Policy" onPress={() => void openPolicy(authPrivacyUrl)} />
+      <ValueRow title="Terms of Use" onPress={() => void openPolicy(authTermsUrl)} last />
+    </Group>
+
     <Group title="Account">
       <ValueRow title="Sign out" busy={account === "signOut"} disabled={locked} onPress={() => void accountAction("signOut")} />
       <ValueRow title="Delete account" danger busy={account === "delete"} disabled={locked} last onPress={() => Alert.alert("Delete your account?",
@@ -146,6 +152,11 @@ export function SettingRow({ title, detail, children, last }: { title: string; d
     <View style={[grow, { gap: 1 }]}><Label size={15}>{title}</Label><Label muted size={12}>{detail}</Label></View>
     {children}
   </View>;
+}
+
+async function openPolicy(url: string) {
+  try { await Linking.openURL(url); }
+  catch { Alert.alert("Couldn’t open the page", url); }
 }
 
 function ValueRow({ title, value, onPress, disabled, last, danger, busy }: {

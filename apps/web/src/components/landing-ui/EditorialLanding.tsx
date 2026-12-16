@@ -72,7 +72,7 @@ export function EditorialLanding() {
 
       <div className="editorial-weave" aria-hidden="true"><svg width="100%" height="24"><defs><pattern id="fidel-tibeb" width="48" height="24" patternUnits="userSpaceOnUse"><path d="M0 12 12 0 24 12 12 24ZM24 12 36 0 48 12 36 24Z" fill="none" stroke="currentColor" strokeWidth="3"/><path d="m6 12 6-6 6 6-6 6Zm24 0 6-6 6 6-6 6Z" fill="currentColor"/></pattern></defs><rect width="100%" height="24" fill="url(#fidel-tibeb)"/></svg></div>
       <footer className="editorial-footer">
-        <div className="editorial-footer-main"><Link to="/" aria-label="Fidel home" className="editorial-wordmark"><FidelWordmark /></Link><p>Ethiopian languages. Everyday connections.</p><a href="#hero-title">Back to the beginning</a></div>
+        <div className="editorial-footer-main"><Link to="/" aria-label="Fidel home" className="editorial-wordmark"><FidelWordmark /></Link><p>Ethiopian languages. Everyday connections.</p><nav className="editorial-footer-links" aria-label="Policies"><Link to="/privacy">Privacy</Link><Link to="/terms">Terms</Link><Link to="/delete-account">Delete account</Link><a href="#hero-title">Back to the beginning</a></nav></div>
         <details className="editorial-credits">
           <summary>Photography & map credits</summary>
           <ul>{photoCredits.map(credit => <li key={credit.url}><a href={credit.url} target="_blank" rel="noreferrer">{credit.title}</a> by {credit.author}. <a href={credit.licenseUrl} target="_blank" rel="noreferrer">{credit.license}</a>. Cropped and adapted into stroke engravings with textile colour. Each adaptation retains its source licence.</li>)}</ul>

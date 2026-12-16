@@ -40,6 +40,7 @@ import { fonts, publicKey } from "./appConfig";
 import { cancelAlarms } from "./alarms";
 import { reportError } from "./monitoring";
 import { useAlarmLink, useAlarmSync } from "./useAlarmSync";
+import { useNewVersionNotice } from "./useNewVersionNotice";
 import { forgetAppearance, isDark, rememberAppearance, useSavedAppearance } from "./saved-appearance";
 
 const previewClient = new QueryClient();
@@ -245,6 +246,8 @@ function Learner({ token, onSignOut, offline }: { token: ApiToken; onSignOut: ()
     setLesson(undefined); setQuest(false); setQuestWords(undefined); setSettings(false); setLeaderboard(false); setAppearanceDraft(undefined);
     setTab(to === "review" ? "Review" : "Learn");
   });
+  // Ask about a new downloadable build only once the learner is in the app, not during setup or the tour.
+  useNewVersionNotice(!!ready && !tourPreferences);
 
   const setupIssue = startupIssue(prefs.error, offline);
   if (!prefs.data || (prefs.isError && setupIssue === "session-expired")) {

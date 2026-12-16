@@ -15,8 +15,9 @@ export function emailAuthFactor(factors: readonly { strategy: string }[]) {
 
 export const authCodeLength = 6;
 export const authResendDelay = 60_000;
-export const authTermsUrl = process.env.EXPO_PUBLIC_TERMS_URL?.trim();
-export const authPrivacyUrl = process.env.EXPO_PUBLIC_PRIVACY_URL?.trim();
+// Fidel's published policies. An Expo environment can point them elsewhere.
+export const authTermsUrl = process.env.EXPO_PUBLIC_TERMS_URL?.trim() || "https://fidelapp.et/terms";
+export const authPrivacyUrl = process.env.EXPO_PUBLIC_PRIVACY_URL?.trim() || "https://fidelapp.et/privacy";
 
 export function normalizeAuthCode(value: string) {
   return value.replace(/\D/g, "").slice(0, authCodeLength);

@@ -182,6 +182,7 @@
 .editorial-close .editorial-primary { justify-self:start;background:var(--e-orange);color:var(--e-on-orange)!important; }
 .editorial-weave { max-width:1184px;margin:64px auto 0;color:var(--e-orange);opacity:.8; }
 .editorial-footer { max-width:1280px;margin-inline:auto;padding:44px var(--e-gutter) 32px; }
+.editorial-footer-links { display:flex;flex-wrap:wrap;gap:10px 22px; }
 .editorial-footer-main { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:24px;font-size:16px; }
 .editorial-credits { margin-top:28px;font-size:16px;color:var(--e-muted);max-width:65ch; }
 .editorial-credits summary { cursor:pointer;min-height:44px;padding-block:10px; }
