@@ -51,7 +51,14 @@
           "enableBackgroundRecording": false
         }
       ],
-      "@sentry/react-native"
+      [
+        "@sentry/react-native",
+        {
+          "organization": "ananya-mengistu",
+          "project": "fidel-mobile",
+          "url": "https://de.sentry.io/"
+        }
+      ]
     ],
     "extra": {
       "eas": {

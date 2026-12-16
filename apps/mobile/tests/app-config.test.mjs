@@ -32,6 +32,10 @@ test("release builds can receive over-the-air updates safely", () => {
 
 test("crash reporting is wired into the native build", () => {
   assert.ok(pluginNames.includes("@sentry/react-native"));
+  const sentry = app.plugins.find((plugin) => Array.isArray(plugin) && plugin[0] === "@sentry/react-native");
+  // Source map uploads need to know which Sentry project the build belongs to.
+  assert.equal(sentry?.[1].project, "fidel-mobile");
+  assert.equal(sentry?.[1].url, "https://de.sentry.io/");
   const easignore = readFileSync(new URL("../../../.easignore", import.meta.url), "utf8");
   assert.match(easignore, /!\/apps\/mobile\/metro\.config\.js/);
 });
