@@ -38,11 +38,7 @@ Release builds check for an update each time they open, download it in the backg
 
 Release builds send crashes, errors, logs and one in ten performance traces to the `fidel-mobile` project in the `ananya-mengistu` Sentry organization (EU region). The DSN is built in; set `EXPO_PUBLIC_SENTRY_DSN` in an Expo environment to point at another project, or to `off` to stop reports. Development builds and Expo Go send nothing, and no email, name, IP address or screen recording is sent.
 
-Source maps make stack traces readable. To upload them during EAS builds:
-
-1. In Sentry, create an organization auth token (Settings > Developer Settings > Organization Tokens).
-2. Add it as a secret variable `SENTRY_AUTH_TOKEN` to the Expo `production` and `preview` environments: `eas env:create --name SENTRY_AUTH_TOKEN --value <token> --visibility secret --environment production --environment preview`.
-3. Remove `SENTRY_DISABLE_AUTO_UPLOAD` from `eas.json`.
+Release builds upload their source maps to Sentry, so stack traces are readable. The upload uses the secret `SENTRY_AUTH_TOKEN` (a Sentry organization token) stored in the Expo `production` and `preview` environments. If uploads ever need to stop, set `SENTRY_DISABLE_AUTO_UPLOAD=true` in the build profile.
 
 After an over-the-air update, upload its source maps from this directory with `SENTRY_AUTH_TOKEN=<token> npx sentry-expo-upload-sourcemaps dist`.
 

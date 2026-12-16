@@ -36,6 +36,8 @@ test("crash reporting is wired into the native build", () => {
   // Source map uploads need to know which Sentry project the build belongs to.
   assert.equal(sentry?.[1].project, "fidel-mobile");
   assert.equal(sentry?.[1].url, "https://de.sentry.io/");
+  const eas = JSON.parse(readFileSync(new URL("../eas.json", import.meta.url), "utf8")).build;
+  assert.equal(eas.base.env?.SENTRY_DISABLE_AUTO_UPLOAD, undefined);
   const easignore = readFileSync(new URL("../../../.easignore", import.meta.url), "utf8");
   assert.match(easignore, /!\/apps\/mobile\/metro\.config\.js/);
 });
