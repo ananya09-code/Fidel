@@ -1,6 +1,6 @@
 # Fidel mobile
 
-This Expo app is for private testing. It uses the same Fidel API, account, approved audio, and saved progress as the website. Lesson sessions contain up to ten words. Larger lessons can take several sessions.
+This Expo app is Fidel's Android app. It uses the same Fidel API, account, approved audio, and saved progress as the website. Lesson sessions contain up to ten words. Larger lessons can take several sessions.
 
 ## Run on your phone
 
@@ -17,6 +17,26 @@ Clerk requires its Native API to be enabled in the chosen instance. Register pac
 For **Continue with Google** in an installed Fidel build, enable Google in the same Clerk instance and allow the Expo OAuth redirect URI `et.fidelapp.mobile://sso-callback`. The Expo Go design preview uses sample interactions.
 
 Enable Apple in the same Clerk instance to support **Continue with Apple**. Set `EXPO_PUBLIC_TERMS_URL` and `EXPO_PUBLIC_PRIVACY_URL` to Fidel’s published policy URLs to display the consent links on the email entry screens.
+
+## Release builds
+
+`eas.json` has three build profiles:
+
+- `preview`: test APKs on the `preview` update channel, using the Expo `preview` environment.
+- `release-apk`: the APK people download from fidelapp.et, on the `production` channel, using the Expo `production` environment.
+- `production`: the Play Store bundle (AAB), on the same `production` channel and environment.
+
+All profiles sign with the same Android key, which EAS keeps for the project. Use that same key for Play App Signing, so the Play version installs over the downloaded APK. Keep a backup of it from `eas credentials`.
+
+Build the download APK with `eas build --platform android --profile release-apk`. Raise `version` and `android.versionCode` in `app.json` before each new build.
+
+### Over-the-air updates
+
+Release builds check for an update each time they open, download it in the background, and use it on the next launch. Publish a JavaScript-only fix with `eas update --channel production --environment production --message "<what changed>"`. The runtime version comes from the native fingerprint, so an update only reaches builds with the same native code. A change to native code, permissions or `app.json` plugins needs a new build.
+
+### Crash reports
+
+Crash reports go to Sentry when `EXPO_PUBLIC_SENTRY_DSN` is set in the Expo environment. Development builds and Expo Go send nothing, and no email, name or IP address is sent. To get readable stack traces, add `SENTRY_ORG`, `SENTRY_PROJECT` and a secret `SENTRY_AUTH_TOKEN` to the Expo `production` environment, then remove `SENTRY_DISABLE_AUTO_UPLOAD` from `eas.json`.
 
 ## Week of testing
 

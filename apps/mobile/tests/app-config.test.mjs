@@ -17,3 +17,21 @@ test("alarms have the native pieces they need on Android", () => {
   const easignore = readFileSync(new URL("../../../.easignore", import.meta.url), "utf8");
   assert.match(easignore, /!\/apps\/mobile\/modules/);
 });
+
+test("release builds can receive over-the-air updates safely", () => {
+  assert.equal(app.updates.url, `https://u.expo.dev/${app.extra.eas.projectId}`);
+  // A fingerprint runtime keeps a JavaScript update from reaching a build with different native code.
+  assert.deepEqual(app.runtimeVersion, { policy: "fingerprint" });
+  const eas = JSON.parse(readFileSync(new URL("../eas.json", import.meta.url), "utf8")).build;
+  assert.equal(eas["release-apk"].channel, "production");
+  assert.equal(eas.production.channel, "production");
+  assert.equal(eas["release-apk"].android.buildType, "apk");
+  assert.equal(eas.production.android.buildType, "app-bundle");
+  assert.notEqual(eas.preview.channel, "production");
+});
+
+test("crash reporting is wired into the native build", () => {
+  assert.ok(pluginNames.includes("@sentry/react-native"));
+  const easignore = readFileSync(new URL("../../../.easignore", import.meta.url), "utf8");
+  assert.match(easignore, /!\/apps\/mobile\/metro\.config\.js/);
+});

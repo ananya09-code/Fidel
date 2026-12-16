@@ -38,6 +38,7 @@ import { isOffline, startupIssue, startupRequest } from "./startup-state";
 import { Button, grow, IconButton, Label, palettes, row, Teacher, Theme, usePalette } from "./ui";
 import { fonts, publicKey } from "./appConfig";
 import { cancelAlarms } from "./alarms";
+import { reportError } from "./monitoring";
 import { useAlarmLink, useAlarmSync } from "./useAlarmSync";
 import { forgetAppearance, isDark, rememberAppearance, useSavedAppearance } from "./saved-appearance";
 
@@ -102,6 +103,10 @@ class StartupBoundary extends Component<{ children: ReactNode }, { failed: boole
 
   static getDerivedStateFromError() {
     return { failed: true };
+  }
+
+  componentDidCatch(error: Error) {
+    reportError(error, "startup-boundary");
   }
 
   render() {
