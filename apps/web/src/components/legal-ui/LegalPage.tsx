@@ -12,10 +12,12 @@ const pages = [
 ] as const;
 
 /** Shared frame for Fidel's public policy pages. Plain, readable, light and dark. */
-export function LegalPage({ title, updated, current, children }: {
+export function LegalPage({ title, updated, current, label = "Last updated ", children }: {
   title: string;
   updated: string;
-  current: (typeof pages)[number]["to"];
+  current?: (typeof pages)[number]["to"];
+  /** Words before `updated`, such as "Last updated ". */
+  label?: string;
   children: ReactNode;
 }) {
   return <div className="fidel-editorial legal-page">
@@ -27,7 +29,7 @@ export function LegalPage({ title, updated, current, children }: {
     </header>
     <main className="legal-main">
       <h1>{title}</h1>
-      <p className="legal-updated">Last updated {updated}</p>
+      <p className="legal-updated">{label}{updated}</p>
       {children}
     </main>
     <footer className="legal-footer">
