@@ -7,5 +7,7 @@ export const androidRelease = {
   versionCode: 12,
   /** Direct link to the APK file. Swap for Fidel's own storage before launch. */
   apkUrl: "",
+  /** Shown beside the button once known, e.g. "38 MB". */
+  apkSize: "",
   minAndroid: "Android 7.0",
 };
