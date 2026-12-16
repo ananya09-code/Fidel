@@ -1,0 +1,63 @@
+{
+  "expo": {
+    "name": "Fidel",
+    "slug": "fidel-mobile",
+    "scheme": "et.fidelapp.mobile",
+    "version": "1.0.0",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/fidel.png",
+    "android": {
+      "package": "et.fidelapp.mobile",
+      "versionCode": 11,
+      "permissions": [
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.VIBRATE"
+      ]
+    },
+    "ios": {
+      "bundleIdentifier": "et.fidelapp.mobile"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/fed34d88-9b48-42ea-b5bf-8a6f0f3c791c",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    },
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#edf2ec",
+          "image": "./assets/ui/teacher.png",
+          "imageWidth": 112,
+          "dark": {
+            "backgroundColor": "#1c231e",
+            "image": "./assets/ui/teacher-dark.png"
+          }
+        }
+      ],
+      "expo-secure-store",
+      "@clerk/expo",
+      "react-native-notify-kit",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false,
+          "enableBackgroundRecording": false
+        }
+      ],
+      "@sentry/react-native"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "fed34d88-9b48-42ea-b5bf-8a6f0f3c791c"
+      }
+    },
+    "owner": "ananya-09s-team"
+  }
+}

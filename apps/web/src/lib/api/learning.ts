@@ -126,10 +126,12 @@ export function checkpointLesson(
     body: JSON.stringify({ stage, question_index: questionIndex }),
   });
 }
-export function saveLessonAnswer(
-  token: ApiToken, attemptId: string,
-  input: { question_id: string; word_id: string; selected_word_id: string; question_index: number; question_type?: "multiple_choice" | "matching" | "self_review"; remembered?: boolean },
-) {
+export type LessonAnswerInput = {
+  question_id: string; word_id: string; selected_word_id: string; question_index: number;
+  question_type?: "multiple_choice" | "matching" | "self_review"; remembered?: boolean;
+};
+
+export function saveLessonAnswer(token: ApiToken, attemptId: string, input: LessonAnswerInput) {
   return apiFetch(`/api/v1/progress/attempts/${attemptId}/answers`, lessonAttemptSchema, {
     method: "PUT", ...authenticatedRequest(token), body: JSON.stringify(input),
   });

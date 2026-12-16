@@ -1,7 +1,10 @@
 packages:
   - "apps/web"
+  - "apps/mobile"
 
 allowBuilds:
+  '@sentry/cli': true
+  browser-tabs-lock: false
   core-js: false
   esbuild: true
   lightningcss: true
