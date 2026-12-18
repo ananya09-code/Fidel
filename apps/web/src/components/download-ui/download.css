@@ -176,3 +176,84 @@
   .dl-bar p span { font-size:12px;color:var(--e-muted); }
 }
 @media (prefers-reduced-motion:reduce) { .dl-phone,.dl-tour-shot,.dl-bar { transition:none; } .dl-chip { animation:none; } }
+
+/* ───────── Motion and Noel ───────── */
+.dl-hero h1 > span { display:block; }
+.dl-in { animation:dl-rise .9s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--d) * 90ms + 100ms); }
+@keyframes dl-rise { from { opacity:0;translate:0 28px;filter:blur(6px); } }
+
+/* The arch grows, phones rise in, then float and lean toward the pointer. */
+.dl-arch { animation:dl-arch-in 1.1s cubic-bezier(.22,1,.36,1) .15s both;transform-origin:50% 100%; }
+@keyframes dl-arch-in { from { opacity:0;scale:1 .4; } }
+.dl-phones { position:absolute;inset:0;transform:perspective(1400px) rotateY(calc(var(--tx,0) * 12deg)) rotateX(calc(var(--ty,0) * -8deg));transition:transform .6s cubic-bezier(.22,1,.36,1);animation:dl-float 7s ease-in-out 2.2s infinite; }
+@keyframes dl-float { 50% { translate:0 -12px; } }
+.dl-phone { animation:dl-phone-in 1.1s cubic-bezier(.22,1,.36,1) both; }
+.dl-phone.is-center { animation-delay:.3s; } .dl-phone.is-left { animation-delay:.55s; } .dl-phone.is-right { animation-delay:.7s; }
+@keyframes dl-phone-in { from { opacity:0;translate:0 160px; } }
+.dl-phone.is-center::after { content:"";position:absolute;inset:8px;z-index:2;border-radius:34px;pointer-events:none;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.3) 50%,transparent 62%) no-repeat;background-size:260% 100%;background-position:160% 0;animation:dl-sheen 7s ease-in-out 2.2s infinite; }
+@keyframes dl-sheen { 0% { background-position:160% 0; } 30%,100% { background-position:-60% 0; } }
+/* The centre phone flicks through the app. */
+.dl-screens { position:relative;width:100%;height:100%;border-radius:34px;overflow:hidden;background:var(--e-panel); }
+.dl-screens img { position:absolute;inset:0;border-radius:0!important; }
+.dl-screens img:not(:first-child) { opacity:0;animation:dl-screen 12s ease-in-out infinite; }
+.dl-screens img:nth-child(2) { animation-delay:4s; } .dl-screens img:nth-child(3) { animation-delay:8s; }
+@keyframes dl-screen { 0% { opacity:0;translate:0 24px; } 5%,30% { opacity:1;translate:0 0; } 36%,100% { opacity:0;translate:0 0; } }
+.dl-chip { animation:dl-pop .7s cubic-bezier(.34,1.56,.64,1) 1.2s both,dl-bob 6s ease-in-out 2s infinite; }
+.dl-chip.is-ti { animation-delay:1.35s,2.4s; }
+@keyframes dl-pop { from { opacity:0;scale:.3; } }
+
+/* Noel: jumps in, waves, watches the pointer, and says hello in each language when tapped. */
+.dl-noel { position:absolute;z-index:4;left:-4%;bottom:0;width:176px;padding:0;cursor:pointer;animation:dl-noel-in 1s cubic-bezier(.34,1.56,.64,1) 1.1s both;-webkit-tap-highlight-color:transparent; }
+.dl-noel-body { display:block;filter:drop-shadow(0 18px 18px rgba(20,38,28,.25)); }
+.dl-noel .noel-guide { color:var(--e-ink); }
+.dl-noel .guide-pupil { transform:translate(calc(var(--tx,0) * 9px),calc(var(--ty,0) * 7px));transition:transform .25s ease-out; }
+.dl-noel:hover .dl-noel-body { scale:1.04;transition:scale .3s cubic-bezier(.34,1.56,.64,1); }
+.dl-noel.is-hopping .dl-noel-body { animation:dl-hop .6s cubic-bezier(.34,1.56,.64,1); }
+@keyframes dl-noel-in { 0% { opacity:0;translate:-60px 80px;rotate:-25deg; } 60% { opacity:1;translate:0 -18px;rotate:6deg; } 100% { translate:0 0;rotate:0deg; } }
+@keyframes dl-hop { 0% { translate:0 0; } 40% { translate:0 -34px;rotate:-6deg; } 70% { translate:0 4px;rotate:3deg; } 100% { translate:0 0;rotate:0deg; } }
+.dl-noel-bubble { position:absolute;left:62%;bottom:86%;display:flex;flex-direction:column;align-items:flex-start;min-width:150px;padding:12px 18px 13px;border-radius:20px 20px 20px 6px;background:var(--e-panel);color:var(--e-ink);text-align:left;box-shadow:0 18px 36px -20px rgba(20,38,28,.55),0 0 0 1px color-mix(in srgb,var(--e-ink) 8%,transparent);animation:dl-bubble .55s cubic-bezier(.34,1.56,.64,1) both;transform-origin:0 100%; }
+.dl-hero .dl-noel-bubble { animation-delay:0s; }
+.dl-noel-bubble > span { font-size:22px;font-weight:900;letter-spacing:-.03em;line-height:1.25;white-space:nowrap; }
+.dl-noel-bubble small { font-size:12px;color:var(--e-muted);white-space:nowrap; }
+@keyframes dl-bubble { from { opacity:0;scale:.4; } }
+.dl-noel:focus-visible { outline:3px solid var(--e-accent);outline-offset:6px;border-radius:24px; }
+
+/* Glowing download button with a passing shine */
+.dl-primary:not(.is-soon) { position:relative;overflow:hidden;transition:scale .25s ease,filter .25s ease; }
+.dl-primary:not(.is-soon):hover { scale:1.035; }
+.dl-primary:not(.is-soon)::after { content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);translate:-120% 0;animation:dl-shine 4.5s ease-in-out 1.5s infinite;pointer-events:none; }
+@keyframes dl-shine { 0% { translate:-120% 0; } 35%,100% { translate:120% 0; } }
+
+/* Scroll reveals (added by script, so nothing hides without it) */
+.dl-motion [data-reveal] { opacity:0;translate:0 40px;transition:opacity .8s ease,translate .9s cubic-bezier(.22,1,.36,1);transition-delay:calc(var(--d,0) * 120ms); }
+.dl-motion [data-reveal].is-in { opacity:1;translate:0 0; }
+
+/* Tour cards follow the pointer with a soft light. */
+.dl-tour-card { position:relative; }
+.dl-tour-card::before { content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(280px circle at var(--x,50%) var(--y,0),rgba(255,255,255,.45),transparent 65%);opacity:0;transition:opacity .3s;mix-blend-mode:soft-light; }
+@media (hover:hover) { .dl-tour-card:hover::before { opacity:1; } }
+.dl-step.is-in .dl-step-number { animation:dl-ping 1.2s ease-out calc(var(--d,0) * 120ms + .3s) both; }
+@keyframes dl-ping { from { box-shadow:0 0 0 0 rgba(237,163,52,.6); } to { box-shadow:0 0 0 16px rgba(237,163,52,0); } }
+
+@media (max-width:1000px) { .dl-noel { width:150px;left:-2%; } }
+@media (max-width:720px) {
+  .dl-noel { width:128px;left:2px;bottom:-8px; }
+  .dl-noel-bubble { min-width:0;padding:9px 13px 10px;border-radius:16px 16px 16px 5px;left:58%;bottom:84%; }
+  .dl-noel-bubble > span { font-size:17px; }
+  .dl-noel-bubble small { font-size:11px; }
+  .dl-screens { border-radius:26px; }
+  .dl-phone.is-center::after { inset:6px;border-radius:26px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .dl-motion [data-reveal] { opacity:1;translate:none; }
+  .dl-phones { transform:none; }
+  .dl-noel .guide-pupil { transition:none; }
+}
+.dl-close { position:relative; }
+.dl-close-noel { position:absolute;right:48px;bottom:18px;width:150px;pointer-events:none;isolation:isolate; }
+.dl-close-noel::before { content:"";position:absolute;z-index:-1;left:12%;right:12%;top:6%;aspect-ratio:1;border-radius:50%;background:#eda334; }
+.dl-close-noel .noel-guide { color:#edf4ee; }
+.dl-motion .dl-close-noel { translate:0 60px; }
+.dl-motion .dl-close-noel.is-in { transition-delay:.3s; }
+@media (max-width:1000px) { .dl-close-noel { width:110px;right:20px; } }
+@media (max-width:720px) { .dl-close-noel { width:84px;right:14px;top:22px;bottom:auto; } }
