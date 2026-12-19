@@ -25,3 +25,10 @@ test("the app's new-version notice points at the download page and never ahead o
   // Announce a build only once the page can actually hand it out.
   if (latest.versionCode === androidRelease.versionCode) assert.match(androidRelease.apkUrl, /^https:\/\//);
 });
+
+test("signed-in visitors still see the download and policy pages", () => {
+  // The session hint hides the landing for returning learners; it must not hide other pages that share its styles.
+  const css = readFileSync(new URL("../src/components/landing-ui/landing.css", import.meta.url), "utf8");
+  const hidden = [...css.matchAll(/html\[data-fidel-session\]\s+([^{]+)\{\s*display:\s*none/g)].map(match => match[1].trim());
+  assert.deepEqual(hidden, [".editorial-landing"]);
+});

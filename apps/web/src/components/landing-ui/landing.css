@@ -264,7 +264,8 @@
   .portrait-progress button[aria-pressed=true] span {transform:none;}
 }
 
-/* Returning learners: hide the server-rendered landing while Clerk confirms the session. */
+/* Returning learners: hide the server-rendered landing (only the landing: the download and
+   policy pages share .fidel-editorial) while Clerk confirms the session. */
 .landing-session-wait { display: none; }
 html[data-fidel-session] .landing-session-wait { display: block; }
-html[data-fidel-session] .fidel-editorial { display: none; }
+html[data-fidel-session] .editorial-landing { display: none; }
