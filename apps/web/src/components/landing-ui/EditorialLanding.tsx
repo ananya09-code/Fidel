@@ -25,7 +25,7 @@ export function EditorialLanding() {
   }
 
   return (
-    <div className="fidel-editorial">
+    <div className="fidel-editorial editorial-landing">
       <WovenGrid />
       <a className="editorial-skip" href="#landing-main">Skip to content</a>
       <header className="editorial-header">
