@@ -5,9 +5,9 @@
 export const androidRelease = {
   version: "1.0.0",
   versionCode: 12,
-  /** Direct link to the APK file. Swap for Fidel's own storage before launch. */
-  apkUrl: "",
+  /** Direct link to the APK file, in the public fidel-downloads bucket. */
+  apkUrl: "https://br-floral-rain-b5mr73of.storage.c-7.us-east-2.aws.neon.tech/fidel-downloads/android/fidel-1.0.0.apk",
   /** Shown beside the button once known, e.g. "38 MB". */
-  apkSize: "",
+  apkSize: "82 MB",
   minAndroid: "Android 7.0",
 };
