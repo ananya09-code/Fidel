@@ -41,6 +41,8 @@ import { cancelAlarms } from "./alarms";
 import { initializeAnalytics, syncAnalyticsIdentity, trackPage } from "@/lib/analytics";
 import { reportError } from "./monitoring";
 import { useAlarmLink, useAlarmSync } from "./useAlarmSync";
+import { cancelReminders } from "./reminders";
+import { useReminderLink, useReminderSync } from "./useReminderSync";
 import { useNewVersionNotice } from "./useNewVersionNotice";
 import { forgetAppearance, isDark, rememberAppearance, useSavedAppearance } from "./saved-appearance";
 
@@ -149,7 +151,7 @@ function Session() {
   if (!auth.isSignedIn) return <Frame><AccountAccess getHostedCallback={signInCallback} /></Frame>;
   // Alarms belong to this account, so signing out removes them from the phone.
   return <Account key={auth.userId} token={auth.getToken} offline={offline}
-    onSignOut={async () => { await cancelAlarms().catch(() => undefined); await auth.signOut(); forgetAppearance(); }} />;
+    onSignOut={async () => { await cancelAlarms().catch(() => undefined); await cancelReminders().catch(() => undefined); await auth.signOut(); forgetAppearance(); }} />;
 }
 
 function AppPreview() {
@@ -251,10 +253,13 @@ function Learner({ token, onSignOut, offline }: { token: ApiToken; onSignOut: ()
     return () => sub.remove();
   }, [lesson, quest, questWords, settings, leaderboard, tab]);
   useAlarmSync(token, user?.id, prefs.data?.onboarding_completed ? prefs.data.learning_language : undefined, prefs.data?.reminder_time);
-  useAlarmLink((to) => {
+  const openFromReminder = (to: "learn" | "review") => {
     setLesson(undefined); setQuest(false); setQuestWords(undefined); setSettings(false); setLeaderboard(false); setAppearanceDraft(undefined);
     setTab(to === "review" ? "Review" : "Learn");
-  });
+  };
+  useAlarmLink(openFromReminder);
+  useReminderSync(token, user?.id, prefs.data, !!ready && !tourPreferences);
+  useReminderLink(openFromReminder);
   // Ask about a new downloadable build only once the learner is in the app, not during setup or the tour.
   useNewVersionNotice(!!ready && !tourPreferences);
 

@@ -12,6 +12,8 @@ import { AccountHeading, PracticePattern, ProfileScreen } from "./ProfileScreen"
 import { SettingsScreen } from "./SettingsScreen";
 import { AlarmSettings } from "./AlarmSettings";
 import { alarmSupported } from "./alarms";
+import { PhoneReminderAccess } from "./PhoneReminderAccess";
+import { remindersSupported } from "./reminders";
 import { OnboardingScreen } from "./OnboardingScreen";
 import { Button, Loading, Problem } from "./ui";
 
@@ -45,6 +47,7 @@ export function Settings({ token, prefs, onSignOut, onAppearancePreview }: {
   const { user } = useUser();
   return <SettingsScreen initial={settingsDraft(prefs)} onAppearance={onAppearancePreview} onSignOut={onSignOut}
     notifications={alarmSupported && user ? <AlarmSettings userId={user.id} fallbackTime={prefs.reminder_time} /> : undefined}
+    phoneReminders={remindersSupported ? <PhoneReminderAccess /> : undefined}
     onSave={async (draft) => {
       const updated = await updatePreferences(token, draft);
       client.setQueryData(["preferences"], updated);
