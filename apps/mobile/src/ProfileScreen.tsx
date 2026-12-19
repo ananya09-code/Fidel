@@ -97,13 +97,13 @@ export function ProfileLinks({ openSettings, onTour, onSignOut, feedback, onLead
   feedback: (row: (open: () => void) => ReactNode) => ReactNode;
 }) {
   const color = usePalette();
-  const item = (icon: IconName, title: string, onPress: () => void, last = false, tint?: string) => <Press key={title} label={title} onPress={onPress}
+  const item = (icon: IconName, title: string, onPress: () => void, last = false) => <Press key={title} label={title} onPress={onPress}
     style={[row, styles.link, { gap: 14 }, !last && { borderBottomWidth: 1, borderColor: color.line }]}>
-    <View style={[styles.linkIcon, { backgroundColor: tint ?? color.tint }]}><Icon name={icon} size={18} tint={tint ? color.goldInk : color.ink} /></View>
+    <View style={[styles.linkIcon, { backgroundColor: color.tint }]}><Icon name={icon} size={18} tint={color.ink} /></View>
     <Label size={15} style={grow}>{title}</Label><Icon name="arrow" size={15} tint={color.muted} />
   </Press>;
   return <View style={[styles.panel, { backgroundColor: color.panel, borderWidth: 1, borderColor: color.line, paddingVertical: 4 }]}>
-    {onLeaderboard && item("trophy", "Leaderboard", onLeaderboard, false, color.gold)}
+    {onLeaderboard && item("trophy", "Leaderboard", onLeaderboard)}
     {item("settings", "Settings", openSettings)}
     {feedback((open) => item("feedback", "Send feedback", open))}
     {item("help", "Take the tour", onTour)}

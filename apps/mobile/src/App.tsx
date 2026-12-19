@@ -281,7 +281,6 @@ function Learner({ token, onSignOut, offline }: { token: ApiToken; onSignOut: ()
           {lesson || settings || quest || leaderboard ? <>
             <IconButton name="back" label={questWords ? "Back to village" : lesson ? "Back to Learn" : quest ? "Back to Home" : leaderboard ? "Close leaderboard" : "Close settings"} onPress={back} />
             <Label strong size={16} style={grow}>{lesson ? "Lesson" : quest ? "Fidel Quest" : leaderboard ? "Leaderboard" : "Settings"}</Label>
-            {!!ready && !lesson && !settings && !leaderboard && <FeedbackControl token={token} pagePath={feedbackPagePath(quest ? "Quest" : tab, lesson)} />}
           </> : <View style={grow}>
             <AppHeader token={token} onHome={() => setTab("Home")} onSettings={() => setSettings(true)} onReminder={setTab} />
           </View>}

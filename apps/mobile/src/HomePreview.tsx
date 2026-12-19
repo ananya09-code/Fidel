@@ -173,7 +173,6 @@ export function HomePreview({ onPreviewAccount, onPreviewStartup, finishedSetup 
         {lessonId || settingsOpen || leaderboardOpen ? <>
           <IconButton name="back" label={lessonId ? "Back to Learn" : leaderboardOpen ? "Close leaderboard" : "Close settings"} onPress={lessonId ? closeLesson : leaderboardOpen ? () => setLeaderboardOpen(false) : closeSettings} />
           <Label size={16} strong style={grow}>{lessonId ? "Lesson preview" : leaderboardOpen ? "Leaderboard" : "Settings"}</Label>
-          {!settingsOpen && !leaderboardOpen && <FeedbackControl pagePath={feedbackPagePath(page, lessonId)} />}
         </> : <View style={grow}>
           <AppHeader onHome={() => setPage("Home")} onSettings={() => setSettingsOpen(true)}
             onReminder={(destination) => destination === "Review" ? openReview() : setPage(destination)} />
