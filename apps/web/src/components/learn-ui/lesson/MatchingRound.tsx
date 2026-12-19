@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Check, LoaderCircle, X } from "lucide-react";
 import type { FlashcardWord } from "./Flashcard";
-import { shuffleExercise } from "./exercise-plan";
+import { restoredMatches, shuffleExercise } from "./exercise-plan";
 import { TeacherFeedback } from "./TeacherFeedback";
 import type { EncouragementEvent } from "./encouragement";
 import { playFeedbackSound, prepareFeedbackSound } from "@/lib/feedback-sounds";
@@ -29,7 +29,7 @@ export function MatchingRound({ words, initialAnswers = {}, onAnswer, onComplete
     return shuffled.every((word, i) => word.id === left[i]?.id) ? [...shuffled.slice(1), shuffled[0]] : shuffled;
   }, [words, seed, left]);
   const [results, setResults] = useState<Record<string, boolean>>(() => ({ ...initialAnswers }));
-  const [matched, setMatched] = useState(() => new Set(Object.keys(initialAnswers)));
+  const [matched, setMatched] = useState(() => restoredMatches(initialAnswers));
   const [selectedLeft, setSelectedLeft] = useState<string | null>(null);
   const [selectedRight, setSelectedRight] = useState<string | null>(null);
   const [wrong, setWrong] = useState(false);

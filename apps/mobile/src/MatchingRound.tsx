@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { Text, View } from "react-native";
-import { shuffleExercise } from "../../web/src/components/learn-ui/lesson/exercise-plan";
+import { restoredMatches, shuffleExercise } from "../../web/src/components/learn-ui/lesson/exercise-plan";
 import type { EncouragementEvent } from "../../web/src/components/learn-ui/lesson/encouragement";
 import { useFeedback } from "./feedback";
 import { TeacherFeedback } from "./TeacherFeedback";
@@ -25,7 +25,7 @@ export function MatchingRound({ words, initialAnswers, onAnswer, onComplete, com
     return mixed.every((word, index) => word.id === left[index]?.id) ? [...mixed.slice(1), mixed[0]] : mixed;
   }, [left, seed, words]);
   const [results, setResults] = useState<Record<string, boolean>>(initialAnswers);
-  const [matched, setMatched] = useState(() => new Set(Object.keys(initialAnswers)));
+  const [matched, setMatched] = useState(() => restoredMatches(initialAnswers));
   const [selectedWord, setSelectedWord] = useState<string>();
   const [selectedMeaning, setSelectedMeaning] = useState<string>();
   const [saving, setSaving] = useState(false);

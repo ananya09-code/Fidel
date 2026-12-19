@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { availableLessonWords, firstUnansweredWord, lessonAnswerFeedback, mayFinishLesson } from "../src/lesson-session-state.ts";
-import { choiceOptions, listeningIndices, matchingIndices } from "../../web/src/components/learn-ui/lesson/exercise-plan.ts";
+import { choiceOptions, listeningIndices, matchingIndices, restoredMatches } from "../../web/src/components/learn-ui/lesson/exercise-plan.ts";
 
 test("resuming keeps the current session's saved words and skips finished sessions' words", () => {
   const words = [{ id: "previous" }, { id: "current" }, { id: "next" }];
@@ -41,4 +41,11 @@ test("teacher feedback uses the saved result and continues the streak across a r
   assert.deepEqual(lessonAnswerFeedback("fourth", answers), { id: "fourth", outcome: "correct", turn: 4, streak: 2 });
   assert.equal(lessonAnswerFeedback("missed", answers)?.outcome, "incorrect");
   assert.equal(lessonAnswerFeedback("unsaved", answers), undefined);
+});
+
+test("a restored matching round reopens pairs the learner got wrong", () => {
+  const matched = restoredMatches({ a: true, b: false, c: true });
+  assert.deepEqual([...matched].sort(), ["a", "c"]);
+  assert.equal(matched.has("b"), false);
+  assert.equal(restoredMatches({}).size, 0);
 });
