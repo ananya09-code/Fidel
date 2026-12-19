@@ -78,3 +78,9 @@ export function listeningIndices(
   const count = Math.min(target, candidates.length);
   return Array.from({ length: count }, (_, slot) => candidates[Math.floor((slot + .5) * candidates.length / count)]);
 }
+
+/** Pairs to show as already matched when a matching round is restored.
+ * Only pairs the learner got right count: a wrong first try stays open so it can be fixed. */
+export function restoredMatches(initialAnswers: Record<string, boolean>): Set<string> {
+  return new Set(Object.entries(initialAnswers).filter(([, correct]) => correct).map(([id]) => id));
+}
