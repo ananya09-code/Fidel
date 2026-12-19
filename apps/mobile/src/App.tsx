@@ -38,6 +38,7 @@ import { isOffline, startupIssue, startupRequest } from "./startup-state";
 import { Button, grow, IconButton, Label, palettes, row, Teacher, Theme, usePalette } from "./ui";
 import { fonts, publicKey } from "./appConfig";
 import { cancelAlarms } from "./alarms";
+import { initializeAnalytics, syncAnalyticsIdentity, trackPage } from "@/lib/analytics";
 import { reportError } from "./monitoring";
 import { useAlarmLink, useAlarmSync } from "./useAlarmSync";
 import { useNewVersionNotice } from "./useNewVersionNotice";
@@ -132,6 +133,12 @@ function Session() {
     clerk.on("status", setStatus, { notify: true });
     return () => { clerk.off("status", setStatus); };
   }, [clerk]);
+  // Usage analytics (off without a PostHog token): links events to the Clerk user id only.
+  useEffect(() => {
+    if (!auth.isLoaded) return;
+    const userId = auth.isSignedIn ? auth.userId ?? null : null;
+    void initializeAnalytics().then(() => syncAnalyticsIdentity(userId)).catch(() => undefined);
+  }, [auth.isLoaded, auth.isSignedIn, auth.userId]);
   // Signed out (by the learner or an expired session): sign-in screens follow the phone again.
   useEffect(() => { if (auth.isLoaded && !auth.isSignedIn) forgetAppearance(); }, [auth.isLoaded, auth.isSignedIn]);
 
@@ -213,6 +220,8 @@ function Learner({ token, onSignOut, offline }: { token: ApiToken; onSignOut: ()
   const [leaderboard, setLeaderboard] = useState(false);
   const [appearanceDraft, setAppearanceDraft] = useState<"light" | "dark" | "system">();
   const [topic, setTopic] = useState<string>();
+  const screenPath = settings ? "/settings" : leaderboard ? "/leaderboard" : feedbackPagePath(quest ? "Quest" : tab, lesson);
+  useEffect(() => { trackPage(screenPath); }, [screenPath]);
   const [startReviewFromDictionary, setStartReviewFromDictionary] = useState(false);
   const [tourAgain, setTourAgain] = useState(false);
   const { user } = useUser();
