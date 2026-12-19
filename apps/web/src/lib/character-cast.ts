@@ -77,9 +77,27 @@ export function characterForTopic(language: LearningLanguage, topic: string): Ca
 
 const reviewRoles: CharacterRole[] = ["student", "runner", "techie", "peacemaker"];
 
-/** The same saved word list chooses the same companion when a review is resumed. */
-export function reviewCharacterFor(language: LearningLanguage, wordIds: string[]): CastMember {
+/**
+ * Characters whose look matches the recorded voice. Every Oromo recording uses
+ * one male voice, so only male characters front listening exercises there.
+ */
+const voiceMatchedRoles: Partial<Record<LearningLanguage, CharacterRole[]>> = {
+  om: ["techie", "runner", "coffee"],
+};
+
+function pickBy(wordIds: string[], roles: CharacterRole[]): CharacterRole {
   const seed = wordIds.join("");
   const hash = [...seed].reduce((value, char) => (value * 31 + char.charCodeAt(0)) >>> 0, 0);
-  return characterFor(language, reviewRoles[hash % reviewRoles.length]);
+  return roles[hash % roles.length];
+}
+
+/** The companion for a lesson's listening exercises; the same words keep the same companion. */
+export function companionRoleFor(language: LearningLanguage, wordIds: string[]): CharacterRole {
+  const roles = voiceMatchedRoles[language];
+  return roles ? pickBy(wordIds, roles) : "student";
+}
+
+/** The same saved word list chooses the same companion when a review is resumed. */
+export function reviewCharacterFor(language: LearningLanguage, wordIds: string[]): CastMember {
+  return characterFor(language, pickBy(wordIds, voiceMatchedRoles[language] ?? reviewRoles));
 }

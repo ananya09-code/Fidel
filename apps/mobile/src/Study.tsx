@@ -8,6 +8,7 @@ import {
 import { completeReview, getReviews, getSpacedReviews, saveReviewAnswer, startReview, type ReviewSession } from "@/lib/api/reviews";
 import { topicName, type Course } from "./LearnerScreens";
 import type { LearningLanguage } from "@/lib/languages";
+import { companionRoleFor, type CharacterRole } from "@/lib/character-cast";
 import { choiceOptions, listeningIndices, matchingIndices, shuffleExercise } from "../../web/src/components/learn-ui/lesson/exercise-plan";
 import { sentenceUnlockedBy } from "../../web/src/components/learn-ui/lesson/sentence-plan";
 import { createAnswerSaveQueue, type SaveQueueState } from "./answer-save-queue";
@@ -39,8 +40,8 @@ function choicesFor(target: Choice, pool: Choice[]) {
   return choices.sort((a, b) => a.id.localeCompare(b.id));
 }
 
-function Status({ feedback, companion }: { feedback: Feedback; companion?: LearningLanguage }) {
-  return <TeacherFeedback event={feedback.event} companion={companion}>
+function Status({ feedback, companion, role }: { feedback: Feedback; companion?: LearningLanguage; role?: CharacterRole }) {
+  return <TeacherFeedback event={feedback.event} companion={companion} role={role}>
     <Label size={14}>{feedback.meaning} — <Label size={14} strong>{feedback.word}</Label></Label>
     <WordText size={14} regular>{feedback.amharic ?? "Amharic translation unavailable"}</WordText>
   </TeacherFeedback>;
@@ -186,6 +187,7 @@ export function LessonSession({ language, title, words, practiced, attempt, choi
   const save = useMutation({ mutationFn: (action: () => Promise<LessonAttempt>) => action(), onSuccess: onUpdate });
   const size = Math.min(wordLimit, available.length);
   const session = reserved && reserved.id === attempt?.id ? reserved.words : available.slice(0, attempt?.question_count ?? size);
+  const companionRole = companionRoleFor(language, session.map((word) => word.id));
   const pending = save.isPending;
   // Answers show at once and are saved in order behind the scenes, as on the web.
   const localAnswers = local && local.id === attempt?.id ? local.answers : [];
@@ -305,7 +307,7 @@ export function LessonSession({ language, title, words, practiced, attempt, choi
     } });
   }
 
-  if (showSentence && nextSentence) return <SentenceRound key={nextSentence.id} language={language} exercise={nextSentence}
+  if (showSentence && nextSentence) return <SentenceRound key={nextSentence.id} language={language} role={companionRole} exercise={nextSentence}
     onSubmit={(order) => submitSentence(nextSentence.id, order)} onContinue={clearQuestion} />;
   if (inRound) {
     const roundWords = round.map((position) => session[position]);
@@ -362,11 +364,11 @@ export function LessonSession({ language, title, words, practiced, attempt, choi
   return <>
     <StudyHeader title={recall ? "Recall this word" : listening ? "Listening challenge" : "Find the matching word"} detail={title}
       value={index + 1} total={session.length} />
-    {feedback ? <Status feedback={feedback} companion={listening ? language : undefined} /> : recall ? <Card style={{ backgroundColor: color.tint, borderRadius: 20, padding: 20 }}>
+    {feedback ? <Status feedback={feedback} companion={listening ? language : undefined} role={companionRole} /> : recall ? <Card style={{ backgroundColor: color.tint, borderRadius: 20, padding: 20 }}>
       <Copy>Think of the word for this meaning before you reveal it.</Copy><Meanings {...target} />
       {(revealed === target.id || answered) && <WordText size={25}>{target.word}</WordText>}
     </Card> : listening && target.audioUrl ?
-      <ListeningCard key={target.id} audioUrl={target.audioUrl} language={language} saving={pending} onRead={() => setReadInstead(target.id)} />
+      <ListeningCard key={target.id} audioUrl={target.audioUrl} language={language} role={companionRole} saving={pending} onRead={() => setReadInstead(target.id)} />
       : <MeaningPrompt {...target} />}
     {recall ? !answered && (revealed === target.id ?
       <View style={[row, { flexWrap: "wrap" }]}>
@@ -508,6 +510,7 @@ function ReviewPracticeBody({ language, active, isQuiz, preview = false, onBack,
       }
     },
   });
+  const companionRole = companionRoleFor(language, active.words.map((item) => item.id));
   const nextWord = active.words.find((candidate) => !answers.some((answer) => answer.word_id === candidate.id));
   const word = active.words.find((candidate) => candidate.id === heldWordId) ?? nextWord;
   const wordIndex = word ? active.words.findIndex((candidate) => candidate.id === word.id) : -1;
@@ -546,8 +549,8 @@ function ReviewPracticeBody({ language, active, isQuiz, preview = false, onBack,
       detail={preview ? "Sample practice" : isQuiz ? "Quiz" : "Review"} value={word ? wordIndex + 1 : active.total_count} total={active.total_count} />
     {save.error && <Problem error={save.error} />}
     {word ? <>
-      {feedback ? <Status feedback={feedback} companion={listening ? language : undefined} /> : listening && word.audio_url ?
-        <ListeningCard key={word.id} audioUrl={word.audio_url} language={language} saving={save.isPending} onRead={() => setReadInstead(word.id)} /> :
+      {feedback ? <Status feedback={feedback} companion={listening ? language : undefined} role={companionRole} /> : listening && word.audio_url ?
+        <ListeningCard key={word.id} audioUrl={word.audio_url} language={language} role={companionRole} saving={save.isPending} onRead={() => setReadInstead(word.id)} /> :
         <MeaningPrompt {...word} />}
       <Choices options={shuffleExercise(choicesFor(word, active.choice_words.length ? active.choice_words : active.words), word.id + "-options")}
         mode={listening ? "meaning" : "word"} pending={save.isPending || answers.some((answer) => answer.word_id === word.id)}

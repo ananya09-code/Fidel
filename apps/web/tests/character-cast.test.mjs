@@ -9,7 +9,7 @@ const compiled = ts.transpileModule(source, {
 }).outputText;
 const exports = {};
 new Function("exports", compiled)(exports);
-const { characterFor, characterForQuest, characterForTopic, reviewCharacterFor } = exports;
+const { characterFor, characterForQuest, characterForTopic, companionRoleFor, reviewCharacterFor } = exports;
 
 test("all language casts have eight distinct, loadable pixel characters", () => {
   for (const language of ["om", "am", "ti"]) {
@@ -42,4 +42,20 @@ test("review companion is stable on resume and topic companions have meaningful 
   assert.deepEqual(reviewCharacterFor("om", [...words]), first);
   assert.equal(characterForTopic("om", "food_and_drinks").id, characterFor("om", "coffee").id);
   assert.equal(characterForTopic("ti", "family").id, characterFor("ti", "grandmother").id);
+});
+
+test("Oromo listening companions rotate among the male characters that match its recorded voice", () => {
+  const male = new Set(["tolaa", "caalaa", "gammachuu"]);
+  const seen = new Set();
+  for (let lesson = 0; lesson < 40; lesson += 1) {
+    const words = [`w${lesson}-a`, `w${lesson}-b`, `w${lesson}-c`];
+    const lessonMember = characterFor("om", companionRoleFor("om", words));
+    assert.ok(male.has(lessonMember.id), lessonMember.id);
+    assert.equal(companionRoleFor("om", words), companionRoleFor("om", words));
+    assert.ok(male.has(reviewCharacterFor("om", words).id));
+    seen.add(lessonMember.id);
+  }
+  assert.equal(seen.size, 3);
+  assert.equal(companionRoleFor("am", ["a"]), "student");
+  assert.equal(companionRoleFor("ti", ["a"]), "student");
 });

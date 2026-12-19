@@ -15,7 +15,7 @@ import { TeacherFeedback } from "./TeacherFeedback";
 import { correctRun, type EncouragementEvent } from "./encouragement";
 import { usePreferences } from "@/hooks/use-preferences";
 import { playFeedbackSound, prepareFeedbackSound } from "@/lib/feedback-sounds";
-import { characterFor, reviewCharacterFor } from "@/lib/character-cast";
+import { characterFor, companionRoleFor, reviewCharacterFor } from "@/lib/character-cast";
 import { playFeedbackHaptic } from "@/lib/feedback-haptics";
 import { getSentenceExercises, sentenceQueryKey, type SentenceExercise } from "@/lib/api/sentences";
 import { SentenceRound } from "./SentenceRound";
@@ -101,7 +101,7 @@ export function LessonQuiz({
   }, [words, choiceWords]);
   const companion = variant === "quiz"
     ? reviewCharacterFor(languageCode, questions.map(({ word }) => word.id))
-    : characterFor(languageCode, "student");
+    : characterFor(languageCode, companionRoleFor(languageCode, questions.map(({ word }) => word.id)));
 
   const [currentIndex, setCurrentIndex] = useState(() => {
     // Matching can be answered out of order; never skip an unanswered word.
