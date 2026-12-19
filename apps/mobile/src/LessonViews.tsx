@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { Animated, Easing, PanResponder, Text, View, useAnimatedValue, useWindowDimensions } from "react-native";
-import { characterFor } from "@/lib/character-cast";
+import { characterFor, type CharacterRole } from "@/lib/character-cast";
 import type { LearningLanguage } from "@/lib/languages";
 import { Character } from "./Character";
 import { useReducedLessonMotion } from "./lesson-motion";
@@ -436,11 +436,11 @@ export function StudyResults({ title, topic, correct, total, missed, children }:
   </View>;
 }
 
-export function ListeningCard({ audioUrl, language, onRead, saving }: {
-  audioUrl: string; language: LearningLanguage; onRead: () => void; saving?: boolean;
+export function ListeningCard({ audioUrl, language, role = "student", onRead, saving }: {
+  audioUrl: string; language: LearningLanguage; role?: CharacterRole; onRead: () => void; saving?: boolean;
 }) {
   const color = usePalette();
-  const character = characterFor(language, "student");
+  const character = characterFor(language, role);
   const player = useAudioPlayer(audioUrl);
   const status = useAudioPlayerStatus(player);
   const [error, setError] = useState(false);
@@ -464,7 +464,7 @@ export function ListeningCard({ audioUrl, language, onRead, saving }: {
     borderColor: color.dark ? cardTones.dark.line : cardTones.light.line, backgroundColor: color.dark ? cardTones.dark.base : cardTones.light.base }]}>
     <View style={{ width: 82, alignItems: "center", justifyContent: "center", gap: 6, paddingRight: 14, borderRightWidth: 1,
       borderColor: color.dark ? cardTones.dark.line : cardTones.light.line }}>
-      <Character language={language} width={70} />
+      <Character language={language} role={role} width={70} />
       <Label muted size={12}>{character.name}</Label>
     </View>
     <View style={[grow, { gap: 4, justifyContent: "center" }]}>

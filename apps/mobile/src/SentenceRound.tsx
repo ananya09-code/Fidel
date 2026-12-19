@@ -2,14 +2,15 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Text, View } from "react-native";
 import type { SentenceAnswerResult, SentenceExercise } from "@/lib/api/sentences";
+import type { CharacterRole } from "@/lib/character-cast";
 import type { LearningLanguage } from "@/lib/languages";
 import { Character } from "./Character";
 import { Audio, Button, Card, Copy, grow, Heading, Label, Press, Problem, row, usePalette, WordText } from "./ui";
 import { useFeedback } from "./feedback";
 import { TeacherFeedback } from "./TeacherFeedback";
 
-export function SentenceRound({ language, exercise, onSubmit, onContinue }: {
-  language: LearningLanguage; exercise: SentenceExercise; onSubmit: (ids: string[]) => Promise<SentenceAnswerResult>; onContinue: () => void;
+export function SentenceRound({ language, role, exercise, onSubmit, onContinue }: {
+  language: LearningLanguage; role?: CharacterRole; exercise: SentenceExercise; onSubmit: (ids: string[]) => Promise<SentenceAnswerResult>; onContinue: () => void;
 }) {
   const color = usePalette();
   const client = useQueryClient();
@@ -25,7 +26,7 @@ export function SentenceRound({ language, exercise, onSubmit, onContinue }: {
   const result = save.data;
   return <>
     <Text accessibilityRole="header" style={{ fontFamily: "Merriweather", fontSize: 23, lineHeight: 32, color: color.ink }}>Build a sentence</Text>
-    {result ? <TeacherFeedback companion={language} event={{ id: result.attempt_id, outcome: result.is_correct ? "correct" : "incorrect", turn: 0 }}>
+    {result ? <TeacherFeedback companion={language} role={role} event={{ id: result.attempt_id, outcome: result.is_correct ? "correct" : "incorrect", turn: 0 }}>
       {result.is_correct ? <>
         {result.sentence && <WordText size={19}>{result.sentence}</WordText>}
         {result.meaning && <Label>{result.meaning}</Label>}
@@ -37,7 +38,7 @@ export function SentenceRound({ language, exercise, onSubmit, onContinue }: {
       </>}
     </TeacherFeedback> : <Card style={{ backgroundColor: color.panel, borderRadius: 22 }}>
       <View style={[row, { alignItems: "flex-start" }]}>
-        <Character language={language} width={82} />
+        <Character language={language} role={role} width={82} />
         <View style={grow}><Label muted size={12}>Your companion says</Label>
           <Heading>{exercise.meaning ?? "Listen and put the words in order."}</Heading>
           {exercise.meaning_amharic && <WordText size={15}>{exercise.meaning_amharic}</WordText>}

@@ -1,5 +1,6 @@
 import { useLayoutEffect, type ReactNode } from "react";
 import { Animated, Easing, Image, StyleSheet, View, useAnimatedValue } from "react-native";
+import type { CharacterRole } from "@/lib/character-cast";
 import type { LearningLanguage } from "@/lib/languages";
 import { encouragementFor, type EncouragementEvent } from "../../web/src/components/learn-ui/lesson/encouragement";
 import { Character } from "./Character";
@@ -12,8 +13,8 @@ const teacherWhisk = require("../assets/ui/teacher-whisk.png");
 const teacherBook = require("../assets/ui/teacher-book.png");
 const arrive = Easing.bezier(0.22, 1, 0.36, 1);
 
-export function TeacherFeedback({ event, children, companion, animate = true, compact = false }: {
-  event: EncouragementEvent; children?: ReactNode; companion?: LearningLanguage; animate?: boolean; compact?: boolean;
+export function TeacherFeedback({ event, children, companion, role, animate = true, compact = false }: {
+  event: EncouragementEvent; children?: ReactNode; companion?: LearningLanguage; role?: CharacterRole; animate?: boolean; compact?: boolean;
 }) {
   const color = usePalette();
   const reduced = useReducedLessonMotion();
@@ -55,7 +56,7 @@ export function TeacherFeedback({ event, children, companion, animate = true, co
   return <View accessibilityLiveRegion="polite" style={[row, { width: "100%", maxWidth: 640, gap: compact ? 8 : 12, paddingVertical: compact ? 0 : 4 }]}>
     <Animated.View accessible={false} style={{ width, height, justifyContent: "center", alignItems: "center", transformOrigin: "50% 92%",
       transform: [{ translateY: bodyShift }, { rotate: bodyRotation }] }}>
-      {companion ? <Character language={companion} width={compact ? 40 : 56} /> : <>
+      {companion ? <Character language={companion} role={role} width={compact ? 40 : 56} /> : <>
         <Animated.Image accessible={false} source={teacherHead} style={[styles.layer, { tintColor: color.ink, transformOrigin: "65% 43%", transform: [{ rotate: missed ? nod : "0deg" }] }]} />
         <Image accessible={false} source={teacherBody} style={[styles.layer, { tintColor: color.ink }]} />
         <Animated.Image accessible={false} source={teacherWhisk} style={[styles.layer, { tintColor: color.ink, transformOrigin: "19% 58%", transform: [{ rotate: positive && event.outcome !== "recovered" ?
