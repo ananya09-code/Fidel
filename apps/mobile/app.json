@@ -12,7 +12,7 @@
     "icon": "./assets/fidel.png",
     "android": {
       "package": "et.fidelapp.mobile",
-      "versionCode": 13,
+      "versionCode": 12,
       "permissions": [
         "android.permission.MODIFY_AUDIO_SETTINGS",
         "android.permission.VIBRATE"
