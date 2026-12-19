@@ -72,3 +72,10 @@ export function trackLearning(event: string, properties: Record<string, string |
     if (key) sent.add(key);
   } catch { /* Optional telemetry must not affect learning. */ }
 }
+
+/** A nonpersonal event that may come from a visitor who isn't signed in, such as a download tap. */
+export function trackEvent(event: string, properties: Record<string, string | number | boolean>) {
+  try {
+    if (client && analyticsAllowed(window.location.pathname)) client.capture(event, properties);
+  } catch { /* Optional telemetry must never block the action. */ }
+}

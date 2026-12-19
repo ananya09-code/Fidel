@@ -6,6 +6,7 @@ import { NoelGuide } from "@/components/onboarding/NoelGuide";
 import { WovenGrid } from "@/components/landing-ui/WovenGrid";
 import { useAppearanceChoice } from "@/components/theme/ThemeProvider";
 import { androidRelease } from "@/lib/android-release";
+import { trackEvent } from "@/lib/analytics";
 import "@/components/landing-ui/landing.css";
 import "./download.css";
 
@@ -39,11 +40,11 @@ function usePlatform(): Platform {
   return useSyncExternalStore(noSubscription, detectPlatform, () => null);
 }
 
-function DownloadButton({ compact = false }: { compact?: boolean }) {
-  const { version, apkUrl, apkSize } = androidRelease;
+function DownloadButton({ compact = false, placement }: { compact?: boolean; placement: "hero" | "bar" | "closing" }) {
+  const { version, versionCode, apkUrl, apkSize } = androidRelease;
   const detail = [`v${version}`, apkSize].filter(Boolean).join(" · ");
   if (!apkUrl) return <span className={`editorial-primary dl-primary is-soon ${compact ? "is-compact" : ""}`} aria-disabled="true"><span>{compact ? "Soon" : "Download opens soon"}</span>{!compact && <small>{detail}</small>}</span>;
-  return <a className={`editorial-primary dl-primary ${compact ? "is-compact" : ""}`} href={apkUrl} download><Download size={compact ? 18 : 22} aria-hidden="true" /><span>{compact ? "Download" : "Download for Android"}</span>{!compact && <small>{detail}</small>}</a>;
+  return <a className={`editorial-primary dl-primary ${compact ? "is-compact" : ""}`} href={apkUrl} download onClick={() => trackEvent("apk_download_clicked", { version, version_code: versionCode, placement })}><Download size={compact ? 18 : 22} aria-hidden="true" /><span>{compact ? "Download" : "Download for Android"}</span>{!compact && <small>{detail}</small>}</a>;
 }
 
 function QrCard() {
@@ -142,7 +143,7 @@ export function DownloadPage() {
           </div>
           <h1 id="dl-title"><span className="dl-in" style={{ "--d": 1 } as CSSProperties}>Your roots,</span><span className="dl-in" style={{ "--d": 2 } as CSSProperties}>in your pocket.</span></h1>
           <p className="dl-lede dl-in" style={{ "--d": 3 } as CSSProperties}>Amharic, Afaan Oromoo and Tigrinya, a few words a day. Same account, same progress as the web.</p>
-          <div className="dl-cta dl-in" style={{ "--d": 4 } as CSSProperties} ref={heroCta}><DownloadButton /></div>
+          <div className="dl-cta dl-in" style={{ "--d": 4 } as CSSProperties} ref={heroCta}><DownloadButton placement="hero" /></div>
           <p className="dl-facts dl-in" style={{ "--d": 5 } as CSSProperties}><span>Free</span><span>No ads</span><span>{minAndroid}+</span></p>
           {platform === "ios" && <p className="dl-platform-note">On an iPhone? This download is for Android. <Link to="/">Use Fidel on the web</Link> and add it to your Home Screen.</p>}
           {platform !== "android" && <QrCard />}
@@ -239,7 +240,7 @@ export function DownloadPage() {
         <div className="editorial-close-copy">
           <h2 id="close-heading">A little closer<br />to your roots.</h2>
           <p>Start with a greeting. Keep it with you every day.</p>
-          <DownloadButton />
+          <DownloadButton placement="closing" />
         </div>
         <span className="dl-close-noel" aria-hidden="true" data-reveal><NoelGuide step={5} /></span>
       </section>
@@ -248,7 +249,7 @@ export function DownloadPage() {
     <div className={`dl-bar ${showBar ? "is-shown" : ""}`}>
       <img src="/fidel-icon-192.png" alt="" width="40" height="40" />
       <p><strong>Fidel</strong><span>Free · No ads</span></p>
-      <DownloadButton compact />
+      <DownloadButton compact placement="bar" />
     </div>
 
     <div className="editorial-weave" aria-hidden="true"><svg width="100%" height="24"><defs><pattern id="fidel-tibeb-dl" width="48" height="24" patternUnits="userSpaceOnUse"><path d="M0 12 12 0 24 12 12 24ZM24 12 36 0 48 12 36 24Z" fill="none" stroke="currentColor" strokeWidth="3" /><path d="m6 12 6-6 6 6-6 6Zm24 0 6-6 6 6-6 6Z" fill="currentColor" /></pattern></defs><rect width="100%" height="24" fill="url(#fidel-tibeb-dl)" /></svg></div>
