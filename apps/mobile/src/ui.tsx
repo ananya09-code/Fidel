@@ -27,7 +27,7 @@ const icons = {
   heart: require("../assets/ui/heart.png"), heartFilled: require("../assets/ui/heart-filled.png"),
   close: require("../assets/ui/close.png"), feedback: require("../assets/ui/feedback.png"),
   bell: require("../assets/ui/bell.png"), help: require("../assets/ui/help.png"), logout: require("../assets/ui/logout.png"),
-  trophy: require("../assets/ui/trophy.png"),
+  trophy: require("../assets/ui/trophy.png"), cards: require("../assets/ui/cards.png"),
 };
 
 export type IconName = keyof typeof icons;

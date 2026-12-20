@@ -44,12 +44,12 @@ export function useReminderSync(token: ApiToken, userId: string | null | undefin
 
   // Replan on every change and whenever the app comes back to the front (a new day may have started).
   useEffect(() => {
-    if (!enabled || !choices || alarm === undefined) return;
-    const run = () => void syncReminders(planReminders(choices, progress, new Date(), alarmDays)).catch(() => undefined);
+    if (!enabled || !choices || alarm === undefined || !userId) return;
+    const run = () => void syncReminders(planReminders(choices, progress, new Date(), alarmDays), userId).catch(() => undefined);
     run();
     const sub = AppState.addEventListener("change", (state) => { if (state === "active") run(); });
     return () => sub.remove();
-  }, [enabled, signature]);
+  }, [enabled, signature, userId]);
 
   // Fresh progress when the app comes back, which then replans through the effect above.
   useEffect(() => {

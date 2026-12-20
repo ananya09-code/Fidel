@@ -46,7 +46,7 @@ function parseTime(value: string): { hour: number; minute: number } | null {
   return match ? { hour: Number(match[1]), minute: Number(match[2]) } : null;
 }
 
-function dayKey(date: Date) {
+export function dayKey(date: Date) {
   const pad = (value: number) => String(value).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
