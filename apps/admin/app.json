@@ -16,7 +16,10 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#203e33"
-      }
+      },
+      "permissions": [
+        "android.permission.MODIFY_AUDIO_SETTINGS"
+      ]
     },
     "ios": {
       "bundleIdentifier": "et.fidelapp.admin"
@@ -33,6 +36,11 @@
         }
       ]
     ],
-    "owner": "ananya-09s-team"
+    "owner": "ananya-09s-team",
+    "extra": {
+      "eas": {
+        "projectId": "30ac3b79-54da-4ed2-9918-18550dc04b17"
+      }
+    }
   }
 }
