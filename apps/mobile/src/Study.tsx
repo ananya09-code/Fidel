@@ -1,4 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useNetworkState } from "expo-network";
+import { preload, clearPreloadedSource } from "expo-audio";
+import { createClipBuffer, wifiAvailable } from "./lesson-preload";
+import { practiceOptions } from "@/lib/practice-cache";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useWindowDimensions, View } from "react-native";
 import {
@@ -89,6 +93,8 @@ export function toLessonCard(word: LessonWordsResponse["words"][number]): Lesson
   };
 }
 
+const bufferClip = createClipBuffer(preload, clearPreloadedSource);
+
 export function Lesson({ token, language, lessonId, back, onStepChange }: Course & { lessonId: string; back: () => void; onStepChange: () => void }) {
   const client = useQueryClient();
   const key = ["attempt", lessonId];
@@ -107,11 +113,19 @@ export function Lesson({ token, language, lessonId, back, onStepChange }: Course
     staleTime: 300_000, retry: false,
   });
   const category = lesson.data?.lesson.category;
+  const wifi = wifiAvailable(useNetworkState());
+  // The mobile query client is scoped to the signed-in account.
+  const practiceQuery = useMemo(() => practiceOptions(
+    null, language, category,
+    (signal) => getPracticeChoices(token, language, category!, signal),
+  ), [language, category, token]);
   const choices = useQuery({
-    queryKey: ["lesson-practice-choices", language, category],
-    queryFn: ({ signal }) => getPracticeChoices(token, language, category!, signal),
-    enabled: Boolean(category && attempt?.stage === "practice"), staleTime: 300_000, retry: false,
+    ...practiceQuery, enabled: Boolean(category && attempt?.stage === "practice"),
   });
+  const warmChoices = wifi && Boolean(category && attempt?.stage === "vocabulary");
+  useEffect(() => {
+    if (warmChoices) void client.prefetchQuery(practiceQuery);
+  }, [warmChoices, client, practiceQuery]);
 
   if ((lesson.isPending && !progress.isError) || progress.isPending || attemptQuery.isPending) return <Loading label="Preparing your lesson" />;
   const error = lesson.error ?? progress.error ?? attemptQuery.error;
@@ -124,7 +138,7 @@ export function Lesson({ token, language, lessonId, back, onStepChange }: Course
   const title = topicName(data.lesson.category);
 
   return <LessonSession language={language} title={title}
-    totalWords={data.lesson.word_count} words={data.words.map(toLessonCard)} practiced={practiced} attempt={attempt} choiceWords={choices.data?.words}
+    warmAudio={wifi} totalWords={data.lesson.word_count} words={data.words.map(toLessonCard)} practiced={practiced} attempt={attempt} choiceWords={choices.data?.words}
     choicesLoading={attempt?.stage === "practice" && choices.isPending} choicesError={choices.error}
     retryChoices={() => void choices.refetch()} back={back} onStepChange={onStepChange}
     onStart={(count) => startLesson(token, lessonId, {
@@ -158,7 +172,7 @@ export function Lesson({ token, language, lessonId, back, onStepChange }: Course
 
 type LessonSessionProps = {
   language: LearningLanguage; title: string; words: LessonCardWord[];
-  totalWords?: number; practiced: ReadonlySet<string>; attempt?: LessonAttempt; choiceWords?: LessonCardWord[];
+  warmAudio?: boolean; totalWords?: number; practiced: ReadonlySet<string>; attempt?: LessonAttempt; choiceWords?: LessonCardWord[];
   choicesLoading?: boolean; choicesError?: Error | null; retryChoices?: () => void; preview?: boolean;
   back: () => void; onStepChange: () => void;
   onStart: (count: number) => Promise<LessonAttempt>;
@@ -171,7 +185,7 @@ type LessonSessionProps = {
   onUpdate: (result: LessonAttempt) => void;
 };
 
-export function LessonSession({ language, title, words, totalWords = words.length, practiced, attempt, choiceWords = [],
+export function LessonSession({ language, title, words, warmAudio, totalWords = words.length, practiced, attempt, choiceWords = [],
   choicesLoading, choicesError, retryChoices, preview, back, onStepChange, onStart, onCheckpoint,
   onAnswer, onFinish, onContinueLesson, getSentences, submitSentence, onUpdate }: LessonSessionProps) {
   const color = usePalette();
@@ -201,6 +215,11 @@ export function LessonSession({ language, title, words, totalWords = words.lengt
   const save = useMutation({ mutationFn: (action: () => Promise<LessonAttempt>) => action(), onSuccess: onUpdate });
   const size = Math.min(wordLimit, available.length);
   const session = reserved && reserved.id === attempt?.id ? reserved.words : available.slice(0, attempt?.question_count ?? size);
+  const nextClip = warmAudio && attempt?.stage === "vocabulary"
+    ? session[(cardIndex ?? attempt.question_index) + 1]?.audioUrl : null;
+  useEffect(() => {
+    if (nextClip) return bufferClip(nextClip);
+  }, [nextClip]);
   const companionRole = companionRoleFor(language, session.map((word) => word.id));
   const pending = save.isPending;
   // Answers show at once and are saved in order behind the scenes, as on the web.

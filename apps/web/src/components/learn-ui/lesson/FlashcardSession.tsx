@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, LoaderCircle, RotateCcw } from "lucide-react";
 import { FidelTeacherMark } from "@/components/common-ui/FidelTeacherMark";
 import { PageState } from "@/components/common-ui/PageState";
@@ -54,6 +54,17 @@ export function FlashcardSession({
 
   const sessionWords = availableWords.slice(0, wordLimit);
   const currentWord = sessionWords[currentIndex];
+  const nextClip = sessionStarted && !sessionCompleted ? sessionWords[currentIndex + 1]?.audioUrl : null;
+  useEffect(() => {
+    if (!nextClip) return;
+    const audio = new Audio();
+    audio.preload = "auto";
+    audio.src = nextClip;
+    return () => {
+      audio.removeAttribute("src");
+      audio.load();
+    };
+  }, [nextClip]);
   const wordLimitOptions = Array.from(
     new Set([
       ...WORD_LIMITS.filter((limit) => limit <= availableWords.length),
