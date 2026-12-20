@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "Fidel Admin",
+    "slug": "fidel-admin",
+    "scheme": "et.fidelapp.admin",
+    "version": "1.0.0",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/icon.png",
+    "android": {
+      "package": "et.fidelapp.admin",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#203e33"
+      }
+    },
+    "ios": {
+      "bundleIdentifier": "et.fidelapp.admin"
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false,
+          "enableBackgroundRecording": false
+        }
+      ]
+    ],
+    "owner": "ananya-09s-team"
+  }
+}

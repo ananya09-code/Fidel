@@ -1,4 +1,4 @@
-# Upload only the Expo app and its pnpm workspace inputs.
+# Upload only the Expo apps (Fidel and Fidel Admin) and their pnpm workspace inputs.
 /*
 !/.easignore
 !/package.json
@@ -17,6 +17,15 @@
 !/apps/mobile/assets
 !/apps/mobile/src
 !/apps/mobile/modules
+!/apps/admin
+/apps/admin/*
+!/apps/admin/app.json
+!/apps/admin/eas.json
+!/apps/admin/index.ts
+!/apps/admin/package.json
+!/apps/admin/tsconfig.json
+!/apps/admin/assets
+!/apps/admin/src
 !/apps/web
 /apps/web/*
 !/apps/web/package.json

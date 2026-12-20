@@ -7,6 +7,7 @@ Read this before changing the project. This is a guide to the current code, not 
 Fidel teaches Ethiopian languages through lessons, vocabulary, practice, reviews, and audio. The frontend and backend are separate applications connected by HTTP.
 
 - `apps/web`: React, TypeScript, TanStack Start/Router/Query, Tailwind CSS, shadcn/ui, Clerk. Routes live in `apps/web/src/routes`; API clients and Zod response schemas live in `apps/web/src/lib/api` and use `apps/web/src/lib/api.ts`.
+- `apps/admin`: a separate Expo app (Fidel Admin, `et.fidelapp.admin`) for audio review, voice generation, sentence import and the feedback inbox. It calls the same `X-Admin-Key` admin endpoints as the web admin pages; see `apps/admin/README.md`.
 - `apps/api`: FastAPI, SQLAlchemy with established raw SQL, PostgreSQL on Neon, Alembic, Clerk token verification, and an admin audio review pipeline. Routers live in `apps/api/app/api/v1/endpoints`; the router composition is in `apps/api/app/api/v1/__init__.py`.
 - `apps/api/alembic/versions`: sequential revisions `0001_baseline` through `0007_reviews`. The baseline now defines the original vocabulary and audio schema; do not repeat the old claim that it is a no-op.
 - Root `package.json` runs frontend commands through pnpm. Python dependencies are managed by uv in `apps/api/pyproject.toml` and `apps/api/uv.lock`.
