@@ -86,3 +86,26 @@ test("lesson completion analytics follow confirmed saves and skip failures", asy
   await unfinished.completeLesson("token", "attempt-1");
   assert.equal(events.length, 1);
 });
+
+test("lesson setup bounds fresh and returning loads and respects saved session sizes", async () => {
+  const calls = [];
+  const client = clientWith(async (path, _, init) => {
+    calls.push([path, init]);
+    return { words: [{ id: "next" }] };
+  });
+  await client.getLessonWindow("lesson", "om", [], 10);
+  await client.getLessonWindow("lesson", "om", ["done"], 35);
+  assert.equal(calls.length, 2);
+  assert.match(calls[0][0], /words\?language_code=om&limit=20/);
+  assert.match(calls[1][0], /window\?language_code=om&limit=35/);
+  assert.deepEqual(JSON.parse(calls[1][1].body), ["done"]);
+});
+
+test("older API falls back to paged vocabulary", async () => {
+  const client = clientWith(async (path) => {
+    if (path.includes("/window")) throw Object.assign(new Error(), { status: 404 });
+    return { words: [{ id: "legacy" }], pagination: { has_more: false } };
+  });
+  const result = await client.getLessonWindow("lesson", "om", ["done"], 10);
+  assert.equal(result.words[0].id, "legacy");
+});

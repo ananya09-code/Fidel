@@ -11,6 +11,7 @@ import type { FlashcardWord } from "@/components/learn-ui/lesson/Flashcard";
 type FlashcardSessionProps = {
   category?: string;
   words?: FlashcardWord[];
+  availableCount?: number;
   initialWordLimit?: number;
   resumeActive?: boolean;
   resumeFromIndex?: number;
@@ -25,6 +26,7 @@ const WORD_LIMITS = [5, 10, 15, 20];
 export function FlashcardSession({
   category = "Everyday words",
   words = [],
+  availableCount = words.length,
   initialWordLimit = 10,
   resumeActive = false,
   resumeFromIndex = 0,
@@ -173,7 +175,7 @@ export function FlashcardSession({
       <p>Meet the words, hear how they sound, then put your memory to work.</p>
       <fieldset className="study-word-limit">
         <legend>Words in this session</legend>
-        <p>{availableWords.length} {availableWords.length === 1 ? "word" : "words"} available</p>
+        <p>{availableCount} {availableCount === 1 ? "word" : "words"} available</p>
         <div className="study-limit-options">{wordLimitOptions.filter((limit) => limit > 0).map((limit) => <button type="button" key={limit} aria-pressed={wordLimit === limit} disabled={isSaving} onClick={() => setWordLimit(limit)}><span>{limit}</span> {limit === 1 ? "word" : "words"}</button>)}</div>
       </fieldset>
       <button type="button" className="study-primary" disabled={!sessionWords.length || isSaving} onClick={() => void startSession()}>{isSaving ? busy : <ArrowRight size={18} aria-hidden="true" />}Start learning</button>

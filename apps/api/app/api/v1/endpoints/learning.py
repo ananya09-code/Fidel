@@ -1,6 +1,8 @@
 """Learning path endpoints."""
 
 import re
+from uuid import UUID
+from fastapi import Body
 from typing import Any
 from collections import defaultdict
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -240,6 +242,23 @@ def get_lesson_words(
 ):
     """Return paginated words for a lesson, including translations and audio."""
 
+    return _lesson_words(db, lesson_id, language_code, limit, offset, [])
+
+
+@router.post("/lessons/{lesson_id}/window")
+def lesson_window(
+    lesson_id: str,
+    excluded: list[UUID] = Body(max_length=1000),
+    language_code: str = Query(min_length=2, max_length=10),
+    limit: int = Query(default=20, ge=1, le=50),
+    db: Session = Depends(get_db),
+):
+    """Omit previously practiced IDs from this public catalog selection only."""
+    result = _lesson_words(db, lesson_id, language_code, limit, 0, excluded)
+    return {"lesson": result["lesson"], "words": result["words"]}
+
+
+def _lesson_words(db, lesson_id, language_code, limit, offset, excluded):
     # Find the difficulty/category combination represented by this lesson.
     result = db.execute(
         text("""
@@ -313,8 +332,7 @@ def get_lesson_words(
     ).scalar_one()
 
     # Fetch the requested page of words.
-    rows = db.execute(
-        text("""
+    sql = """
             SELECT
                 id,
                 language_code,
@@ -336,10 +354,15 @@ def get_lesson_words(
                         AND :include_null
                     )
               )
-            ORDER BY created_at ASC, id ASC
-            LIMIT :limit
-            OFFSET :offset
-        """).bindparams(bindparam("difficulties", expanding=True)),
+        """
+    if excluded:
+        sql += " AND id NOT IN :excluded"
+    statement = text(sql + " ORDER BY created_at ASC, id ASC LIMIT :limit OFFSET :offset")
+    statement = statement.bindparams(bindparam("difficulties", expanding=True))
+    if excluded:
+        statement = statement.bindparams(bindparam("excluded", expanding=True))
+    rows = db.execute(
+        statement,
         {
             "language_code": language_code,
             "category": lesson["category"],
@@ -347,6 +370,7 @@ def get_lesson_words(
             "include_null": None in lesson["difficulties"],
             "limit": limit,
             "offset": offset,
+            "excluded": excluded,
         },
     ).mappings().all()
 

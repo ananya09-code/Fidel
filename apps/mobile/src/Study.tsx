@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useWindowDimensions, View } from "react-native";
 import {
-  checkpointLesson, completeLesson, getLessonAttempt, getLessonWords, getPracticeChoices, getProgress,
+  checkpointLesson, completeLesson, getLessonAttempt, getLessonWindow, getPracticeChoices, getProgress,
   saveLessonAnswer, startLesson, type LessonAnswerInput, type LessonAttempt, type LessonWordsResponse,
 } from "@/lib/api/learning";
 import { completeReview, getReviews, getSpacedReviews, saveReviewAnswer, startReview, type ReviewSession } from "@/lib/api/reviews";
@@ -92,18 +92,28 @@ export function toLessonCard(word: LessonWordsResponse["words"][number]): Lesson
 export function Lesson({ token, language, lessonId, back, onStepChange }: Course & { lessonId: string; back: () => void; onStepChange: () => void }) {
   const client = useQueryClient();
   const key = ["attempt", lessonId];
-  const lesson = useQuery({ queryKey: ["lesson", language, lessonId], queryFn: ({ signal }) => getLessonWords(lessonId, language, signal) });
   const progress = useQuery({ queryKey: ["progress", language], queryFn: ({ signal }) => getProgress(token, language, signal) });
   const attemptQuery = useQuery({ queryKey: key, queryFn: ({ signal }) => getLessonAttempt(token, lessonId, signal) });
-  const category = lesson.data?.lesson.category;
   const attempt = attemptQuery.data?.status === "in_progress" ? attemptQuery.data : undefined;
+  // Keep the completed session mounted while progress refreshes on the results screen.
+  const [finishing, setFinishing] = useState<{ ids: string[]; count: number }>();
+  const covered = progress.data?.practiced_word_ids_by_lesson[lessonId] ?? [];
+  const ids = finishing?.ids ?? (progress.data?.completed_lesson_keys.includes(lessonId) ? [] : covered);
+  const count = finishing?.count ?? Math.max(20, attempt?.question_count ?? 0);
+  const lesson = useQuery({
+    queryKey: ["lesson-window", language, lessonId, ids, count],
+    queryFn: ({ signal }) => getLessonWindow(lessonId, language, ids, count, signal),
+    enabled: Boolean(progress.data) && !attemptQuery.isPending,
+    staleTime: 300_000, retry: false,
+  });
+  const category = lesson.data?.lesson.category;
   const choices = useQuery({
     queryKey: ["lesson-practice-choices", language, category],
     queryFn: ({ signal }) => getPracticeChoices(token, language, category!, signal),
     enabled: Boolean(category && attempt?.stage === "practice"), staleTime: 300_000, retry: false,
   });
 
-  if (lesson.isPending || progress.isPending || attemptQuery.isPending) return <Loading label="Preparing your lesson" />;
+  if ((lesson.isPending && !progress.isError) || progress.isPending || attemptQuery.isPending) return <Loading label="Preparing your lesson" />;
   const error = lesson.error ?? progress.error ?? attemptQuery.error;
   if (error) return <Problem error={error} retry={() => { void Promise.all([lesson.refetch(), progress.refetch(), attemptQuery.refetch()]); }} />;
   const data = lesson.data;
@@ -114,7 +124,7 @@ export function Lesson({ token, language, lessonId, back, onStepChange }: Course
   const title = topicName(data.lesson.category);
 
   return <LessonSession language={language} title={title}
-    words={data.words.map(toLessonCard)} practiced={practiced} attempt={attempt} choiceWords={choices.data?.words}
+    totalWords={data.lesson.word_count} words={data.words.map(toLessonCard)} practiced={practiced} attempt={attempt} choiceWords={choices.data?.words}
     choicesLoading={attempt?.stage === "practice" && choices.isPending} choicesError={choices.error}
     retryChoices={() => void choices.refetch()} back={back} onStepChange={onStepChange}
     onStart={(count) => startLesson(token, lessonId, {
@@ -122,8 +132,12 @@ export function Lesson({ token, language, lessonId, back, onStepChange }: Course
     })}
     onCheckpoint={(id, stage, index) => checkpointLesson(token, id, stage, index)}
     onAnswer={(id, answer) => saveLessonAnswer(token, id, answer)}
-    onFinish={(id) => completeLesson(token, id)}
-    onContinueLesson={async () => { await progress.refetch({ throwOnError: true }); }}
+    onFinish={async (id) => {
+      setFinishing({ ids, count });
+      try { return await completeLesson(token, id); }
+      catch (error) { setFinishing(undefined); throw error; }
+    }}
+    onContinueLesson={async () => { await progress.refetch({ throwOnError: true }); setFinishing(undefined); }}
     getSentences={async () => (await client.fetchQuery({
       queryKey: ["lesson-sentences", language],
       queryFn: ({ signal }) => getSentenceExercises(token, language, signal),
@@ -144,7 +158,7 @@ export function Lesson({ token, language, lessonId, back, onStepChange }: Course
 
 type LessonSessionProps = {
   language: LearningLanguage; title: string; words: LessonCardWord[];
-  practiced: ReadonlySet<string>; attempt?: LessonAttempt; choiceWords?: LessonCardWord[];
+  totalWords?: number; practiced: ReadonlySet<string>; attempt?: LessonAttempt; choiceWords?: LessonCardWord[];
   choicesLoading?: boolean; choicesError?: Error | null; retryChoices?: () => void; preview?: boolean;
   back: () => void; onStepChange: () => void;
   onStart: (count: number) => Promise<LessonAttempt>;
@@ -157,7 +171,7 @@ type LessonSessionProps = {
   onUpdate: (result: LessonAttempt) => void;
 };
 
-export function LessonSession({ language, title, words, practiced, attempt, choiceWords = [],
+export function LessonSession({ language, title, words, totalWords = words.length, practiced, attempt, choiceWords = [],
   choicesLoading, choicesError, retryChoices, preview, back, onStepChange, onStart, onCheckpoint,
   onAnswer, onFinish, onContinueLesson, getSentences, submitSentence, onUpdate }: LessonSessionProps) {
   const color = usePalette();
@@ -241,7 +255,7 @@ export function LessonSession({ language, title, words, practiced, attempt, choi
 
   if (!available.length) return <LessonMilestone title="No words available yet" detail="Try another lesson."><Button title="Back to learning" onPress={back} /></LessonMilestone>;
   if (!attempt) return <>
-    <LessonSetup title={title} language={language} available={available.length} size={size} onSize={setWordLimit} pending={pending}
+    <LessonSetup title={title} language={language} available={Math.max(available.length, totalWords - practiced.size)} size={size} onSize={setWordLimit} pending={pending}
       onStart={() => save.mutate(() => onStart(size), { onSuccess: (result) => {
         setReserved({ id: result.id, words: available.slice(0, result.question_count) });
         setCardIndex(undefined); onStepChange();
@@ -301,7 +315,7 @@ export function LessonSession({ language, title, words, practiced, attempt, choi
       return result;
     }, { onSuccess: (result) => {
       const completedIds = new Set([...practiced, ...result.answers.map((answer) => answer.question_id)]);
-      setFinished({ attempt: result, words: session, remaining: words.filter((word) => !completedIds.has(word.id)).length });
+      setFinished({ attempt: result, words: session, remaining: Math.max(0, totalWords - completedIds.size) });
       void playFeedback("complete");
       onStepChange();
     } });
