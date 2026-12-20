@@ -339,3 +339,31 @@ def test_single_word_hides_drafts(words_client: TestClient, session_factory) -> 
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Word not found"
+
+
+def test_daily_selection_matches_build_12(words_client, session_factory, monkeypatch):
+    from app.services import storage
+
+    base = "/api/v1/words?language_code=om&audio_available=true&page_size=100"
+    assert words_client.get(base + "&daily_key=20260101").json()["data"] == []
+    with session_factory() as db:
+        for index in range(101):
+            word = _insert_word(db, f"word-{index:03}")
+            _insert_audio(db, word, str(index))
+            _insert_translation(db, word, str(index))
+
+    def sign(key, expires_in):
+        if key == "5":
+            raise ValueError("unplayable")
+        return f"https://audio.test/{key}"
+
+    monkeypatch.setattr(storage, "generate_audio_url", sign)
+    legacy = words_client.get(base)
+    assert len(legacy.json()["data"]) == 100
+    candidates = [word for word in legacy.json()["data"] if word["audio"]["url"]]
+    assert len(candidates) == 99
+    for day in (20260101, 20260102):
+        response = words_client.get(f"{base}&daily_key={day}")
+        assert response.json()["data"] == [candidates[day % len(candidates)]]
+        assert response.json()["meta"]["pagination"]["total_items"] == 1
+    print("daily response bytes", len(legacy.content), len(response.content))
