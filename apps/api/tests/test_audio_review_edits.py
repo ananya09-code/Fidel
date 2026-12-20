@@ -171,3 +171,49 @@ def test_real_mp3_trim_preserves_original(
     assert response.status_code == 200, response.text
     assert fake_storage.objects[key] == source.read_bytes()
     assert fake_storage.objects[response.json()["recording"]["storage_key"]] != source.read_bytes()
+
+
+def test_pending_trim_stays_pending_until_approved(
+    admin_client, session_factory, seed_words, fake_storage, monkeypatch,
+):
+    word_id = seed_words[0]["id"]
+    with session_factory() as db:
+        recording_id = make_word_record(db, word_id)
+    source_key = "afaan-oromoo/words/test/om-hawi-normal.mp3"
+    fake_storage.objects[source_key] = b"original"
+    monkeypatch.setattr(audio_batches.shutil, "which", lambda name: "ffmpeg-test")
+
+    def fake_run(args, **kwargs):
+        Path(args[-1]).write_bytes(b"trimmed")
+        return SimpleNamespace(returncode=0)
+
+    monkeypatch.setattr(audio_batches.subprocess, "run", fake_run)
+    response = admin_client.post(f"{BASE}/{recording_id}/trim", json={"start_ms": 100, "end_ms": 800})
+    assert response.status_code == 200, response.text
+    replacement = response.json()["recording"]
+    assert replacement["status"] == "pending"
+    assert replacement["reviewed_at"] is None
+    assert replacement["duration_ms"] == 700
+    assert fake_storage.objects[source_key] == b"original"
+    assert _word_status(session_factory, word_id) != "approved"
+    with session_factory() as db:
+        old = audio_batches.get_recording(db, str(recording_id))
+        assert old["status"] == "pending" and old["superseded_at"] is not None
+    pending = admin_client.get(f"{BASE}?status=pending").json()["items"]
+    assert [item["id"] for item in pending] == [replacement["id"]]
+
+    assert admin_client.post(f"{BASE}/{recording_id}/approve").status_code == 409
+    approved = admin_client.post(f"{BASE}/{replacement['id']}/approve")
+    assert approved.status_code == 200
+    assert approved.json()["recording"]["status"] == "approved"
+    assert _word_status(session_factory, word_id) == "approved"
+
+
+def test_rejected_and_failed_recordings_cannot_be_trimmed(
+    admin_client, session_factory, seed_words, fake_storage,
+):
+    with session_factory() as db:
+        rejected = make_word_record(db, seed_words[0]["id"], status="rejected")
+    result = admin_client.post(f"{BASE}/{rejected}/trim", json={"start_ms": 100, "end_ms": 800})
+    assert result.status_code == 409
+    assert "pending or approved" in result.json()["detail"]

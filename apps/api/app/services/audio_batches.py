@@ -823,7 +823,7 @@ def reject_recording(
     return get_recording(session, recording_id)  # type: ignore[return-value]
 
 
-def trim_approved_recording(
+def trim_active_recording(
     session: Session,
     recording_id: str,
     *,
@@ -831,12 +831,18 @@ def trim_approved_recording(
     end_ms: int,
     reviewed_by: str | None = None,
 ) -> dict[str, Any]:
-    """Publish a trimmed MP3 as a new attempt while preserving the source."""
+    """Save a trimmed MP3 as a new attempt while preserving the source.
+
+    An approved source is replaced by an approved, published trim. A pending
+    source is replaced by a pending trim, so it can be trimmed before it is
+    approved and nothing reaches learners until then.
+    """
     recording = get_recording(session, recording_id)
     if recording is None:
         raise RecordingError("Recording not found.")
-    if recording["status"] != STATUS_APPROVED or recording.get("superseded_at") is not None:
-        raise RecordingError("Only an active approved recording can be trimmed.")
+    source_status = recording["status"]
+    if source_status not in (STATUS_APPROVED, STATUS_PENDING) or recording.get("superseded_at") is not None:
+        raise RecordingError("Only an active pending or approved recording can be trimmed.")
     if not recording.get("storage_key"):
         raise RecordingError("Recording has no audio to trim.")
     if start_ms < 0 or end_ms - start_ms < 200 or end_ms - start_ms > 30_000:
@@ -879,23 +885,24 @@ def trim_approved_recording(
         changed = session.execute(
             text("""
                 UPDATE audio_recordings SET superseded_at = :now
-                WHERE id = :id AND status = 'approved' AND superseded_at IS NULL
+                WHERE id = :id AND status = :status AND superseded_at IS NULL
             """),
-            {"id": recording_id, "now": _utcnow()},
+            {"id": recording_id, "now": _utcnow(), "status": source_status},
         )
         if changed.rowcount != 1:
             raise RecordingError("Recording changed during editing. Reload and try again.")
         session.execute(INSERT_RECORDING_SQL, {
             "id": replacement_id, "word_id": recording["word_id"],
             "storage_key": storage_key, "speaker_id": speaker_id, "speed": speed,
-            "duration_ms": end_ms - start_ms, "status": STATUS_APPROVED,
+            "duration_ms": end_ms - start_ms, "status": source_status,
             "batch_id": recording.get("batch_id"), "attempt": attempt,
             "generation_error": None,
         })
-        session.execute(
-            text("UPDATE audio_recordings SET reviewed_at = :now, reviewed_by = :reviewer WHERE id = :id"),
-            {"id": replacement_id, "now": _utcnow(), "reviewer": reviewed_by},
-        )
+        if source_status == STATUS_APPROVED:
+            session.execute(
+                text("UPDATE audio_recordings SET reviewed_at = :now, reviewed_by = :reviewer WHERE id = :id"),
+                {"id": replacement_id, "now": _utcnow(), "reviewer": reviewed_by},
+            )
         session.commit()
     except Exception:
         session.rollback()

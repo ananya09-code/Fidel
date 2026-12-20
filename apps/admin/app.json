@@ -3,7 +3,7 @@
     "name": "Fidel Admin",
     "slug": "fidel-admin",
     "scheme": "et.fidelapp.admin",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "runtimeVersion": {
       "policy": "fingerprint"
     },
@@ -12,7 +12,7 @@
     "icon": "./assets/icon.png",
     "android": {
       "package": "et.fidelapp.admin",
-      "versionCode": 1,
+      "versionCode": 2,
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#203e33"
