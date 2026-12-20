@@ -41,6 +41,10 @@ import { cancelAlarms } from "./alarms";
 import { initializeAnalytics, syncAnalyticsIdentity, trackPage } from "@/lib/analytics";
 import { reportError } from "./monitoring";
 import { useAlarmLink, useAlarmSync } from "./useAlarmSync";
+import { cancelReminders, forgetReminderHistory } from "./reminders";
+import { NotificationsPage } from "./NotificationsPage";
+import { useNotificationFeed } from "./useNotificationFeed";
+import { useReminderLink, useReminderSync } from "./useReminderSync";
 import { useNewVersionNotice } from "./useNewVersionNotice";
 import { forgetAppearance, isDark, rememberAppearance, useSavedAppearance } from "./saved-appearance";
 
@@ -149,7 +153,8 @@ function Session() {
   if (!auth.isSignedIn) return <Frame><AccountAccess getHostedCallback={signInCallback} /></Frame>;
   // Alarms belong to this account, so signing out removes them from the phone.
   return <Account key={auth.userId} token={auth.getToken} offline={offline}
-    onSignOut={async () => { await cancelAlarms().catch(() => undefined); await auth.signOut(); forgetAppearance(); }} />;
+    onSignOut={async () => { await cancelAlarms().catch(() => undefined); await cancelReminders().catch(() => undefined);
+      if (auth.userId) await forgetReminderHistory(auth.userId).catch(() => undefined); await auth.signOut(); forgetAppearance(); }} />;
 }
 
 function AppPreview() {
@@ -218,9 +223,10 @@ function Learner({ token, onSignOut, offline }: { token: ApiToken; onSignOut: ()
   const [quest, setQuest] = useState(false);
   const [settings, setSettings] = useState(false);
   const [leaderboard, setLeaderboard] = useState(false);
+  const [notifications, setNotifications] = useState(false);
   const [appearanceDraft, setAppearanceDraft] = useState<"light" | "dark" | "system">();
   const [topic, setTopic] = useState<string>();
-  const screenPath = settings ? "/settings" : leaderboard ? "/leaderboard" : feedbackPagePath(quest ? "Quest" : tab, lesson);
+  const screenPath = settings ? "/settings" : leaderboard ? "/leaderboard" : notifications ? "/notifications" : feedbackPagePath(quest ? "Quest" : tab, lesson);
   useEffect(() => { trackPage(screenPath); }, [screenPath]);
   const [startReviewFromDictionary, setStartReviewFromDictionary] = useState(false);
   const [tourAgain, setTourAgain] = useState(false);
@@ -233,10 +239,10 @@ function Learner({ token, onSignOut, offline }: { token: ApiToken; onSignOut: ()
   const color = dark ? palettes.dark : palettes.light;
   const ready = prefs.data?.onboarding_completed;
   const tourPreferences = prefs.data?.onboarding_completed && !prefs.error && prefs.data.tour_completed_version < TOUR_VERSION ? prefs.data : undefined;
-  const hasBottomNavigation = !!ready && !lesson && !settings && !quest && !leaderboard;
+  const hasBottomNavigation = !!ready && !lesson && !settings && !quest && !leaderboard && !notifications;
   const openLesson = (id: string) => { setLesson(id); setTab("Learn"); };
   const openDictionary = (category?: string) => { setTopic(category); setTab("Dictionary"); };
-  const back = () => { if (questWords) setQuestWords(undefined); else if (lesson) setLesson(undefined); else if (quest) setQuest(false); else if (leaderboard) setLeaderboard(false); else { setSettings(false); setAppearanceDraft(undefined); } };
+  const back = () => { if (questWords) setQuestWords(undefined); else if (lesson) setLesson(undefined); else if (quest) setQuest(false); else if (leaderboard) setLeaderboard(false); else if (notifications) setNotifications(false); else { setSettings(false); setAppearanceDraft(undefined); } };
   const scrollTop = () => scroll.current?.scrollTo({ y: 0, animated: false });
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -244,17 +250,22 @@ function Learner({ token, onSignOut, offline }: { token: ApiToken; onSignOut: ()
       if (lesson) { setLesson(undefined); return true; }
       if (quest) { setQuest(false); return true; }
       if (leaderboard) { setLeaderboard(false); return true; }
+      if (notifications) { setNotifications(false); return true; }
       if (settings) { setSettings(false); setAppearanceDraft(undefined); return true; }
       if (tab !== "Home") { setTab("Home"); return true; }
       return false;
     });
     return () => sub.remove();
-  }, [lesson, quest, questWords, settings, leaderboard, tab]);
+  }, [lesson, quest, questWords, settings, leaderboard, notifications, tab]);
   useAlarmSync(token, user?.id, prefs.data?.onboarding_completed ? prefs.data.learning_language : undefined, prefs.data?.reminder_time);
-  useAlarmLink((to) => {
-    setLesson(undefined); setQuest(false); setQuestWords(undefined); setSettings(false); setLeaderboard(false); setAppearanceDraft(undefined);
+  const openFromReminder = (to: "learn" | "review") => {
+    setLesson(undefined); setQuest(false); setQuestWords(undefined); setSettings(false); setLeaderboard(false); setNotifications(false); setAppearanceDraft(undefined);
     setTab(to === "review" ? "Review" : "Learn");
-  });
+  };
+  useAlarmLink(openFromReminder);
+  useReminderSync(token, user?.id, prefs.data, !!ready && !tourPreferences);
+  useReminderLink(openFromReminder);
+  const feed = useNotificationFeed(token, ready ? user?.id : undefined);
   // Ask about a new downloadable build only once the learner is in the app, not during setup or the tour.
   useNewVersionNotice(!!ready && !tourPreferences);
 
@@ -278,21 +289,23 @@ function Learner({ token, onSignOut, offline }: { token: ApiToken; onSignOut: ()
     <View style={[styles.header, { borderColor: color.line }]}>
       <View style={styles.shellWidth}>
         <View style={[row, { minHeight: 52 }]}>
-          {lesson || settings || quest || leaderboard ? <>
-            <IconButton name="back" label={questWords ? "Back to village" : lesson ? "Back to Learn" : quest ? "Back to Home" : leaderboard ? "Close leaderboard" : "Close settings"} onPress={back} />
-            <Label strong size={16} style={grow}>{lesson ? "Lesson" : quest ? "Fidel Quest" : leaderboard ? "Leaderboard" : "Settings"}</Label>
+          {lesson || settings || quest || leaderboard || notifications ? <>
+            <IconButton name="back" label={questWords ? "Back to village" : lesson ? "Back to Learn" : quest ? "Back to Home" : leaderboard ? "Close leaderboard" : notifications ? "Close notifications" : "Close settings"} onPress={back} />
+            <Label strong size={16} style={grow}>{lesson ? "Lesson" : quest ? "Fidel Quest" : leaderboard ? "Leaderboard" : notifications ? "" : "Settings"}</Label>
           </> : <View style={grow}>
-            <AppHeader token={token} onHome={() => setTab("Home")} onSettings={() => setSettings(true)} onReminder={setTab} />
+            <AppHeader onHome={() => setTab("Home")} onNotifications={() => setNotifications(true)} unread={feed.unread} />
           </View>}
         </View>
       </View>
     </View>
-    <ScrollView ref={scroll} key={lesson ?? (leaderboard ? "Leaderboard" : settings ? "Settings" : questWords ? "Quest words" : quest ? "Quest" : `${tab}-${topic ?? ""}`)} style={{ backgroundColor: color.paper }}
+    <ScrollView ref={scroll} key={lesson ?? (leaderboard ? "Leaderboard" : notifications ? "Notifications" : settings ? "Settings" : questWords ? "Quest words" : quest ? "Quest" : `${tab}-${topic ?? ""}`)} style={{ backgroundColor: color.paper }}
       contentContainerStyle={[styles.body, ready && !lesson && !quest && (settings || leaderboard || tab === "Review" || tab === "Dictionary" || tab === "Profile") && styles.wideBody,
         hasBottomNavigation && { paddingBottom: styles.body.paddingBottom + navigationHeight },
         !!lesson && { flexGrow: 1, paddingBottom: 18 },
         tab === "Home" && !lesson && !settings && !quest && { flexGrow: 1 }]} keyboardShouldPersistTaps="handled">
       {lesson ? <Lesson key={lesson} token={token} language={language} lessonId={lesson} back={back} onStepChange={scrollTop} /> :
+        notifications ? <NotificationsPage token={token} userId={user?.id} language={language} prefs={prefs.data} onOpen={openFromReminder}
+          onSettings={() => { setNotifications(false); setSettings(true); }} /> :
         leaderboard ? <Leaderboard token={token} language={language} goLearn={() => { setLeaderboard(false); setTab("Learn"); }} /> :
         settings ? <Settings token={token} prefs={prefs.data} onSignOut={onSignOut}
           onAppearancePreview={setAppearanceDraft} /> :

@@ -17,8 +17,10 @@ type Toggle = "reminders_enabled" | "quiz_notifications_enabled" | "streak_notif
 type Status = "idle" | "saving" | "saved" | "error";
 
 /** Settings as grouped list rows. Every change saves on its own; the status line only says "Saved" after the server confirms. */
-export function SettingsScreen({ initial, onSave, onAppearance, onSignOut, onDelete, preview, notifications }: {
+export function SettingsScreen({ initial, onSave, onAppearance, onSignOut, onDelete, preview, notifications, phoneReminders }: {
   initial: AccountSettingsDraft;
+  /** Whether this phone may show reminders, when the device supports them. */
+  phoneReminders?: ReactNode;
   /** This phone's full-screen alarm controls, when the device supports them. */
   notifications?: ReactNode;
   onSave: (settings: AccountSettingsDraft) => Promise<AccountSettingsDraft>;
@@ -92,11 +94,12 @@ export function SettingsScreen({ initial, onSave, onAppearance, onSignOut, onDel
       <ValueRow title="App language" value={languageName(settings.interface_language)} disabled={locked} onPress={() => setSheet("interface")} last />
     </Group>
 
-    <Group title="Reminders" note={notifications ? "These reach a web device where you turned them on. On this phone, use the Alarm below." : "Reminders are sent through Fidel on the web for now."}>
+    <Group title="Reminders" note={phoneReminders ? "One a day at most, and none once today’s goal is done. They also reach a web device where you turned them on. On days the alarm rings, you get the alarm instead." : "Reminders are sent through Fidel on the web for now."}>
       {toggle("reminders_enabled", "Daily word goal", "When you still have words left today")}
       {toggle("streak_notifications_enabled", "Streak saver", "If you studied yesterday but not yet today")}
       {toggle("quiz_notifications_enabled", "Quiz is due", "When a spaced quiz is ready", !reminders)}
-      {reminders && <ValueRow title="Reminder time" value={settings.reminder_time} disabled={locked} onPress={() => setSheet("time")} last />}
+      {reminders && <ValueRow title="Reminder time" value={settings.reminder_time} disabled={locked} onPress={() => setSheet("time")} last={!phoneReminders} />}
+      {reminders && phoneReminders}
     </Group>
 
     {notifications && <Group title="Alarm" note="Rings full screen on this phone, even when it’s locked.">{notifications}</Group>}
