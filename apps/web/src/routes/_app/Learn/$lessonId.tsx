@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { practiceOptions } from "@/lib/practice-cache";
+import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@clerk/tanstack-react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
@@ -56,13 +57,18 @@ function LessonPage() {
     enabled: Boolean(progress.data) && !savedProgress.isPending,
     staleTime: 300_000, retry: false,
   });
+  const category = lesson.data?.lesson.category;
+  const choiceOptions = useMemo(() => practiceOptions(
+    userId, language_code, category,
+    (signal) => getPracticeChoices(getToken, language_code, category!, signal),
+  ), [userId, language_code, category, getToken]);
   const choices = useQuery({
-    queryKey: ["practice-choices", userId, language_code, lesson.data?.lesson.category],
-    queryFn: ({ signal }) => getPracticeChoices(getToken, language_code, lesson.data!.lesson.category, signal),
-    enabled: attempt?.stage === "practice" && Boolean(lesson.data),
-    staleTime: 5 * 60 * 1000,
-    retry: false,
+    ...choiceOptions, enabled: Boolean(category && attempt?.stage === "practice"),
   });
+  const warmChoices = Boolean(category && attempt?.stage === "vocabulary");
+  useEffect(() => {
+    if (warmChoices) void queryClient.prefetchQuery(choiceOptions);
+  }, [warmChoices, queryClient, choiceOptions]);
 
   function cacheAttempt(value: LessonAttempt) {
     setLocalAttempt(value);
