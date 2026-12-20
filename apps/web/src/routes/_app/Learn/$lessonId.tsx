@@ -15,7 +15,7 @@ import {
 import {
   checkpointLesson,
   completeLesson,
-  getLessonWords,
+  getLessonWindow,
   getPracticeChoices,
   saveLessonAnswer,
   startLesson,
@@ -44,13 +44,18 @@ function LessonPage() {
   const [localAttempt, setLocalAttempt] = useState<LessonAttempt | null>(null);
   const [sessionWordIds, setSessionWordIds] = useState<string[] | null>(null);
 
-  const lesson = useQuery({
-    queryKey: ["lesson-words", lessonId, language_code],
-    queryFn: ({ signal }) => getLessonWords(lessonId, language_code, signal),
-    staleTime: 5 * 60 * 1000,
-    retry: false,
-  });
   const attempt = localAttempt ?? savedProgress.data ?? null;
+  // Keep the completed session mounted while progress refreshes on the results screen.
+  const [finishing, setFinishing] = useState<{ ids: string[]; count: number }>();
+  const covered = progress.data?.practiced_word_ids_by_lesson[lessonId] ?? [];
+  const ids = finishing?.ids ?? (progress.data?.completed_lesson_keys.includes(lessonId) ? [] : covered);
+  const count = finishing?.count ?? Math.max(20, attempt?.question_count ?? 0);
+  const lesson = useQuery({
+    queryKey: ["lesson-window", userId, language_code, lessonId, ids, count],
+    queryFn: ({ signal }) => getLessonWindow(lessonId, language_code, ids, count, signal),
+    enabled: Boolean(progress.data) && !savedProgress.isPending,
+    staleTime: 300_000, retry: false,
+  });
   const choices = useQuery({
     queryKey: ["practice-choices", userId, language_code, lesson.data?.lesson.category],
     queryFn: ({ signal }) => getPracticeChoices(getToken, language_code, lesson.data!.lesson.category, signal),
@@ -113,6 +118,7 @@ function LessonPage() {
   async function finish() {
     if (!attempt) throw new Error("No lesson attempt is active.");
     setSessionWordIds(sessionWords.map((word) => word.id));
+    setFinishing({ ids, count });
     const value = await completeLesson(getToken, attempt.id);
     if (value.status !== "completed") throw new Error("The lesson has not been saved as complete.");
     cacheAttempt(value);
@@ -129,7 +135,7 @@ function LessonPage() {
     void navigate({ to: "/Learn" });
   }
 
-  if (lesson.isPending || savedProgress.isPending || progress.isPending) {
+  if ((lesson.isPending && !progress.isError) || savedProgress.isPending || progress.isPending) {
     return <PageState kind="loading" title="Preparing your lesson" />;
   }
 
@@ -187,9 +193,10 @@ function LessonPage() {
           attempt.answers.map((answer) => [answer.question_id, answer.is_correct]),
         )}
         onBack={goBack}
-        remainingWordCount={lesson.data.words.filter((word) => !practicedIds.has(word.id)).length}
-        lessonWordCount={lesson.data.words.length}
+        remainingWordCount={Math.max(0, lesson.data.lesson.word_count - practicedIds.size)}
+        lessonWordCount={lesson.data.lesson.word_count}
         onContinue={() => {
+          setFinishing(undefined);
           setLocalAttempt(null);
           setSessionWordIds(null);
         }}
@@ -205,6 +212,7 @@ function LessonPage() {
         key={`${lessonId}-${language_code}-${attempt?.id ?? "new"}`}
         category={lesson.data.lesson.category}
         words={words}
+        availableCount={Math.max(words.length, lesson.data.lesson.word_count - practicedIds.size)}
         initialWordLimit={questionCount}
         resumeActive={Boolean(attempt)}
         resumeFromIndex={attempt?.question_index ?? 0}
