@@ -3,7 +3,7 @@
     "name": "Fidel Admin",
     "slug": "fidel-admin",
     "scheme": "et.fidelapp.admin",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "runtimeVersion": {
       "policy": "fingerprint"
     },
@@ -12,7 +12,7 @@
     "icon": "./assets/icon.png",
     "android": {
       "package": "et.fidelapp.admin",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#203e33"
@@ -41,6 +41,11 @@
       "eas": {
         "projectId": "30ac3b79-54da-4ed2-9918-18550dc04b17"
       }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/30ac3b79-54da-4ed2-9918-18550dc04b17",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
     }
   }
 }

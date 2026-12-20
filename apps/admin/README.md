@@ -6,7 +6,7 @@ It uses the same API endpoints as `/admin/audio-review` and `/admin/feedback`, s
 
 ## Screens
 
-- **Review**: recordings by status (to review, approved, rejected, failed) or by batch. Tap one to open a full-screen review: play, approve, reject with a reason, make a new take, or trim. Approve and reject move straight on to the next recording.
+- **Review**: recordings by status (to review, approved, rejected, failed) or by batch. Tap one to open a full-screen review: play, approve, reject in one tap, make a new take, or trim. Approve and reject move straight on to the next recording.
 - **Voices**: pick a language and voice (for example `om-hawi`), choose words, phrases or sentences, start a batch, follow its progress or stop it, and open recent batches.
 - **Sentences**: choose a CSV file (or paste its text), check every row against approved words, then import the ready rows as drafts.
 - **Inbox**: the private learner feedback inbox.
@@ -49,3 +49,7 @@ Install the APK from the link EAS gives you. Raise `version` and `android.versio
 pnpm --filter @fidel/admin typecheck
 pnpm --filter @fidel/admin test
 ```
+
+## Over-the-air updates
+
+Builds from 1.1.1 on check for updates on the `production` channel when the app opens. A change that only touches JavaScript can ship with `npx eas-cli update --channel production --environment production --message "..."` from this folder. A change to native code or app.json changes the runtime fingerprint and needs a new APK.

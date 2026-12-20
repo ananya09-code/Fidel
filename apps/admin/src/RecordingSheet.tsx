@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { KeyboardAvoidingView, Modal, Platform, ScrollView, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { describeError, englishMeaning, type AdminApi, type Recording } from "./api";
 import { usePlayback } from "./audio";
@@ -14,7 +14,7 @@ const statusNames: Record<string, string> = {
 };
 const STEP = 0.05;
 
-type Mode = "view" | "trim" | "reject";
+type Mode = "view" | "trim";
 
 /**
  * Full-screen review of one recording at a time. Approve or reject moves on
@@ -35,7 +35,6 @@ export function RecordingSheet({ api, queue, startIndex, onClose }: {
   const [mode, setMode] = useState<Mode>("view");
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
-  const [reason, setReason] = useState("");
   const recording = items[index];
   const knownDuration = (recording?.duration_ms ?? 0) / 1000;
   const loaded = playback.currentId === recording?.id;
@@ -44,7 +43,6 @@ export function RecordingSheet({ api, queue, startIndex, onClose }: {
 
   useEffect(() => {
     setMode("view");
-    setReason("");
     setTrim({ start: 0, end: (items[index]?.duration_ms ?? 0) / 1000 });
   }, [index, items]);
 
@@ -98,7 +96,7 @@ export function RecordingSheet({ api, queue, startIndex, onClose }: {
     advance();
   });
   const reject = () => run("reject", async () => {
-    const { recording: next } = await api.reject(recording.id, reason);
+    const { recording: next } = await api.reject(recording.id);
     replaceCurrent(next);
     advance();
   });
@@ -211,20 +209,6 @@ export function RecordingSheet({ api, queue, startIndex, onClose }: {
               </View>
             ) : null}
 
-            {mode === "reject" ? (
-              <View style={{ gap: space.sm }}>
-                <T kind="bodyStrong">What was wrong?</T>
-                <TextInput
-                  value={reason}
-                  onChangeText={setReason}
-                  autoFocus
-                  placeholder="Optional, e.g. cut off at the end"
-                  placeholderTextColor={c.muted}
-                  accessibilityLabel="Reason for rejecting"
-                  style={{ minHeight: 52, borderRadius: radius.md, backgroundColor: c.surface, paddingHorizontal: space.lg, color: c.ink, fontFamily: fonts.regular, fontSize: 15 }}
-                />
-              </View>
-            ) : null}
 
             {notice ? <Banner kind={notice.kind} text={notice.text} onClose={() => setNotice(null)} /> : null}
           </ScrollView>
@@ -240,11 +224,6 @@ export function RecordingSheet({ api, queue, startIndex, onClose }: {
                   <Button label="Save trim" kind={isPending ? "tonal" : "filled"} busy={busy === "trim"} disabled={!trimValid || busy !== null} onPress={() => void saveTrim(false)} style={{ flex: 1 }} />
                 </View>
               </>
-            ) : mode === "reject" ? (
-              <View style={{ flexDirection: "row", gap: space.sm }}>
-                <Button label="Cancel" kind="outline" disabled={busy !== null} onPress={() => setMode("view")} style={{ flex: 1 }} />
-                <Button label="Reject" kind="danger" busy={busy === "reject"} onPress={() => void reject()} style={{ flex: 1 }} />
-              </View>
             ) : isFailed ? (
               <Button label="Try again" busy={busy === "regenerate"} onPress={() => void regenerate()} />
             ) : (
@@ -255,7 +234,7 @@ export function RecordingSheet({ api, queue, startIndex, onClose }: {
                 </View>
                 <View style={{ flexDirection: "row", gap: space.sm }}>
                   {recording.status !== "rejected" ? (
-                    <Button label="Reject" kind="danger" disabled={busy !== null} onPress={() => setMode("reject")} style={{ flex: 1 }} />
+                    <Button label="Reject" kind="danger" busy={busy === "reject"} disabled={busy !== null} onPress={() => void reject()} style={{ flex: 1 }} />
                   ) : null}
                   {recording.status !== "approved" ? (
                     <Button label="Approve" icon="check" busy={busy === "approve"} disabled={busy !== null} onPress={() => void approve()} style={{ flex: 2 }} />
