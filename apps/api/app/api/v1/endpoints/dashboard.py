@@ -175,21 +175,11 @@ def get_dashboard(
             """
             SELECT
               COALESCE(SUM(CASE WHEN learning_state = 'learned' THEN 1 ELSE 0 END), 0) AS learned,
-              COALESCE(SUM(CASE WHEN learning_state = 'needs_review' THEN 1 ELSE 0 END), 0) AS review
+              COALESCE(SUM(CASE WHEN learning_state = 'needs_review' THEN 1 ELSE 0 END), 0) AS review,
+              COUNT(CASE WHEN learning_state = 'learned' AND last_seen_at >= :today_start
+                         AND last_seen_at < :tomorrow_start THEN 1 END) AS today
             FROM user_words AS uw JOIN words AS w ON w.id = uw.word_id
             WHERE uw.user_id = :user_id AND w.language_code LIKE :language_filter
-            """
-        ),
-        {"user_id": user_id, "language_filter": language_filter},
-    ).mappings().one()
-    words_learned_today = db.execute(
-        text(
-            """
-            SELECT COUNT(*) FROM user_words AS uw JOIN words AS w ON w.id = uw.word_id
-            WHERE uw.user_id = :user_id AND w.language_code LIKE :language_filter
-              AND learning_state = 'learned'
-              AND last_seen_at >= :today_start
-              AND last_seen_at < :tomorrow_start
             """
         ),
         {
@@ -198,7 +188,8 @@ def get_dashboard(
             "today_start": today_start,
             "tomorrow_start": tomorrow_start,
         },
-    ).scalar_one()
+    ).mappings().one()
+    words_learned_today = word_counts["today"]
     lesson_rows = db.execute(
         text(
             """
@@ -220,35 +211,27 @@ def get_dashboard(
         ),
         {"user_id": user_id, "language_filter": language_filter},
     ).mappings().all()
-    answer_times = list(db.execute(
-        text("""SELECT a.answered_at FROM answer_attempts AS a
-                JOIN lesson_attempts AS l ON l.id = a.attempt_id AND l.user_id = a.user_id
-                WHERE a.user_id = :user_id AND l.lesson_key LIKE :language_prefix"""),
-        {"user_id": user_id, "language_prefix": language_prefix},
-    ).scalars().all()) + list(db.execute(
-        text("""SELECT a.answered_at FROM review_answers AS a JOIN words AS w ON w.id = a.word_id
-                WHERE a.user_id = :user_id AND w.language_code LIKE :language_filter"""),
-        {"user_id": user_id, "language_filter": language_filter},
-    ).scalars().all())
-    correct_answers = db.execute(
-        text(
-            """
-            SELECT
-              (SELECT COUNT(*) FROM answer_attempts AS a
-               JOIN lesson_attempts AS l ON l.id = a.attempt_id AND l.user_id = a.user_id
-               WHERE a.user_id = :user_id AND a.is_correct = true AND l.lesson_key LIKE :language_prefix) +
-              (SELECT COUNT(*) FROM review_answers AS a JOIN words AS w ON w.id = a.word_id
-               WHERE a.user_id = :user_id AND a.is_correct = true AND w.language_code LIKE :language_filter)
-            """
-        ),
+    # Retain every event, including equal timestamps. Count correct answers
+    # during the existing per-learner timezone pass instead of scanning twice.
+    answers = db.execute(
+        text("""
+            SELECT a.answered_at, a.is_correct FROM answer_attempts AS a
+            JOIN lesson_attempts AS l ON l.id = a.attempt_id AND l.user_id = a.user_id
+            WHERE a.user_id = :user_id AND l.lesson_key LIKE :language_prefix
+            UNION ALL
+            SELECT a.answered_at, a.is_correct FROM review_answers AS a
+            JOIN words AS w ON w.id = a.word_id
+            WHERE a.user_id = :user_id AND w.language_code LIKE :language_filter
+        """),
         {"user_id": user_id, "language_prefix": language_prefix, "language_filter": language_filter},
-    ).scalar_one()
-
+    )
+    correct_answers = 0
     minutes_by_date: dict[date, int] = defaultdict(int)
     events_by_date: Counter[date] = Counter()
     activity_dates: set[date] = set()
     recent: list[RecentActivity] = []
-    for value in answer_times:
+    for value, correct in answers:
+        correct_answers += int(bool(correct))
         local_date = _as_datetime(value).astimezone(learner_tz).date()
         activity_dates.add(local_date)
         events_by_date[local_date] += 1
