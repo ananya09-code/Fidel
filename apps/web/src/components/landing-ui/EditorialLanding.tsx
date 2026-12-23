@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useAuth } from "@clerk/tanstack-react-start";
-import { ArrowDown, ArrowUpRight, Moon, Sun } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Download, Moon, Sun } from "lucide-react";
 import { useAppearanceChoice } from "@/components/theme/ThemeProvider";
 import { PortraitStage } from "./PortraitStage";
 import { WovenGrid } from "./WovenGrid";
@@ -9,15 +9,16 @@ import { LanguageAtlas } from "./LanguageAtlas";
 import { LanguageDeck } from "./LanguageDeck";
 import { LessonPreview } from "./LessonPreview";
 import { photoCredits } from "./content";
-import { InstallFidel, useFidelInstalled } from "@/components/install/InstallFidel";
+import { trackEvent } from "@/lib/analytics";
+import { usePlatform } from "@/lib/platform";
 import "./landing.css";
 
 export function EditorialLanding() {
   const { isSignedIn } = useAuth();
   const chooseTheme = useAppearanceChoice();
-  const installed = useFidelInstalled();
+  const platform = usePlatform();
   const start = isSignedIn ? "/Home" : "/sign-up";
-
+  const appClick = (placement: string) => () => trackEvent("app_link_clicked", { placement, platform: platform ?? "unknown" });
 
   function toggleTheme() {
     const next = document.documentElement.classList.contains("dark") ? "light" : "dark";
@@ -30,12 +31,12 @@ export function EditorialLanding() {
       <a className="editorial-skip" href="#landing-main">Skip to content</a>
       <header className="editorial-header">
         <Link to="/" aria-label="Fidel home" className="editorial-wordmark"><FidelWordmark /></Link>
-        <nav aria-label="Landing page"><a href="#practice">How it works</a><a href="#languages">Languages</a><a href="#atlas">Explore Ethiopia</a></nav>
+        <nav aria-label="Landing page"><a href="#practice">How it works</a><a href="#languages">Languages</a><a href="#atlas">Explore Ethiopia</a><Link to="/download" onClick={appClick("header")}>Get the app</Link></nav>
         <div className="editorial-header-actions">
           <button type="button" className="editorial-theme-toggle" onClick={toggleTheme} aria-label="Toggle light and dark appearance" title="Switch light or dark appearance">
             <Moon className="editorial-light-icon" size={21} aria-hidden="true" /><Sun className="editorial-dark-icon" size={21} aria-hidden="true" />
           </button>
-          <Link to={isSignedIn ? "/Home" : "/sign-in"}>{isSignedIn ? "Go to dashboard" : "Log in"}</Link>
+          <Link to={isSignedIn ? "/Home" : "/sign-in"} className="editorial-login">{isSignedIn ? "Go to dashboard" : "Log in"}</Link>
         </div>
       </header>
 
@@ -44,7 +45,17 @@ export function EditorialLanding() {
           <div className="editorial-hero-copy">
             <h1 id="hero-title">Ethiopia,<br />word by word.</h1>
             <p>Learn Ethiopia’s languages through short daily lessons, native recordings and words worth coming back to.</p>
-            <Link className="editorial-primary" to={start}>Start your first lesson <ArrowUpRight size={23} aria-hidden="true" /></Link>
+            <div className="editorial-hero-actions">
+              {platform === "android"
+                ? <>
+                    <Link className="editorial-primary" to="/download" onClick={appClick("hero")}>Get the Android app <Download size={22} aria-hidden="true" /></Link>
+                    <Link className="editorial-secondary" to={start}>Learn in your browser <ArrowUpRight size={20} aria-hidden="true" /></Link>
+                  </>
+                : <>
+                    <Link className="editorial-primary" to={start}>Start your first lesson <ArrowUpRight size={23} aria-hidden="true" /></Link>
+                    {platform !== "ios" && <Link className="editorial-secondary" to="/download" onClick={appClick("hero")}>Get the Android app <Download size={20} aria-hidden="true" /></Link>}
+                  </>}
+            </div>
             <a className="editorial-hero-explore" href="#atlas">Explore Ethiopia <ArrowDown size={20} aria-hidden="true" /></a>
           </div>
           <PortraitStage />
@@ -55,11 +66,6 @@ export function EditorialLanding() {
         <LessonPreview />
 
         <LanguageDeck start={start} />
-
-        {!installed && <section className="editorial-install" aria-labelledby="install-heading">
-          <div><h2 id="install-heading">A place on your home screen.</h2><p>Keep Fidel close on your phone or computer. Learning still needs an internet connection.</p></div>
-          <InstallFidel buttonClassName="editorial-install-button" />
-        </section>}
 
         <section className="editorial-close" aria-labelledby="close-heading">
           <div className="editorial-close-copy">

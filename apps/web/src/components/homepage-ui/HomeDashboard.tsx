@@ -9,6 +9,7 @@ import { NoelAside } from "@/components/onboarding/NoelAside";
 import { homeNoelMoment } from "@/lib/noel";
 import { topicLabel } from "./labels";
 import { WeeklyStreak } from "./WeeklyStreak";
+import { TakeFidelCard } from "./TakeFidelCard";
 import "./home.css";
 
 type Props = {
@@ -79,6 +80,8 @@ export function HomeDashboard({ data, languageCode, topics, dailyWord, memoryChe
         </section>
         <div className="home-word-panel home-panel">{dailyWord}</div>
       </div>
+
+      <TakeFidelCard />
 
       {nextQuest && <section className="home-quest-invite" aria-labelledby="home-quest-title">
         <img src={characterForQuest(languageCode, nextQuest.id, nextQuest.character).image} alt="" width="66" height="82" loading="lazy" />
