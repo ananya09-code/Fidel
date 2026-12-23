@@ -46,3 +46,39 @@ export async function finishFromReturn(url: string, signIn: Attempt, signUp: Reg
   if (signIn.firstFactorVerification.status === "transferable") await signUp.create({ transfer: true });
   return signUp.createdSessionId ?? signIn.createdSessionId;
 }
+
+export type PendingSignIn = { id: string; startedAt: number };
+// Clerk's own sign-in attempts do not stay open longer than this.
+const pendingForMs = 10 * 60_000;
+
+export function parsePendingSignIn(saved: string | null, now: number): PendingSignIn | undefined {
+  try {
+    const value = JSON.parse(saved ?? "null") as PendingSignIn | null;
+    if (typeof value?.id !== "string" || typeof value.startedAt !== "number") return undefined;
+    return now >= value.startedAt && now - value.startedAt < pendingForMs ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+type ClerkReply = { ok: boolean; status: number; payload: unknown };
+type ClerkRequest = (init: { method: "GET" | "POST"; path: string; rotatingTokenNonce?: string; body?: { transfer: true } }) => Promise<ClerkReply>;
+type AttemptJSON = { created_session_id?: string | null; first_factor_verification?: { status?: string | null } | null };
+
+/**
+ * Finishes a sign-in after Android closed the app while the browser was open. It must run before Clerk
+ * loads: Clerk would otherwise use its old token, be given an empty one, and lose the finished sign-in.
+ */
+export async function finishAfterRestart(url: string, pending: PendingSignIn, request: ClerkRequest) {
+  const rotatingTokenNonce = new URL(url).searchParams.get("rotating_token_nonce") ?? undefined;
+  const attempt = await send(request, { method: "GET", path: `/client/sign_ins/${pending.id}`, rotatingTokenNonce });
+  if (attempt?.first_factor_verification?.status !== "transferable") return Boolean(attempt?.created_session_id);
+  const account = await send(request, { method: "POST", path: "/client/sign_ups", body: { transfer: true } });
+  return Boolean(account?.created_session_id);
+}
+
+async function send(request: ClerkRequest, init: Parameters<ClerkRequest>[0]) {
+  const reply = await request(init);
+  if (!reply.ok) throw new Error(`Clerk answered ${reply.status} while finishing sign-in`);
+  return (reply.payload as { response?: AttemptJSON } | null)?.response;
+}

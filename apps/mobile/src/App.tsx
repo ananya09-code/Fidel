@@ -29,6 +29,7 @@ import { feedbackPagePath } from "./feedback-form";
 import { BottomNavigation, type BottomTab } from "./BottomNavigation";
 import { AuthScreen, type AuthMode } from "./AuthScreen";
 import { AccountAccess } from "./AccountAccess";
+import { useSignInRecovery } from "./sso-recovery";
 import type { AuthStep } from "./auth-flow";
 import { OnboardingScreen, type CompletedSetup } from "./OnboardingScreen";
 import { LearnerTour } from "./LearnerTour";
@@ -95,7 +96,7 @@ export default function App() {
         <StartupBoundary>
           {!ready && !fontError ? <Frame><StartupScreen fontsReady={false} handleDeadline onRetry={restartFidel} /></Frame> :
             __DEV__ && expoGo ? <QueryClientProvider client={previewClient}><AppPreview /></QueryClientProvider> :
-            publicKey ? <ClerkProvider publishableKey={publicKey} tokenCache={tokenCache}><Session /></ClerkProvider> :
+            publicKey ? <SignedInApp publishableKey={publicKey} /> :
               <Frame><StartupScreen state="configuration" actionLabel="Open Fidel on the web"
                 onRetry={() => Linking.openURL("https://fidel.vercel.app").catch(() => { throw new Error("Couldn’t open the Fidel website."); })} /></Frame>}
         </StartupBoundary>
@@ -128,11 +129,31 @@ function Frame({ children, hasBottomNavigation }: { children: ReactNode; hasBott
   </SafeAreaView>;
 }
 
-function Session() {
+function SignedInApp({ publishableKey }: { publishableKey: string }) {
+  const recovery = useSignInRecovery();
+  if (!recovery.done) return <Frame><StartupScreen phase="account" handleDeadline onRetry={restartFidel} /></Frame>;
+  return <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}><Session problem={recovery.problem} /></ClerkProvider>;
+}
+
+function Session({ problem }: { problem?: string }) {
   const auth = useAuth();
   const clerk = useClerk();
   const offline = isOffline(useNetworkState());
   const [status, setStatus] = useState(clerk.status);
+  const wasSignedIn = useRef(false);
+  const leaving = useRef(false);
+  const [lostSession, setLostSession] = useState(false);
+  // A session that ends without the learner signing out would otherwise look like a silent return to login.
+  useEffect(() => {
+    if (!auth.isLoaded) return;
+    if (auth.isSignedIn) setLostSession(false);
+    else if (wasSignedIn.current && !leaving.current) {
+      setLostSession(true);
+      reportError(new Error("Session ended without signing out"), "session-lost");
+    }
+    wasSignedIn.current = !!auth.isSignedIn;
+    leaving.current = false;
+  }, [auth.isLoaded, auth.isSignedIn]);
   useEffect(() => {
     clerk.on("status", setStatus, { notify: true });
     return () => { clerk.off("status", setStatus); };
@@ -150,10 +171,11 @@ function Session() {
     return <Frame><StartupScreen phase="account" state={offline ? "offline" : status === "error" ? "error" : "loading"}
       handleDeadline onRetry={async () => { await checkStartupConnection(); await restartFidel(); }} /></Frame>;
   }
-  if (!auth.isSignedIn) return <Frame><AccountAccess getHostedCallback={signInCallback} /></Frame>;
+  if (!auth.isSignedIn) return <Frame><AccountAccess getHostedCallback={signInCallback}
+    problem={lostSession ? "You were signed out unexpectedly. Please sign in again. (session)" : problem} /></Frame>;
   // Alarms belong to this account, so signing out removes them from the phone.
   return <Account key={auth.userId} token={auth.getToken} offline={offline}
-    onSignOut={async () => { await cancelAlarms().catch(() => undefined); await cancelReminders().catch(() => undefined);
+    onSignOut={async () => { leaving.current = true; await cancelAlarms().catch(() => undefined); await cancelReminders().catch(() => undefined);
       if (auth.userId) await forgetReminderHistory(auth.userId).catch(() => undefined); await auth.signOut(); forgetAppearance(); }} />;
 }
 

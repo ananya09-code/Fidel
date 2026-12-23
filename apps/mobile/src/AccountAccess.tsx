@@ -1,13 +1,13 @@
-import { isClerkAPIResponseError, useSSO } from "@clerk/expo";
+import { isClerkAPIResponseError } from "@clerk/expo";
 import { useHostedAuth } from "@clerk/expo/hosted-auth";
 import { useSignIn, useSignUp } from "@clerk/expo/legacy";
 import { useEffect, useRef, useState } from "react";
-import { makeRedirectUri } from "expo-auth-session";
 import * as WebBrowser from "expo-web-browser";
 import { BackHandler, Linking, Platform } from "react-native";
 import { AuthScreen, type AuthMode } from "./AuthScreen";
 import { authPrivacyUrl, authTermsUrl, emailAuthFactor, type AuthStep } from "./auth-flow";
 import { reportError } from "./monitoring";
+import { forgetPendingSignIn, rememberPendingSignIn, ssoRedirectUrl } from "./sso-recovery";
 import { finishFromReturn, watchForReturn } from "./sso-return";
 
 type PendingAction = "continue" | "google" | "apple" | "other";
@@ -15,9 +15,8 @@ type PendingAction = "continue" | "google" | "apple" | "other";
 const lateReturnMs = 2_000;
 type SignInAttempt = NonNullable<ReturnType<typeof useSignIn>["signIn"]>;
 
-export function AccountAccess({ getHostedCallback }: { getHostedCallback: () => string }) {
+export function AccountAccess({ getHostedCallback, problem }: { getHostedCallback: () => string; problem?: string }) {
   const { startHostedAuth } = useHostedAuth();
-  const { startSSOFlow } = useSSO();
   const login = useSignIn();
   const registration = useSignUp();
   const [mode, setMode] = useState<AuthMode>("sign-in");
@@ -153,32 +152,53 @@ export function AccountAccess({ getHostedCallback }: { getHostedCallback: () => 
 
   function startProvider(provider: "google" | "apple") {
     return run(provider, async () => {
-      const redirectUrl = makeRedirectUri({ path: "sso-callback" });
+      if (!login.isLoaded || !registration.isLoaded) return;
+      const { signIn, setActive } = login;
+      const redirectUrl = ssoRedirectUrl();
+      // Names the step that failed, on screen and in the error report.
+      let at = "start";
       const back = watchForReturn(redirectUrl, (onUrl) => Linking.addEventListener("url", ({ url }) => onUrl(url)));
       try {
-        const result = await startSSOFlow({ strategy: provider === "google" ? "oauth_google" : "oauth_apple", redirectUrl });
-        let session = result.createdSessionId;
-        const finished = result.authSessionResult?.type === "success";
-        if (!session && !finished && result.signIn && result.signUp) {
-          const url = await back.wait(lateReturnMs);
-          if (!url) {
-            useSecurePage("Sign-in closed before it finished. Try again, or continue with the same email address.");
-            return;
-          }
-          session = await finishFromReturn(url, result.signIn, result.signUp);
+        const openedBy = await Linking.getInitialURL();
+        await signIn.create({ strategy: provider === "google" ? "oauth_google" : "oauth_apple", redirectUrl });
+        const page = signIn.firstFactorVerification.externalVerificationRedirectURL;
+        if (!page || !signIn.id) throw new Error("Clerk gave no sign-in page");
+        at = "browser";
+        await rememberPendingSignIn(signIn.id);
+        const result = await WebBrowser.openAuthSessionAsync(page.toString(), redirectUrl);
+        at = "return";
+        let url = result.type === "success" ? result.url : await back.wait(lateReturnMs);
+        if (!url) {
+          // Android may have rebuilt the screen: the link then opened it instead of arriving as an event.
+          const reopenedBy = await Linking.getInitialURL();
+          if (reopenedBy !== openedBy && reopenedBy?.startsWith(redirectUrl)) url = reopenedBy;
         }
-        if (session && result.setActive) await result.setActive({ session });
-        else useSecurePage("Continue on Fidel’s secure page to finish signing in.");
+        if (!url) {
+          reportError(new Error("Sign-in page closed without a return link"), `${provider}-sign-in:return`);
+          useSecurePage("Sign-in closed before it finished. Try again, or continue with the same email address. (return)");
+          return;
+        }
+        at = "finish";
+        const session = await finishFromReturn(url, signIn, registration.signUp);
+        if (!session) {
+          reportError(new Error("Sign-in returned without a session"), `${provider}-sign-in:finish`);
+          useSecurePage("Continue on Fidel’s secure page to finish signing in. (finish)");
+          return;
+        }
+        at = "activate";
+        await setActive({ session });
       } catch (cause) {
-        reportError(cause, `${provider}-sign-in`);
+        reportError(cause, `${provider}-sign-in:${at}`);
+        setNotice(`Sign-in stopped before it finished. (${at})`);
         throw cause;
       } finally {
         back.stop();
+        await forgetPendingSignIn();
       }
     });
   }
 
-  return <AuthScreen key={mode} mode={mode} step={step} pending={pending} error={error} notice={notice}
+  return <AuthScreen key={mode} mode={mode} step={step} pending={pending} error={error} notice={notice ?? problem}
     ready={mode === "sign-in" ? login.isLoaded : registration.isLoaded}
     onContinue={(email, secret) => void run("continue", () => mode === "sign-in"
       ? submitSignIn(email, secret) : submitSignUp(email, secret))}
