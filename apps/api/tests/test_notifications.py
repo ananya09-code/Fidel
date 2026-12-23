@@ -112,6 +112,10 @@ def test_daily_goal_delivery_is_deduplicated_and_uses_selected_language(auth_cli
             WHERE u.id = :id"""), {"id": user_id}).mappings().one()
         assert choose_reminder(db, row, now)[0] == "goal"
         assert choose_reminder(db, row, now - timedelta(hours=2)) is None
+        # Seen today but learned earlier: still 5 to go. Learned today: 4 to go.
+        for learned_at, left in ((now - timedelta(days=3), 5), (now, 4)):
+            db.execute(text("UPDATE user_words SET first_learned_at = :at"), {"at": learned_at})
+            assert choose_reminder(db, row, now)[2].startswith(f"{left} words")
         assert choose_reminder(db, {**row, "learning_language": "am", "reminders_enabled": False}, now) is None
 
 

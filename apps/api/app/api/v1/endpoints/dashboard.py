@@ -170,14 +170,16 @@ def get_dashboard(
     today_start = datetime.combine(today, time.min, tzinfo=learner_tz).astimezone(timezone.utc)
     tomorrow_start = (today_start.astimezone(learner_tz) + timedelta(days=1)).astimezone(timezone.utc)
 
+    # Today's goal counts new words only: each word once, on the day of its first
+    # correct answer. Reviewing it later moves last_seen_at, not first_learned_at.
     word_counts = db.execute(
         text(
             """
             SELECT
               COALESCE(SUM(CASE WHEN learning_state = 'learned' THEN 1 ELSE 0 END), 0) AS learned,
               COALESCE(SUM(CASE WHEN learning_state = 'needs_review' THEN 1 ELSE 0 END), 0) AS review,
-              COUNT(CASE WHEN learning_state = 'learned' AND last_seen_at >= :today_start
-                         AND last_seen_at < :tomorrow_start THEN 1 END) AS today
+              COUNT(CASE WHEN first_learned_at >= :today_start
+                         AND first_learned_at < :tomorrow_start THEN 1 END) AS today
             FROM user_words AS uw JOIN words AS w ON w.id = uw.word_id
             WHERE uw.user_id = :user_id AND w.language_code LIKE :language_filter
             """
