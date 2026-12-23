@@ -1,15 +1,18 @@
 import { useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, X } from "lucide-react";
+import { topicLabel } from "@/components/homepage-ui/labels";
 import { answerRetry, retryFinished, startRetryRound } from "@/lib/pass-mark";
 import { playFeedbackSound } from "@/lib/feedback-sounds";
 import { playFeedbackHaptic } from "@/lib/feedback-haptics";
 import type { FlashcardWord } from "./Flashcard";
 import { choiceOptions, shuffleExercise } from "./exercise-plan";
+import { TeacherFeedback } from "./TeacherFeedback";
 
 type RetryRoundProps = {
   missedWords: FlashcardWord[];
   /** The practice session's words and saved choices, used for wrong options. */
   choicePool: FlashcardWord[];
+  category: string;
   soundEnabled: boolean;
   soundVolume: number;
   hapticsEnabled: boolean;
@@ -21,7 +24,7 @@ type RetryRoundProps = {
  * Practice-only retry of missed words: a wrong answer comes back at the end.
  * Nothing here is saved, so the first answers keep counting for scores and reviews.
  */
-export function RetryRound({ missedWords, choicePool, soundEnabled, soundVolume, hapticsEnabled, onExit, onDone }: RetryRoundProps) {
+export function RetryRound({ missedWords, choicePool, category, soundEnabled, soundVolume, hapticsEnabled, onExit, onDone }: RetryRoundProps) {
   const [round, setRound] = useState(() => startRetryRound(missedWords.map((word) => word.id)));
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const word = missedWords.find((item) => item.id === round.queue[0]);
@@ -55,10 +58,17 @@ export function RetryRound({ missedWords, choicePool, soundEnabled, soundVolume,
     setRound(nextRound);
   }
 
-  return <div className="fidel-study is-retry">
-    <header className="study-header"><button type="button" className="study-text-button" onClick={onExit}><ArrowLeft size={18} aria-hidden="true" />Back</button></header>
-    <div className="study-progress-label"><h1>Retry</h1><span>{fixed} / {missedWords.length}</span></div>
+  // Same layout as a normal practice question, so retrying feels like practice.
+  return <div className="fidel-study">
+    <header className="study-header"><button type="button" className="study-text-button" onClick={onExit}><ArrowLeft size={18} aria-hidden="true" />Back to results</button><span>{topicLabel(category)}</span></header>
+    <div className="study-progress-label"><h1>Find the matching word</h1><span>{fixed} of {missedWords.length}</span></div>
     <progress className="study-progress" value={fixed} max={missedWords.length} aria-label="Missed words fixed" />
+    <div className="study-feedback-space" aria-live="polite" aria-atomic="true">
+      {answered && <TeacherFeedback event={{ id: `${word.id}-${round.turn}`, outcome: correct ? "correct" : "incorrect", turn: round.turn }}>
+        <p>{word.meaning} — <strong>{word.word}</strong></p>
+        <p lang="am">{word.amharic ?? "Amharic translation unavailable"}</p>
+      </TeacherFeedback>}
+    </div>
     <section className="study-question" aria-label="Word to translate">
       <dl className="study-translations"><div><dt>English</dt><dd>{word.meaning}</dd></div><div><dt>Amharic</dt><dd lang="am">{word.amharic ?? "Translation unavailable"}</dd></div></dl>
     </section>
@@ -76,7 +86,7 @@ export function RetryRound({ missedWords, choicePool, soundEnabled, soundVolume,
     </div>
     <div className="study-practice-actions">
       <span className="study-save-status" />
-      <button type="button" className="study-primary" disabled={!answered} onClick={next}>Next<ArrowRight size={18} aria-hidden="true" /></button>
+      <button type="button" className="study-primary" disabled={!answered} onClick={next}>{round.queue.length === 1 && correct ? "See my results" : "Continue"}<ArrowRight size={18} aria-hidden="true" /></button>
     </div>
   </div>;
 }

@@ -262,7 +262,7 @@ export function LessonQuiz({
   const passMarkApplies = variant === "practice" && Boolean(onAnswer);
   if (finished && passMarkApplies) {
     if (retrying) {
-      return <RetryRound missedWords={missedWords} choicePool={[...questions.map(({ word }) => word), ...(choiceWords ?? [])]}
+      return <RetryRound missedWords={missedWords} choicePool={[...questions.map(({ word }) => word), ...(choiceWords ?? [])]} category={category}
         soundEnabled={soundEnabled} soundVolume={soundVolume} hapticsEnabled={hapticsEnabled}
         onExit={() => setRetrying(false)} onDone={() => { setRetrying(false); setRetryCleared(true); }} />;
     }
