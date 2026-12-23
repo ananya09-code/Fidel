@@ -12,7 +12,7 @@
     "icon": "./assets/fidel.png",
     "android": {
       "package": "et.fidelapp.mobile",
-      "versionCode": 12,
+      "versionCode": 13,
       "permissions": [
         "android.permission.MODIFY_AUDIO_SETTINGS",
         "android.permission.VIBRATE"
@@ -41,6 +41,8 @@
       ],
       "expo-secure-store",
       "@clerk/expo",
+      "@clerk/expo-google-signin",
+      "./plugins/with-return-link",
       "react-native-notify-kit",
       [
         "expo-audio",
@@ -61,6 +63,7 @@
       ]
     ],
     "extra": {
+      "EXPO_PUBLIC_CLERK_GOOGLE_WEB_CLIENT_ID": "999646644354-rurvgjfbt0mk9uslbdq4961smqmt4in2.apps.googleusercontent.com",
       "eas": {
         "projectId": "fed34d88-9b48-42ea-b5bf-8a6f0f3c791c"
       }

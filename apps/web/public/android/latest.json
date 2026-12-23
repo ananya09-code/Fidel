@@ -1,5 +1,6 @@
 {
-  "versionCode": 12,
+  "versionCode": 13,
   "version": "1.0.0",
-  "url": "https://fidelapp.et/download"
+  "url": "https://fidelapp.et/download",
+  "notes": "This version fixes Google sign-in. Install it over the one you have. Your progress stays with your account."
 }

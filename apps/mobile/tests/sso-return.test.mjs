@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { finishAfterRestart, finishFromReturn, parsePendingSignIn, watchForReturn } from "../src/sso-return.ts";
+import { describeFailure, finishAfterRestart, finishFromReturn, parsePendingSignIn, watchForReturn } from "../src/sso-return.ts";
 
 const redirect = "et.fidelapp.mobile://sso-callback";
 const link = `${redirect}?rotating_token_nonce=nonce-1`;
@@ -63,4 +63,12 @@ test("a restarted app finishes the sign-in, including a new account, and reports
   assert.deepEqual(calls.at(-1), { method: "POST", path: "/client/sign_ups", body: { transfer: true } });
   assert.equal(await finishAfterRestart(link, pending, answer({ created_session_id: null })), false);
   await assert.rejects(finishAfterRestart(link, pending, async () => ({ ok: false, status: 401, payload: null })), /401/);
+});
+
+test("a failed sign-in is described by its code without long tokens", () => {
+  assert.equal(describeFailure({ code: "GOOGLE_SIGN_IN_ERROR", message: "[28444] Developer console is not set up correctly." }),
+    "GOOGLE_SIGN_IN_ERROR: [28444] Developer console is not set up correctly.");
+  assert.equal(describeFailure({ message: "Not valid", errors: [{ code: "google_one_tap_token_invalid" }] }), "google_one_tap_token_invalid: Not valid");
+  assert.equal(describeFailure({ code: "X", message: `bad ${"a".repeat(80)}` }), "X: bad …");
+  assert.equal(describeFailure(undefined), "unknown");
 });

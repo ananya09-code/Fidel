@@ -82,3 +82,11 @@ async function send(request: ClerkRequest, init: Parameters<ClerkRequest>[0]) {
   if (!reply.ok) throw new Error(`Clerk answered ${reply.status} while finishing sign-in`);
   return (reply.payload as { response?: AttemptJSON } | null)?.response;
 }
+
+/** A short, exact reason for a failed sign-in, safe to show on screen: no tokens or links. */
+export function describeFailure(cause: unknown) {
+  const { code, message, errors } = (cause ?? {}) as { code?: unknown; message?: unknown; errors?: { code?: string }[] };
+  const name = errors?.[0]?.code ?? (typeof code === "string" ? code : "unknown");
+  const text = typeof message === "string" ? message.replace(/\S{60,}/g, "…").slice(0, 160) : "";
+  return text ? `${name}: ${text}` : name;
+}
