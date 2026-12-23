@@ -183,3 +183,11 @@ body:has(.fidel-home) nav[aria-label="Mobile navigation"] li > a > span:last-chi
   .home-quest-link { margin-left:60px; }
 }
 @media (prefers-reduced-motion: reduce) { .fidel-home *, .fidel-home *::before, .fidel-home *::after { animation: none !important; transition: none !important; } }
+.home-app-invite { position:relative; display:flex; align-items:center; gap:16px; padding:14px 52px 14px 16px; margin-bottom:16px; border:1px solid var(--fidel-mark-accent); border-radius:8px; background:var(--home-ground); }
+.home-app-invite-noel { width:64px; flex:none; color:var(--home-ink); }
+.home-app-invite > div:nth-child(2) { flex:1; min-width:0; }
+.home-app-invite h2 { font-size:18px; font-weight:500; }
+.home-app-invite p { margin:4px 0 0; color:var(--home-muted); }
+.home-app-invite-close { position:absolute; top:6px; right:6px; display:grid; place-content:center; width:44px; height:44px; border-radius:50%; color:var(--home-muted); }
+.home-app-invite-close:hover { background:var(--home-surface); }
+@media (max-width:560px) { .home-app-invite { flex-wrap:wrap; } .home-app-invite > div:nth-child(2) { flex-basis:calc(100% - 80px); } .home-app-invite .home-quest-link { margin-left:80px; } }

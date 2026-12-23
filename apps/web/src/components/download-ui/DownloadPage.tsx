@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowDown, ArrowUpRight, Download, Moon, ShieldCheck, Sun } from "lucide-react";
 import { FidelWordmark } from "@/components/landing-ui/FidelWordmark";
@@ -7,6 +7,7 @@ import { WovenGrid } from "@/components/landing-ui/WovenGrid";
 import { useAppearanceChoice } from "@/components/theme/ThemeProvider";
 import { androidRelease } from "@/lib/android-release";
 import { trackEvent } from "@/lib/analytics";
+import { usePlatform } from "@/lib/platform";
 import "@/components/landing-ui/landing.css";
 import "./download.css";
 
@@ -24,21 +25,6 @@ const noelLines = [
   { text: "ከመይ?", note: "How are you, in Tigrinya", lang: "ti", step: 0 },
   { text: "One word a day", note: "That’s all it takes.", lang: "en", step: 4 },
 ];
-
-type Platform = "android" | "ios" | "desktop" | null;
-
-function detectPlatform(): Platform {
-  const agent = navigator.userAgent;
-  if (/android/i.test(agent)) return "android";
-  if (/iphone|ipad|ipod/i.test(agent) || (/macintosh/i.test(agent) && navigator.maxTouchPoints > 1)) return "ios";
-  return "desktop";
-}
-const noSubscription = () => () => {};
-
-/** Which device is reading; null on the server so hydration matches. */
-function usePlatform(): Platform {
-  return useSyncExternalStore(noSubscription, detectPlatform, () => null);
-}
 
 function DownloadButton({ compact = false, placement }: { compact?: boolean; placement: "hero" | "bar" | "closing" }) {
   const { version, versionCode, apkUrl, apkSize } = androidRelease;
