@@ -4,19 +4,22 @@ import { useHostedAuth } from "@clerk/expo/hosted-auth";
 import { useSignIn, useSignUp } from "@clerk/expo/legacy";
 import { useEffect, useRef, useState } from "react";
 import { requireOptionalNativeModule } from "expo";
+import * as Application from "expo-application";
 import * as WebBrowser from "expo-web-browser";
 import { BackHandler, Linking, Platform } from "react-native";
 import { AuthScreen, type AuthMode } from "./AuthScreen";
 import { authPrivacyUrl, authTermsUrl, emailAuthFactor, type AuthStep } from "./auth-flow";
 import { reportError } from "./monitoring";
 import { forgetPendingSignIn, rememberPendingSignIn, ssoRedirectUrl } from "./sso-recovery";
-import { finishFromReturn, watchForReturn } from "./sso-return";
+import { describeFailure, finishFromReturn, watchForReturn } from "./sso-return";
 
 type PendingAction = "continue" | "google" | "apple" | "other";
 // How long to wait for a return link that arrives after the browser has closed.
 const lateReturnMs = 2_000;
 // Builds before 13 do not contain Google's in-app sign-in.
 const googleInApp = Platform.OS === "android" && requireOptionalNativeModule("ClerkGoogleSignIn") !== null;
+// Shown with sign-in problems, so a screenshot tells which build it came from.
+const buildLabel = `(Fidel ${Application.nativeBuildVersion ?? "?"})`;
 type SignInAttempt = NonNullable<ReturnType<typeof useSignIn>["signIn"]>;
 
 export function AccountAccess({ getHostedCallback, problem }: { getHostedCallback: () => string; problem?: string }) {
@@ -31,6 +34,7 @@ export function AccountAccess({ getHostedCallback, problem }: { getHostedCallbac
   const [offerHosted, setOfferHosted] = useState(false);
   const [error, setError] = useState<Error>();
   const opening = useRef(false);
+  const inAppFailed = useRef(false);
 
   // Clerk's Expo guide: warming Android's custom tab makes the Google page open faster and more reliably.
   useEffect(() => {
@@ -156,20 +160,20 @@ export function AccountAccess({ getHostedCallback, problem }: { getHostedCallbac
   }
 
   // Signs in on Google's sheet inside Fidel, so Android has no reason to close the app midway.
-  async function startGoogle() {
-    if (!googleInApp) return startProvider("google");
-    let openBrowser = false;
-    await run("google", async () => {
+  function startGoogle() {
+    // The browser is the backup, for example on phones without Google Play services.
+    if (!googleInApp || inAppFailed.current) return startProvider("google");
+    return run("google", async () => {
       try {
         const { createdSessionId, setActive } = await startGoogleAuthenticationFlow();
         if (createdSessionId && setActive) await setActive({ session: createdSessionId });
+        else setNotice(`Google sign-in closed before it finished. ${buildLabel}`);
       } catch (cause) {
-        // For example, no Google Play services on this phone. The browser may still work.
         reportError(cause, "google-sign-in:in-app");
-        openBrowser = true;
+        inAppFailed.current = true;
+        useSecurePage(`Google sign-in didn’t work inside Fidel. Continue with the same email address, or tap Google again to use the browser. ${buildLabel}\n${describeFailure(cause)}`);
       }
     });
-    if (openBrowser) await startProvider("google");
   }
 
   function startProvider(provider: "google" | "apple") {
@@ -197,21 +201,21 @@ export function AccountAccess({ getHostedCallback, problem }: { getHostedCallbac
         }
         if (!url) {
           reportError(new Error("Sign-in page closed without a return link"), `${provider}-sign-in:return`);
-          useSecurePage("Sign-in closed before it finished. Try again, or continue with the same email address. (return)");
+          useSecurePage(`Sign-in closed before it finished. Try again, or continue with the same email address. (return) ${buildLabel}`);
           return;
         }
         at = "finish";
         const session = await finishFromReturn(url, signIn, registration.signUp);
         if (!session) {
           reportError(new Error("Sign-in returned without a session"), `${provider}-sign-in:finish`);
-          useSecurePage("Continue on Fidel’s secure page to finish signing in. (finish)");
+          useSecurePage(`Continue on Fidel’s secure page to finish signing in. (finish) ${buildLabel}`);
           return;
         }
         at = "activate";
         await setActive({ session });
       } catch (cause) {
         reportError(cause, `${provider}-sign-in:${at}`);
-        setNotice(`Sign-in stopped before it finished. (${at})`);
+        setNotice(`Sign-in stopped before it finished. (${at}) ${buildLabel}`);
         throw cause;
       } finally {
         back.stop();
