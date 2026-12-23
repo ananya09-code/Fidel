@@ -17,6 +17,7 @@
 !/apps/mobile/assets
 !/apps/mobile/src
 !/apps/mobile/modules
+!/apps/mobile/plugins
 !/apps/admin
 /apps/admin/*
 !/apps/admin/app.json

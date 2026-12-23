@@ -1,7 +1,9 @@
 import { isClerkAPIResponseError } from "@clerk/expo";
+import { useSignInWithGoogle } from "@clerk/expo/google";
 import { useHostedAuth } from "@clerk/expo/hosted-auth";
 import { useSignIn, useSignUp } from "@clerk/expo/legacy";
 import { useEffect, useRef, useState } from "react";
+import { requireOptionalNativeModule } from "expo";
 import * as WebBrowser from "expo-web-browser";
 import { BackHandler, Linking, Platform } from "react-native";
 import { AuthScreen, type AuthMode } from "./AuthScreen";
@@ -13,10 +15,13 @@ import { finishFromReturn, watchForReturn } from "./sso-return";
 type PendingAction = "continue" | "google" | "apple" | "other";
 // How long to wait for a return link that arrives after the browser has closed.
 const lateReturnMs = 2_000;
+// Builds before 13 do not contain Google's in-app sign-in.
+const googleInApp = Platform.OS === "android" && requireOptionalNativeModule("ClerkGoogleSignIn") !== null;
 type SignInAttempt = NonNullable<ReturnType<typeof useSignIn>["signIn"]>;
 
 export function AccountAccess({ getHostedCallback, problem }: { getHostedCallback: () => string; problem?: string }) {
   const { startHostedAuth } = useHostedAuth();
+  const { startGoogleAuthenticationFlow } = useSignInWithGoogle();
   const login = useSignIn();
   const registration = useSignUp();
   const [mode, setMode] = useState<AuthMode>("sign-in");
@@ -150,6 +155,23 @@ export function AccountAccess({ getHostedCallback, problem }: { getHostedCallbac
     }
   }
 
+  // Signs in on Google's sheet inside Fidel, so Android has no reason to close the app midway.
+  async function startGoogle() {
+    if (!googleInApp) return startProvider("google");
+    let openBrowser = false;
+    await run("google", async () => {
+      try {
+        const { createdSessionId, setActive } = await startGoogleAuthenticationFlow();
+        if (createdSessionId && setActive) await setActive({ session: createdSessionId });
+      } catch (cause) {
+        // For example, no Google Play services on this phone. The browser may still work.
+        reportError(cause, "google-sign-in:in-app");
+        openBrowser = true;
+      }
+    });
+    if (openBrowser) await startProvider("google");
+  }
+
   function startProvider(provider: "google" | "apple") {
     return run(provider, async () => {
       if (!login.isLoaded || !registration.isLoaded) return;
@@ -202,7 +224,7 @@ export function AccountAccess({ getHostedCallback, problem }: { getHostedCallbac
     ready={mode === "sign-in" ? login.isLoaded : registration.isLoaded}
     onContinue={(email, secret) => void run("continue", () => mode === "sign-in"
       ? submitSignIn(email, secret) : submitSignUp(email, secret))}
-    onGoogle={() => void startProvider("google")}
+    onGoogle={() => void startGoogle()}
     onEditEmail={clearState}
     onForgotPassword={mode === "sign-in" && step.kind === "password"
       ? () => void run("other", () => sendRecoveryCode(step.email)) : undefined}
