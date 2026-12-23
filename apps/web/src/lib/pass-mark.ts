@@ -42,23 +42,11 @@ export function retryFinished(round: RetryRound): boolean {
   return round.queue.length === 0;
 }
 
-/** The words that the results screen asks about, in learner-facing text. */
-export function roundResultCopy(correct: number, total: number, retried: boolean) {
+/** Short results-screen copy. `detail` is null when the title says enough. */
+export function roundResultCopy(correct: number, total: number, retried: boolean): { title: string; detail: string | null } {
   const missed = total - correct;
-  if (retried) {
-    return {
-      title: "You got them all.",
-      detail: "Every missed word is right now. They’ll come back in your reviews to help them stick.",
-    };
-  }
-  if (correct === total) {
-    return { title: "Every word remembered.", detail: "You recalled every word in this practice." };
-  }
-  if (hasPassed(correct, total)) {
-    return { title: "You passed.", detail: `${correct} of ${total} right. You can go over the ${missed === 1 ? "word" : `${missed} words`} you missed, or keep going.` };
-  }
-  return {
-    title: `Let’s fix ${missed === 1 ? "this word" : `these ${missed}`} first.`,
-    detail: `${correct} of ${total} right. You need ${passMarkFor(total)} to pass. Look over the answers, then get the missed ${missed === 1 ? "word" : "words"} right to keep going.`,
-  };
+  if (retried) return { title: "All fixed.", detail: null };
+  if (correct === total) return { title: "Every word remembered.", detail: null };
+  if (hasPassed(correct, total)) return { title: "You passed.", detail: null };
+  return { title: `Let’s fix ${missed === 1 ? "this word" : `these ${missed}`}.`, detail: `You need ${passMarkFor(total)} of ${total} to pass.` };
 }

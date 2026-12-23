@@ -39,11 +39,10 @@ test("duplicate missed words are retried once", () => {
   assert.deepEqual(startRetryRound(["a", "a", "b"]).queue, ["a", "b"]);
 });
 
-test("results copy explains what is needed without shaming", () => {
-  assert.equal(roundResultCopy(5, 10, false).title, "Let’s fix these 5 first.");
-  assert.match(roundResultCopy(5, 10, false).detail, /You need 7 to pass/);
-  assert.equal(roundResultCopy(9, 10, false).title, "You passed.");
-  assert.equal(roundResultCopy(10, 10, false).title, "Every word remembered.");
-  assert.equal(roundResultCopy(5, 10, true).title, "You got them all.");
-  assert.equal(roundResultCopy(2, 3, false).title, "Let’s fix this word first.");
+test("results copy stays short", () => {
+  assert.deepEqual(roundResultCopy(5, 10, false), { title: "Let’s fix these 5.", detail: "You need 7 of 10 to pass." });
+  assert.deepEqual(roundResultCopy(2, 3, false), { title: "Let’s fix this word.", detail: "You need 3 of 3 to pass." });
+  assert.deepEqual(roundResultCopy(9, 10, false), { title: "You passed.", detail: null });
+  assert.deepEqual(roundResultCopy(10, 10, false), { title: "Every word remembered.", detail: null });
+  assert.deepEqual(roundResultCopy(5, 10, true), { title: "All fixed.", detail: null });
 });
