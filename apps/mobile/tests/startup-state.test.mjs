@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isOffline, startupIssue, startupRequest } from "../src/startup-state.ts";
+import { isOffline, startupIssue, startupRequest } from "../src/startup/startup-state.ts";
 
 test("unreported reachability is different from a confirmed offline connection", () => {
   assert.equal(isOffline({}), false);

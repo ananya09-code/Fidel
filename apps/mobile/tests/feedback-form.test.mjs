@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { feedbackMessageLimit, feedbackPagePath, feedbackSubmission } from "../src/feedback-form.ts";
+import { feedbackMessageLimit, feedbackPagePath, feedbackSubmission } from "../src/shared/feedback-form.ts";
 
 test("feedback includes the originating screen with lesson identifiers safely encoded", () => {
   assert.equal(feedbackPagePath("Review"), "/review");

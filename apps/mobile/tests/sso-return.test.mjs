@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { describeFailure, finishAfterRestart, finishFromReturn, parsePendingSignIn, watchForReturn } from "../src/sso-return.ts";
+import { describeFailure, finishAfterRestart, finishFromReturn, parsePendingSignIn, watchForReturn } from "../src/auth/sso-return.ts";
 
 const redirect = "et.fidelapp.mobile://sso-callback";
 const link = `${redirect}?rotating_token_nonce=nonce-1`;

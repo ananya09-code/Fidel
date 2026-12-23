@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dictionaryMeanings, dictionaryTopics, missingQuestSearches, selectDictionaryWords } from "../src/dictionary-state.ts";
+import { dictionaryMeanings, dictionaryTopics, missingQuestSearches, selectDictionaryWords } from "../src/dictionary/dictionary-state.ts";
 
 test("quest search uses missing terms and their distinct accepted spellings in conversation order", () => {
   const required = [

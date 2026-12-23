@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import ts from 'typescript';
-const source=readFileSync(new URL('../src/alarmPlan.ts',import.meta.url),'utf8');
+const source=readFileSync(new URL('../src/alarms/alarmPlan.ts',import.meta.url),'utf8');
 const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 const exports={};new Function('exports',compiled)(exports);
 const {planAlarms,weekdayIndex,toggleDay,daysLabel,parseTime}=exports;
@@ -48,7 +48,7 @@ test('labels and toggles',()=>{
   assert.equal(daysLabel(toggleDay(31,0)),'Tue, Wed, Thu, Fri');
 });
 
-const todaySource=readFileSync(new URL('../src/alarmToday.ts',import.meta.url),'utf8');
+const todaySource=readFileSync(new URL('../src/alarms/alarmToday.ts',import.meta.url),'utf8');
 const today={};new Function('exports',ts.transpileModule(todaySource,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(today);
 
 test('the alarm reason follows the daily goal, then due reviews',()=>{

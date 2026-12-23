@@ -5,8 +5,8 @@ import ts from 'typescript';
 const load=(file,deps={})=>{const source=readFileSync(new URL(`../src/${file}`,import.meta.url),'utf8');
   const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
   const exports={};new Function('exports','require',compiled)(exports,(name)=>deps[name]);return exports;};
-const plan=load('reminderPlan.ts');
-const {firedFrom,addToHistory,parseRecords,buildFeed,hasUnread,toRecord}=load('notificationFeed.ts',{'./reminderPlan':plan});
+const plan=load('notifications/reminderPlan.ts');
+const {firedFrom,addToHistory,parseRecords,buildFeed,hasUnread,toRecord}=load('notifications/notificationFeed.ts',{'./reminderPlan':plan});
 
 // Sunday 20 December 2026, 20:00 local time.
 const now=new Date(2026,11,20,20,0);
