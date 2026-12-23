@@ -14,6 +14,15 @@ test("resuming keeps the current session's saved words and skips finished sessio
   assert.equal(mayFinishLesson(session.slice(0, 1), { question_count: 2, answers }), false);
 });
 
+test("repeating a finished lesson keeps every word after leaving midway", () => {
+  const words = [{ id: "a" }, { id: "b" }, { id: "c" }];
+  const practiced = new Set(["a", "b", "c"]);
+  const answers = [{ question_id: "a", is_correct: true }];
+  assert.deepEqual(availableLessonWords(words, practiced), words);
+  assert.deepEqual(availableLessonWords(words, practiced, { answers }), words);
+  assert.equal(firstUnansweredWord(availableLessonWords(words, practiced, { answers }), answers), 1);
+});
+
 test("voice-only practice uses recorded words outside the matching round", () => {
   const words = Array.from({ length: 8 }, (_, index) => ({ id: String(index), word: `Word ${index}`, meaning: `Meaning ${index}`,
     audioUrl: index === 1 || index === 3 ? `https://example.test/${index}.mp3` : null }));
