@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { authResendDelay, authResendSeconds, emailAuthFactor, isAuthEmail, normalizeAuthCode } from "../src/auth-flow.ts";
+import { authResendDelay, authResendSeconds, emailAuthFactor, isAuthEmail, normalizeAuthCode } from "../src/auth/auth-flow.ts";
 
 test("email entry accepts addresses and rejects incomplete identifiers", () => {
   assert.equal(isAuthEmail("  learner+course@example.test "), true);
@@ -31,7 +31,7 @@ test("the resend countdown measures elapsed time and never goes negative", () =>
 });
 
 test("sign-up links to Fidel's published policies by default", async () => {
-  const { authPrivacyUrl, authTermsUrl } = await import("../src/auth-flow.ts");
+  const { authPrivacyUrl, authTermsUrl } = await import("../src/auth/auth-flow.ts");
   assert.equal(authTermsUrl, "https://fidelapp.et/terms");
   assert.equal(authPrivacyUrl, "https://fidelapp.et/privacy");
 });

@@ -2,6 +2,22 @@
 
 This Expo app is Fidel's Android app. It uses the same Fidel API, account, approved audio, and saved progress as the website. Lesson sessions contain up to ten words. Larger lessons can take several sessions.
 
+## Where things live
+
+`src` has one folder per part of the app:
+
+- `auth`: sign-in, sign-up and returning from Google or Apple.
+- `startup`: launch screen, first-time setup and the app tour.
+- `home`, `quest`, `dictionary`, `leaderboard`: those screens. `home/LearnerScreens.tsx` loads the data for both Home and Learn.
+- `lesson`: the Learn tab and lesson sessions. `lesson/Study.tsx` also runs review sessions.
+- `review`: the Review tab.
+- `profile`: Profile and Settings.
+- `alarms`, `notifications`: phone alarms, reminders, the notifications page and the new-version notice.
+- `shared`: pieces used by several screens, such as the header and bottom navigation.
+- `previews`: sample data and design previews for Expo Go.
+
+`App.tsx` holds startup and navigation, and `ui.tsx` the common controls. Keep `api.ts` and `analytics.ts` directly in `src`: `tsconfig.json` points the shared website code at them.
+
 ## Run on your phone
 
 1. From the repository root, run `pnpm install --frozen-lockfile`.

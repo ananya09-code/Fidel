@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { canAdvanceSetup, hasReminders, onboardingDraft, reminderTimeInput, settingsDraft, validReminderTime } from "../src/account-settings-state.ts";
+import { canAdvanceSetup, hasReminders, onboardingDraft, reminderTimeInput, settingsDraft, validReminderTime } from "../src/profile/account-settings-state.ts";
 
 test("onboarding starts with saved choices and leaves unrelated preferences out of the draft", () => {
   const initial = {

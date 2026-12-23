@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { availableLessonWords, firstUnansweredWord, lessonAnswerFeedback, mayFinishLesson } from "../src/lesson-session-state.ts";
+import { availableLessonWords, firstUnansweredWord, lessonAnswerFeedback, mayFinishLesson } from "../src/lesson/lesson-session-state.ts";
 import { choiceOptions, listeningIndices, matchingIndices, restoredMatches } from "../../web/src/components/learn-ui/lesson/exercise-plan.ts";
 
 test("resuming keeps the current session's saved words and skips finished sessions' words", () => {

@@ -2,9 +2,9 @@ import notifee from "react-native-notify-kit";
 import { AppRegistry } from "react-native";
 import { registerRootComponent } from "expo";
 import App from "./src/App";
-import { AlarmRoot } from "./src/AlarmScreen";
-import { alarmSupported, handleAlarmEvent } from "./src/alarms";
-import { handleReminderEvent } from "./src/reminders";
+import { AlarmRoot } from "./src/alarms/AlarmScreen";
+import { alarmSupported, handleAlarmEvent } from "./src/alarms/alarms";
+import { handleReminderEvent } from "./src/notifications/reminders";
 import { startMonitoring, wrapRoot } from "./src/monitoring";
 
 // Crash reports start first so problems during startup are caught too.

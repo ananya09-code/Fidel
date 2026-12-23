@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { quizAvailability, reviewAction } from "../src/review-overview-state.ts";
+import { quizAvailability, reviewAction } from "../src/review/review-overview-state.ts";
 
 test("an in-progress manual review can resume even if its queue is now empty", () => {
   assert.equal(reviewAction({ active_session: {}, queue: [] }), "Continue review");

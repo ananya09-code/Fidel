@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { parseLatestRelease, remindAfterMs, shouldOfferRelease } from "../src/new-version-plan.ts";
+import { parseLatestRelease, remindAfterMs, shouldOfferRelease } from "../src/notifications/new-version-plan.ts";
 
 const release = { versionCode: 12, version: "1.1.0", url: "https://fidelapp.et/download" };
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createAnswerSaveQueue, isRetryableSaveError } from "../src/answer-save-queue.ts";
+import { createAnswerSaveQueue, isRetryableSaveError } from "../src/lesson/answer-save-queue.ts";
 
 const instant = () => Promise.resolve();
 const apiError = (status) => Object.assign(new Error(`status ${status}`), { status });

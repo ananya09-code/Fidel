@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { celebrationKey, celebrationMilestone, milestoneCopy, milestoneTrack, shareText } from "../src/streak-celebration.ts";
+import { celebrationKey, celebrationMilestone, milestoneCopy, milestoneTrack, shareText } from "../src/home/streak-celebration.ts";
 
 const day = (date, events = 0) => ({ date, events, minutes: events });
 const week = [day("2026-12-05", 1), day("2026-12-06", 1), day("2026-12-07", 1), day("2026-12-08", 1), day("2026-12-09", 1), day("2026-12-10", 1), day("2026-12-11", 1)];

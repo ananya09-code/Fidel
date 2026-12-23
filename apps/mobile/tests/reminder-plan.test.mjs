@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import ts from 'typescript';
-const source=readFileSync(new URL('../src/reminderPlan.ts',import.meta.url),'utf8');
+const source=readFileSync(new URL('../src/notifications/reminderPlan.ts',import.meta.url),'utf8');
 const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 const exports={};new Function('exports',compiled)(exports);
 const {planReminders,todayReminder,laterReminder,REMINDER_DAYS}=exports;

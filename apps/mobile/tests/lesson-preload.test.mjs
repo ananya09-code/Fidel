@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createClipBuffer, wifiAvailable } from "../src/lesson-preload.ts";
+import { createClipBuffer, wifiAvailable } from "../src/lesson/lesson-preload.ts";
 
 test("only connected Wi-Fi allows speculative requests", () => {
   assert.equal(wifiAvailable({ type: "WIFI", isConnected: true }), true);
