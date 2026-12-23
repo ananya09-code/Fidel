@@ -9,7 +9,6 @@ import { LanguageAtlas } from "./LanguageAtlas";
 import { LanguageDeck } from "./LanguageDeck";
 import { LessonPreview } from "./LessonPreview";
 import { photoCredits } from "./content";
-import { AppPocket } from "./AppPocket";
 import { trackEvent } from "@/lib/analytics";
 import { usePlatform } from "@/lib/platform";
 import "./landing.css";
@@ -32,7 +31,7 @@ export function EditorialLanding() {
       <a className="editorial-skip" href="#landing-main">Skip to content</a>
       <header className="editorial-header">
         <Link to="/" aria-label="Fidel home" className="editorial-wordmark"><FidelWordmark /></Link>
-        <nav aria-label="Landing page"><a href="#practice">How it works</a><a href="#languages">Languages</a><a href="#atlas">Explore Ethiopia</a><a href="#app" onClick={appClick("header")}>Get the app</a></nav>
+        <nav aria-label="Landing page"><a href="#practice">How it works</a><a href="#languages">Languages</a><a href="#atlas">Explore Ethiopia</a><Link to="/download" onClick={appClick("header")}>Get the app</Link></nav>
         <div className="editorial-header-actions">
           <button type="button" className="editorial-theme-toggle" onClick={toggleTheme} aria-label="Toggle light and dark appearance" title="Switch light or dark appearance">
             <Moon className="editorial-light-icon" size={21} aria-hidden="true" /><Sun className="editorial-dark-icon" size={21} aria-hidden="true" />
@@ -65,8 +64,6 @@ export function EditorialLanding() {
         <LanguageAtlas />
 
         <LessonPreview />
-
-        <AppPocket start={start} platform={platform} />
 
         <LanguageDeck start={start} />
 
