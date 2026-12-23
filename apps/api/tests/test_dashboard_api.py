@@ -48,7 +48,7 @@ def test_dashboard_uses_persisted_user_data(auth_client, mock_clerk, session_fac
         session.execute(text("INSERT INTO user_preferences (user_id, daily_goal_minutes, timezone, motivations, created_at, updated_at) VALUES (:id, 15, 'UTC', '[]', :now, :now)"), {"id": user_id, "now": now})
         for word_id, value in ((word_one, "learned"), (word_two, "needs_review")):
             session.execute(text("INSERT INTO words (id, language_code, text, content_type, category, difficulty, status, created_at) VALUES (:id, 'om', :text, 'word', 'greetings', 'beginner', 'approved', :now)"), {"id": word_id, "text": str(word_id), "now": now})
-            session.execute(text("INSERT INTO user_words (user_id, word_id, times_seen, times_correct, first_seen_at, last_seen_at, is_favorite, learning_state) VALUES (:user, :word, 1, :correct, :now, :now, false, :state)"), {"user": user_id, "word": word_id, "correct": 1 if value == "learned" else 0, "state": value, "now": now})
+            session.execute(text("INSERT INTO user_words (user_id, word_id, times_seen, times_correct, first_seen_at, last_seen_at, is_favorite, learning_state, first_learned_at) VALUES (:user, :word, 1, :correct, :now, :now, false, :state, :learned_at)"), {"user": user_id, "word": word_id, "correct": 1 if value == "learned" else 0, "state": value, "now": now, "learned_at": now if value == "learned" else None})
         session.execute(text("""
             INSERT INTO lesson_attempts (id, user_id, lesson_key, difficulty, category_key, category_label, status, stage, question_index, question_count, correct_count, started_at, completed_at, updated_at)
             VALUES (:id, :user, 'om-beginner-greetings', 'beginner', 'greetings', 'Greetings', 'completed', 'practice', 1, 1, 1, :started, :now, :now)
@@ -90,3 +90,41 @@ def test_dashboard_is_cross_user_isolated(auth_client, mock_clerk, session_facto
     assert body["learned_words"] == 0
     assert body["lessons_completed"] == 0
 
+
+
+def _words_with_history(session, words):
+    """One learner with (state, first_learned_at, last_seen_at) per word."""
+    user_id, now = uuid4(), datetime.now(timezone.utc)
+    session.execute(text("INSERT INTO users (id, clerk_id, created_at, updated_at) VALUES (:id, 'user_test', :now, :now)"), {"id": user_id, "now": now})
+    for state, learned_at, seen_at in words:
+        word_id = uuid4()
+        session.execute(text("INSERT INTO words (id, language_code, text, content_type, category, difficulty, status, created_at) VALUES (:id, 'om', :text, 'word', 'greetings', 'beginner', 'approved', :now)"), {"id": word_id, "text": str(word_id), "now": now})
+        session.execute(text("INSERT INTO user_words (user_id, word_id, times_seen, times_correct, first_seen_at, last_seen_at, is_favorite, learning_state, first_learned_at) VALUES (:user, :word, 1, 1, :seen, :seen, false, :state, :learned)"), {"user": user_id, "word": word_id, "seen": seen_at, "state": state, "learned": learned_at})
+    session.commit()
+
+
+def test_reviewing_old_words_does_not_count_toward_today(auth_client, mock_clerk, session_factory):
+    old = datetime.now(timezone.utc) - timedelta(days=4)
+    with session_factory() as session:
+        _words_with_history(session, [("learned", old, old), ("learned", old, old)])
+
+    review = auth_client.post("/api/v1/reviews/start?mode=spaced", headers=AUTH_HEADERS).json()
+    assert len(review["words"]) == 2
+    for word in review["words"]:
+        saved = auth_client.put(f"/api/v1/reviews/{review['id']}/answers", headers=AUTH_HEADERS,
+                                json={"word_id": word["id"], "selected_word_id": word["id"]})
+        assert saved.status_code == 200, saved.text
+
+    body = auth_client.get(BASE, headers=AUTH_HEADERS).json()
+    assert body["words_learned_today"] == 0
+    assert body["learned_words"] == 2
+    assert body["streak_days"] == 1  # Reviews still keep the streak.
+
+
+def test_word_first_learned_today_counts_even_if_missed_later(auth_client, mock_clerk, session_factory):
+    now = datetime.now(timezone.utc)
+    with session_factory() as session:
+        _words_with_history(session, [("learned", now, now), ("needs_review", now, now), ("learned", None, now)])
+
+    # The word with no first-learned date was only marked learned by hand.
+    assert auth_client.get(BASE, headers=AUTH_HEADERS).json()["words_learned_today"] == 2

@@ -69,8 +69,8 @@ def choose_reminder(db: Session, row, now: datetime) -> tuple[str, str, str, str
     if row["reminders_enabled"]:
         learned = db.execute(text("""
             SELECT COUNT(*) FROM user_words uw JOIN words w ON w.id = uw.word_id
-            WHERE uw.user_id = :user_id AND w.language_code = :language AND uw.learning_state = 'learned'
-              AND uw.last_seen_at >= :start AND uw.last_seen_at < :end
+            WHERE uw.user_id = :user_id AND w.language_code = :language
+              AND uw.first_learned_at >= :start AND uw.first_learned_at < :end
         """), {"user_id": row["user_id"], "language": language, "start": start, "end": end}).scalar_one()
         if learned < row["daily_goal_minutes"]:
             remaining = row["daily_goal_minutes"] - learned
