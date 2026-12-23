@@ -46,12 +46,18 @@ export function EditorialLanding() {
           <div className="editorial-hero-copy">
             <h1 id="hero-title">Ethiopia,<br />word by word.</h1>
             <p>Learn Ethiopia’s languages through short daily lessons, native recordings and words worth coming back to.</p>
-            {platform === "android"
-              ? <Link className="editorial-primary" to="/download" onClick={appClick("hero")}>Get the Android app <Download size={22} aria-hidden="true" /></Link>
-              : <Link className="editorial-primary" to={start}>Start your first lesson <ArrowUpRight size={23} aria-hidden="true" /></Link>}
-            {platform === "android"
-              ? <Link className="editorial-hero-explore" to={start}>or learn in your browser <ArrowUpRight size={18} aria-hidden="true" /></Link>
-              : <a className="editorial-hero-explore" href="#atlas">Explore Ethiopia <ArrowDown size={20} aria-hidden="true" /></a>}
+            <div className="editorial-hero-actions">
+              {platform === "android"
+                ? <>
+                    <Link className="editorial-primary" to="/download" onClick={appClick("hero")}>Get the Android app <Download size={22} aria-hidden="true" /></Link>
+                    <Link className="editorial-secondary" to={start}>Learn in your browser <ArrowUpRight size={20} aria-hidden="true" /></Link>
+                  </>
+                : <>
+                    <Link className="editorial-primary" to={start}>Start your first lesson <ArrowUpRight size={23} aria-hidden="true" /></Link>
+                    {platform !== "ios" && <Link className="editorial-secondary" to="/download" onClick={appClick("hero")}>Get the Android app <Download size={20} aria-hidden="true" /></Link>}
+                  </>}
+            </div>
+            <a className="editorial-hero-explore" href="#atlas">Explore Ethiopia <ArrowDown size={20} aria-hidden="true" /></a>
           </div>
           <PortraitStage />
         </section>
