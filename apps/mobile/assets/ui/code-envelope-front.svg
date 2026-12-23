@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 150" width="220" height="150">
+  <path d="M0 68 Q0 60 7 64 L102 101 Q110 104 118 101 L213 64 Q220 60 220 68 V138 Q220 150 208 150 H12 Q0 150 0 138 Z" fill="#fff9e9"/>
+  <path d="M4 147 L99 101 Q110 96 121 101 L216 147" fill="none" stroke="#e6d3a3" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M4 63 L102 101 Q110 104 118 101 L216 63" fill="none" stroke="#e6d3a3" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="110" cy="104" r="17" fill="#e9a033"/>
+  <circle cx="110" cy="104" r="13" fill="none" stroke="#c57f1c" stroke-width="1.5"/>
+  <text x="110" y="110.500" text-anchor="middle" font-family="Ethiopic" font-size="17" fill="#25372c">ፊ</text>
+</svg>
