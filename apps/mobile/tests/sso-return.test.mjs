@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { finishFromReturn, watchForReturn } from "../src/sso-return.ts";
+import { finishAfterRestart, finishFromReturn, parsePendingSignIn, watchForReturn } from "../src/sso-return.ts";
 
 const redirect = "et.fidelapp.mobile://sso-callback";
 const link = `${redirect}?rotating_token_nonce=nonce-1`;
@@ -44,4 +44,23 @@ test("finishing from the link signs in an existing account and creates a new one
     reload: async () => { first.firstFactorVerification = { status: "transferable" }; } };
   assert.equal(await finishFromReturn(link, first, signUp), "new");
   assert.deepEqual(calls.at(-1), { transfer: true });
+});
+
+test("a sign-in is only resumed for ten minutes and only from a readable record", () => {
+  const saved = JSON.stringify({ id: "sia_1", startedAt: 1000 });
+  assert.deepEqual(parsePendingSignIn(saved, 2000), { id: "sia_1", startedAt: 1000 });
+  assert.equal(parsePendingSignIn(saved, 1000 + 10 * 60_000), undefined);
+  for (const bad of [null, "", "{", "null", "{}"]) assert.equal(parsePendingSignIn(bad, 0), undefined);
+});
+
+test("a restarted app finishes the sign-in, including a new account, and reports a refusal", async () => {
+  const pending = { id: "sia_1", startedAt: 0 };
+  const calls = [];
+  const answer = (...replies) => async (init) => { calls.push(init); return { ok: true, status: 200, payload: { response: replies.shift() } }; };
+  assert.equal(await finishAfterRestart(link, pending, answer({ created_session_id: "sess" })), true);
+  assert.deepEqual(calls, [{ method: "GET", path: "/client/sign_ins/sia_1", rotatingTokenNonce: "nonce-1" }]);
+  assert.equal(await finishAfterRestart(link, pending, answer({ first_factor_verification: { status: "transferable" } }, { created_session_id: "sess" })), true);
+  assert.deepEqual(calls.at(-1), { method: "POST", path: "/client/sign_ups", body: { transfer: true } });
+  assert.equal(await finishAfterRestart(link, pending, answer({ created_session_id: null })), false);
+  await assert.rejects(finishAfterRestart(link, pending, async () => ({ ok: false, status: 401, payload: null })), /401/);
 });
