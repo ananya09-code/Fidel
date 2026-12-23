@@ -11,6 +11,7 @@ import { AuthScreen, type AuthMode } from "./AuthScreen";
 import { authPrivacyUrl, authTermsUrl, emailAuthFactor, type AuthStep } from "./auth-flow";
 import { reportError } from "./monitoring";
 import { forgetPendingSignIn, rememberPendingSignIn, ssoRedirectUrl } from "./sso-recovery";
+import { useNewVersionNotice } from "./useNewVersionNotice";
 import { describeFailure, finishFromReturn, watchForReturn } from "./sso-return";
 
 type PendingAction = "continue" | "google" | "apple" | "other";
@@ -34,6 +35,8 @@ export function AccountAccess({ getHostedCallback, problem }: { getHostedCallbac
   const [offerHosted, setOfferHosted] = useState(false);
   const [error, setError] = useState<Error>();
   const opening = useRef(false);
+  // A learner who cannot sign in on an old build must still hear about a newer one.
+  useNewVersionNotice(true);
   const inAppFailed = useRef(false);
 
   // Clerk's Expo guide: warming Android's custom tab makes the Google page open faster and more reliably.

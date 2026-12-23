@@ -288,7 +288,8 @@ function Learner({ token, onSignOut, offline }: { token: ApiToken; onSignOut: ()
   useReminderSync(token, user?.id, prefs.data, !!ready && !tourPreferences);
   useReminderLink(openFromReminder);
   const feed = useNotificationFeed(token, ready ? user?.id : undefined);
-  // Ask about a new downloadable build only once the learner is in the app, not during setup or the tour.
+  // Ask about a new downloadable build once the learner is in the app, not during setup or the tour.
+  // The login page asks too.
   useNewVersionNotice(!!ready && !tourPreferences);
 
   const setupIssue = startupIssue(prefs.error, offline);
