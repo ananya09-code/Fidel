@@ -1,7 +1,8 @@
-﻿import { useEffect, useState, type ReactNode } from "react";
+﻿import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { ActivityIndicator, Animated, Image, KeyboardAvoidingView, Linking, Platform, ScrollView,
   StyleSheet, Text, TextInput, useAnimatedValue, useWindowDimensions, View, type TextInputProps } from "react-native";
 import { authCodeLength, authPrivacyUrl, authResendDelay, authResendSeconds, authTermsUrl, isAuthEmail, normalizeAuthCode, type AuthStep } from "./auth-flow";
+import { CodeEnvelope } from "./CodeEnvelope";
 import { useReducedLessonMotion } from "./lesson-motion";
 import { Button, grow, Icon, Label, Press, Problem, row, Teacher, usePalette } from "./ui";
 
@@ -29,6 +30,8 @@ const fadeSteps = Array.from({ length: fadeCount }, (_, step) => {
   const before = fadeCurve(step / fadeCount), after = fadeCurve((step + 1) / fadeCount);
   return { left: `${(step / fadeCount) * 58}%` as const, opacity: 1 - (1 - after) / (1 - before) };
 });
+// Noel’s ink, which stays dark on the light green scene in both themes.
+const sceneInk = "#173b30";
 const googleMark =require("../assets/ui/auth-portraits/google.png");
 
 function AuthPortrait({ mode, wide }: { mode: AuthMode; wide: boolean }) {
@@ -132,13 +135,16 @@ export function AuthScreen({ mode, step, onContinue, onSwitch, onExit, onEditEma
   const color = usePalette();
   const reduced = useReducedLessonMotion();
   const entrance = useAnimatedValue(1);
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const wide = width >= 740;
   const signIn = mode === "sign-in";
   const [email, setEmail] = useState("");
   const [secret, setSecret] = useState("");
   const [visible, setVisible] = useState(false);
   const [codeFocused, setCodeFocused] = useState(false);
+  // The problem the learner has already answered by typing again.
+  const [answered, setAnswered] = useState<unknown>();
+  const codeInput = useRef<ComponentRef<typeof TextInput>>(null);
   const [now, setNow] = useState(Date.now);
   const [linkError, setLinkError] = useState<string>();
   const emailStep = step.kind === "email";
@@ -147,6 +153,8 @@ export function AuthScreen({ mode, step, onContinue, onSwitch, onExit, onEditEma
   const deadline = codeStep ? step.sentAt + authResendDelay : 0;
   const remaining = authResendSeconds(deadline, now);
   const disabled = !!pending || !ready;
+  const failed = codeStep && !!error && error !== answered;
+  const wrongCode = failed && secret.length === authCodeLength;
   const valid = emailStep ? isAuthEmail(email) : codeStep ? secret.length === authCodeLength : secret.length > 0;
   const submit = () => {
     if (!disabled && valid) onContinue(emailStep ? email.trim() : step.email, emailStep ? "" : secret);
@@ -169,6 +177,18 @@ export function AuthScreen({ mode, step, onContinue, onSwitch, onExit, onEditEma
     return () => clearInterval(timer);
   }, [deadline]);
 
+  // Checking a code closes the keyboard, so bring it back for another try.
+  useEffect(() => {
+    if (failed) codeInput.current?.focus();
+  }, [failed]);
+
+  function changeCode(value: string) {
+    // After a wrong code the boxes are full, so the next digit starts a new code.
+    const retyped = wrongCode && value.length > secret.length && value.startsWith(secret);
+    setAnswered(error);
+    setSecret(normalizeAuthCode(retyped ? value.slice(secret.length) : value));
+  }
+
   function openLink(url: string, failure: string) {
     setLinkError(undefined);
     void Linking.openURL(url).catch(() => setLinkError(failure));
@@ -188,27 +208,30 @@ export function AuthScreen({ mode, step, onContinue, onSwitch, onExit, onEditEma
     return () => animation.stop();
   }, [entrance, reduced, step.kind]);
 
-  return <KeyboardAvoidingView style={[grow, { backgroundColor: color.paper }]} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+  return <KeyboardAvoidingView style={[grow, { backgroundColor: color.paper }]} behavior={Platform.OS === "ios" || codeStep ? "padding" : undefined}>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.page, wide && emailStep && styles.layoutWide]}>
       {emailStep && <View style={wide && grow}><AuthPortrait mode={mode} wide={wide} /></View>}
       <View style={[styles.access, wide && grow]}>
-        {!emailStep && <Press label="Back" style={styles.back} disabled={disabled}
+        {codeStep && <View>
+          <CodeEnvelope progress={secret.length / authCodeLength} failed={wrongCode} height={height < 680 ? 104 : height < 780 ? 138 : 184} />
+          <Press label="Back" style={styles.codeBack} disabled={disabled} onPress={onEditEmail}>
+            <View style={styles.codeBackCircle}><Icon name="back" size={18} tint={sceneInk} /></View>
+          </Press>
+        </View>}
+        {!emailStep && !codeStep && <Press label="Back" style={styles.back} disabled={disabled}
           onPress={onEditEmail}><Icon name="back" /></Press>}
         <Animated.View style={[styles.form, { opacity: entrance, transform: [
           { translateY: entrance.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) },
         ] }]}>
-          <View style={styles.intro}>
-            {codeStep && <View style={[styles.mailIcon, { backgroundColor: color.tint }]}><Label size={26}>✉</Label></View>}
-            <Text accessibilityRole="header" style={[styles.title, emailStep && styles.center, { color: color.ink }]}>
+          <View style={[styles.intro, codeStep && styles.codeIntro]}>
+            <Text accessibilityRole="header" style={[styles.title, (emailStep || codeStep) && styles.center, { color: color.ink }]}>
               {codeStep ? "Check your email" : newPassword ? "Choose a new password." :
                 !emailStep ? signIn ? "Enter your password." : "Create a password." : signIn ? "Welcome back." : "Begin with a hello."}
             </Text>
             {emailStep ? <Label muted size={15} style={styles.center}>{signIn
               ? "Pick up right where you left off." : "Create your account to start learning."}</Label>
-              : codeStep ? <Label muted size={15}>{preview ? "Enter the six-digit code for " : "We sent a six-digit code to "}
-                <Label strong>{step.email}</Label>.</Label>
-                : <Press label={`Edit email address ${step.email}`} disabled={disabled} onPress={onEditEmail}
-                  style={[row, styles.emailChip, { borderColor: color.line, backgroundColor: color.tint }]}>
+              : <Press label={`Edit email address ${step.email}`} disabled={disabled} onPress={onEditEmail}
+                  style={[row, styles.emailChip, codeStep && styles.codeChip, { borderColor: color.line, backgroundColor: color.tint }]}>
                   <Label size={13} numberOfLines={1} style={styles.chipText}>{step.email}</Label><Label size={16}>✎</Label>
                 </Press>}
           </View>
@@ -233,11 +256,12 @@ export function AuthScreen({ mode, step, onContinue, onSwitch, onExit, onEditEma
               <View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={styles.codeRow}>
                 {Array.from({ length: authCodeLength }, (_, index) => <View key={index} style={[styles.codeBox, {
                   backgroundColor: color.panel,
-                  borderColor: codeFocused && index === Math.min(secret.length, authCodeLength - 1) ? color.gold : color.line,
+                  borderColor: wrongCode ? color.error : codeFocused && index === Math.min(secret.length, authCodeLength - 1) ? color.gold
+                    : secret[index] ? color.ink : color.line,
                 }]}><Label strong size={23}>{secret[index] ?? ""}</Label></View>)}
               </View>
-              <TextInput key="code" accessibilityLabel="Six-digit verification code" value={secret}
-                onChangeText={(value) => setSecret(normalizeAuthCode(value))} autoFocus={!preview}
+              <TextInput ref={codeInput} key="code" accessibilityLabel="Six-digit verification code" value={secret}
+                onChangeText={changeCode} autoFocus={!preview}
                 autoComplete={Platform.OS === "android" ? "sms-otp" : "one-time-code"} keyboardType="number-pad"
                 returnKeyType="go" editable={!disabled} onSubmitEditing={submit} caretHidden
                 onFocus={() => setCodeFocused(true)} onBlur={() => setCodeFocused(false)} style={styles.codeInput} />
@@ -249,20 +273,18 @@ export function AuthScreen({ mode, step, onContinue, onSwitch, onExit, onEditEma
           {onForgotPassword && <View style={styles.recover}>
             <AuthLink title="Forgot password?" disabled={disabled} onPress={onForgotPassword} />
           </View>}
-          {codeStep && <Label muted size={13}>Use the code from your email. Autofill may be available on your device.</Label>}
-          {!!error && <Problem error={error} />}
+          {codeStep ? failed && <View accessibilityRole="alert"><Label size={14} style={[styles.center, { color: color.error }]}>
+            {error instanceof Error ? error.message : "That didn’t work. Please try again."}</Label></View> : !!error && <Problem error={error} />}
           {linkError && <Problem error={new Error(linkError)} />}
-          {notice && <View accessibilityLiveRegion="polite"><Label muted size={13}>{notice}</Label></View>}
-          <Button title={emailStep ? "Continue" : codeStep ? "Verify code" : newPassword ? "Reset password" : signIn ? "Sign in" : "Create account"}
+          {notice && <View accessibilityLiveRegion="polite"><Label muted size={13} style={codeStep && styles.center}>{notice}</Label></View>}
+          <Button title={emailStep ? "Continue" : codeStep ? "Verify" : newPassword ? "Reset password" : signIn ? "Sign in" : "Create account"}
             kind="gold" busy={pending === "continue"} disabled={disabled || !valid} onPress={submit} style={styles.continue} />
-          {codeStep && <>
-            {onResend && <View style={styles.resend}><Label muted size={13}>Didn’t get it?</Label>
-              {remaining > 0 ? <Label muted strong size={13}>Resend in {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, "0")}</Label>
-                : <AuthLink title="Resend code" disabled={disabled} onPress={onResend} />}
-            </View>}
-            <Button title="Open mail app" onPress={openMail} disabled={disabled} style={styles.continue} />
-            <AuthLink title="Use a different email" disabled={disabled} onPress={onEditEmail} />
-          </>}
+          {codeStep && <View style={styles.codeLinks}>
+            {onResend && (remaining > 0
+              ? <Label muted size={13}>Resend in {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, "0")}</Label>
+              : <AuthLink title="Resend code" disabled={disabled} onPress={onResend} />)}
+            <AuthLink title="Open mail app" disabled={disabled} onPress={openMail} />
+          </View>}
           {onUseCode && <AuthLink title="Email me a code instead" disabled={disabled} onPress={onUseCode} />}
           {onSecurePage && <AuthLink title="Continue on Fidel’s secure page" disabled={disabled} onPress={onSecurePage} />}
         </Animated.View>
@@ -321,11 +343,14 @@ const styles = StyleSheet.create({
   emailChip: { borderWidth: 1, borderRadius: 20, paddingHorizontal: 13, minHeight: 44, alignSelf: "flex-start", maxWidth: "100%" },
   chipText: { flexShrink: 1 },
   recover: { alignItems: "flex-end", marginTop: -8 },
-  mailIcon: { width: 60, height: 60, borderRadius: 19, alignItems: "center", justifyContent: "center", marginBottom: 5 },
+  codeBack: { position: "absolute", left: 6, top: 6, width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  codeBackCircle: { width: 36, height: 36, borderRadius: 18, backgroundColor: "#fff9e9", alignItems: "center", justifyContent: "center" },
+  codeIntro: { alignItems: "center", marginTop: 5, marginBottom: 1 },
+  codeChip: { alignSelf: "center" },
   codeRow: { flexDirection: "row", gap: 6 },
   codeBox: { flex: 1, minWidth: 0, height: 55, borderWidth: 1.5, borderRadius: 11, alignItems: "center", justifyContent: "center" },
   codeInput: { ...StyleSheet.absoluteFill, color: "transparent", backgroundColor: "transparent", fontSize: 18 },
-  resend: { ...row, flexWrap: "wrap", minHeight: 44 },
+  codeLinks: { ...row, flexWrap: "wrap", justifyContent: "center", columnGap: 24, minHeight: 44 },
   inlineLinks: { ...row, justifyContent: "center", flexWrap: "wrap", gap: 5 },
   link: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
   underline: { textDecorationLine: "underline" },
