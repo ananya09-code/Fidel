@@ -24,6 +24,7 @@ import { SentenceRound } from "./SentenceRound";
 import { TeacherFeedback } from "./TeacherFeedback";
 import type { EncouragementEvent } from "../../web/src/components/learn-ui/lesson/encouragement";
 import { useFeedback } from "./feedback";
+import { answerRetry, hasPassed, retryFinished, roundResultCopy, startRetryRound } from "@/lib/pass-mark";
 import { ReviewHeader, ReviewOverview } from "./ReviewOverview";
 import { Button, Card, Copy, grow, Icon, Label, Loading, Press, Problem, row, usePalette, WordText } from "./ui";
 
@@ -211,6 +212,8 @@ export function LessonSession({ language, title, words, warmAudio, totalWords = 
   const [finished, setFinished] = useState<{ attempt: LessonAttempt; words: LessonCardWord[]; remaining: number }>();
   const [continuing, setContinuing] = useState(false);
   const [continueError, setContinueError] = useState<Error>();
+  const [retrying, setRetrying] = useState(false);
+  const [retryCleared, setRetryCleared] = useState(false);
   const shownSentences = useRef(new Set<string>());
   const save = useMutation({ mutationFn: (action: () => Promise<LessonAttempt>) => action(), onSuccess: onUpdate });
   const size = Math.min(wordLimit, available.length);
@@ -255,19 +258,34 @@ export function LessonSession({ language, title, words, warmAudio, totalWords = 
   if (finished) {
     const result = finished.attempt;
     const missed = finished.words.filter((word) => result.answers.some((answer) => answer.question_id === word.id && !answer.is_correct));
-    return <StudyResults topic={title} title={preview ? "Practice complete" : finished.remaining ? "Session complete" : "Lesson complete"}
-      correct={result.correct_count} total={result.question_count} missed={missed}>
+    // Below the pass mark, the missed words must be retried before moving on. Retries are never saved.
+    const passed = hasPassed(result.correct_count, result.question_count);
+    const mayContinue = passed || retryCleared;
+    const copy = roundResultCopy(result.correct_count, result.question_count, retryCleared);
+    const retryLabel = missed.length === 1 ? "1 word" : `${missed.length} words`;
+    if (retrying) return <RetryRound words={missed} pool={[...finished.words, ...choiceWords]} title={title}
+      onDone={() => { setRetrying(false); setRetryCleared(true); void playFeedback("complete"); onStepChange(); }}
+      playFeedback={playFeedback} onStepChange={onStepChange} />;
+    return <StudyResults topic={title} title={retryCleared || !passed || finished.remaining ? copy.title : preview ? "Practice complete" : "Lesson complete"}
+      correct={result.correct_count} total={result.question_count} missed={missed} showMissed={!retryCleared}
+      detail={retryCleared || !passed || finished.remaining ? copy.detail : undefined}
+      missedTitle={passed ? undefined : "RIGHT ANSWERS"} missedNote={passed ? undefined : null}>
       {continueError && <Problem error={continueError} />}
-      {finished.remaining > 0 && <Button title={`Continue lesson (${finished.remaining} left)`} kind="gold" style={{ minHeight: 52, borderRadius: 15 }} icon="arrow" busy={continuing}
+      {!mayContinue && <Button title={`Retry ${retryLabel}`} kind="gold" style={{ minHeight: 52, borderRadius: 15 }} icon="arrow"
+        onPress={() => { setRetrying(true); onStepChange(); }} />}
+      {mayContinue && finished.remaining > 0 && <Button title={`Continue lesson (${finished.remaining} left)`} kind="gold" style={{ minHeight: 52, borderRadius: 15 }} icon="arrow" busy={continuing}
         onPress={() => {
           setContinuing(true); setContinueError(undefined);
           void onContinueLesson().then(() => {
             setFinished(undefined); setReserved(undefined); setCardIndex(undefined); setMatchingStarted(false);
+            setRetrying(false); setRetryCleared(false);
             shownSentences.current.clear(); clearQuestion();
           }).catch((error) => setContinueError(error instanceof Error ? error : new Error("Couldn’t load the remaining words.")))
             .finally(() => setContinuing(false));
         }} />}
-      <Button title="Back to learning" primary={!finished.remaining} kind={finished.remaining ? "quiet" : undefined}
+      {passed && !retryCleared && missed.length > 0 && <Button title={`Retry ${retryLabel}`} kind="quiet" style={{ minHeight: 48, borderRadius: 15 }}
+        disabled={continuing} onPress={() => { setRetrying(true); onStepChange(); }} />}
+      <Button title="Back to learning" primary={mayContinue && !finished.remaining} kind={mayContinue && !finished.remaining ? undefined : "quiet"}
         style={{ minHeight: 52, borderRadius: 15 }} onPress={back} disabled={continuing} />
     </StudyResults>;
   }
@@ -420,6 +438,45 @@ export function LessonSession({ language, title, words, warmAudio, totalWords = 
         if (done) finish();
         else clearQuestion();
       }} />}
+  </>;
+}
+
+/** Practice-only retry of missed words: a wrong answer comes back at the end, nothing is saved. */
+function RetryRound({ words, pool, title, onDone, playFeedback, onStepChange }: {
+  words: LessonCardWord[]; pool: LessonCardWord[]; title: string; onDone: () => void;
+  playFeedback: (kind: "correct" | "retry" | "complete") => Promise<void> | void; onStepChange: () => void;
+}) {
+  const [round, setRound] = useState(() => startRetryRound(words.map((word) => word.id)));
+  const [selectedId, setSelectedId] = useState<string>();
+  const target = words.find((word) => word.id === round.queue[0]);
+  const options = useMemo(() => target ? shuffleExercise(choiceOptions(target, words, pool), `${target.id}-retry-${round.turn}`) : [],
+    [target, words, pool, round.turn]);
+  if (!target) return null;
+  const answered = selectedId !== undefined;
+  const correct = selectedId === target.id;
+  const feedback: Feedback | undefined = answered ? {
+    event: { id: `${target.id}-${round.turn}`, outcome: correct ? "correct" : "incorrect", turn: round.turn },
+    word: target.word, meaning: target.meaning, amharic: target.amharic,
+  } : undefined;
+  // Same layout as a normal practice question, so retrying feels like practice.
+  return <>
+    <StudyHeader title="Find the matching word" detail={title} value={round.cleared.length + (answered && correct ? 1 : 0)} total={words.length} />
+    {feedback ? <Status feedback={feedback} /> : <MeaningPrompt {...target} />}
+    <Choices options={options.map((word) => ({ ...word, text: word.word }))} pending={answered} answered={answered}
+      correctId={target.id} selectedId={selectedId} choose={(option) => {
+        if (answered) return;
+        setSelectedId(option.id);
+        void playFeedback(option.id === target.id ? "correct" : "retry");
+        onStepChange();
+      }} />
+    <Button disabled={!answered} style={{ minHeight: 52, borderRadius: 15 }} title={round.queue.length === 1 && correct ? "See my results" : "Next question"} kind="gold" icon="arrow"
+      onPress={() => {
+        const next = answerRetry(round, correct);
+        setSelectedId(undefined);
+        if (retryFinished(next)) { onDone(); return; }
+        setRound(next);
+        onStepChange();
+      }} />
   </>;
 }
 

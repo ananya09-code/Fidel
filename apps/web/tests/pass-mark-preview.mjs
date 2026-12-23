@@ -1,0 +1,73 @@
+// Isolated visual fixture: node tests/pass-mark-preview.mjs
+// Open http://127.0.0.1:4176/?score=5 (or ?score=8, add &dark).
+// SAMPLE DATA ONLY: renders the real lesson practice and results screens without
+// Clerk, backend requests or saved data. The first nine answers are preset so the
+// last question leads straight to the results screen.
+import { fileURLToPath } from "node:url";
+import { createServer } from "vite";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+
+const previewModule = "\0pass-mark-preview.tsx";
+const clerkStub = "\0clerk-stub.ts";
+const html = '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lesson pass mark preview (sample data)</title></head><body><div id="root"></div><script type="module" src="/pass-mark-preview.tsx"></script></body></html>';
+const server = await createServer({
+  configFile: false,
+  root: fileURLToPath(new URL("../", import.meta.url)),
+  resolve: { alias: { "@": fileURLToPath(new URL("../src", import.meta.url)) } },
+  server: { host: "127.0.0.1", port: 4176, strictPort: true },
+  plugins: [react(), tailwindcss(), {
+    name: "pass-mark-visual-fixture",
+    enforce: "pre",
+    resolveId(id) {
+      if (id === "/pass-mark-preview.tsx") return previewModule;
+      if (id === "@clerk/tanstack-react-start") return clerkStub;
+    },
+    load(id) {
+      if (id === clerkStub) return "export const useAuth = () => ({ getToken: async () => null, isLoaded: true, isSignedIn: false, userId: null });";
+      if (id !== previewModule) return;
+      return `
+        import React from 'react';
+        import { createRoot } from 'react-dom/client';
+        import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+        import { LessonQuiz } from '/src/components/learn-ui/lesson/LessonQuiz.tsx';
+        import '/src/styles.css';
+        const params = new URLSearchParams(location.search);
+        if (params.has('dark')) document.documentElement.classList.add('dark');
+        const score = Number(params.get('score') ?? 5);
+        const sample = [
+          ['Mataa', 'Head', 'ራስ'], ['Harka', 'Hand', 'እጅ'], ['Ija', 'Eye', 'ዓይን'], ['Gurra', 'Ear', 'ጆሮ'],
+          ['Funyaan', 'Nose', 'አፍንጫ'], ['Afaan', 'Mouth', 'አፍ'], ['Miila', 'Leg', 'እግር'], ['Ilkaan', 'Tooth', 'ጥርስ'],
+          ['Garaa', 'Stomach', 'ሆድ'], ['Morma', 'Neck', 'አንገት'],
+        ];
+        const words = sample.map(([word, meaning, amharic], index) => ({
+          id: 'sample-' + index, word, meaning, amharic, transliteration: null, example: null, audioUrl: null,
+        }));
+        // Nine preset answers; the last question is answered in the preview.
+        const wrong = new Set(score >= 8 ? [1, 2] : [1, 2, 3, 4]);
+        const initialAnswers = Object.fromEntries(words.slice(0, 9).map((word, index) => [word.id, !wrong.has(index)]));
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+        createRoot(document.getElementById('root')).render(
+          React.createElement(QueryClientProvider, { client },
+            React.createElement('main', { style: { minHeight: '100vh', padding: '24px 16px', maxWidth: 760, margin: '0 auto' } },
+              React.createElement(LessonQuiz, {
+                words, category: 'body_parts', languageCode: 'om', initialAnswers, initialQuestionIndex: 9,
+                remainingWordCount: 6, lessonWordCount: 16,
+                onAnswer: () => {}, onBack: () => {}, onContinue: () => alert('Continue lesson'),
+                onFinish: () => ({ saved: true, lessonCompleted: false }),
+              }))));
+      `;
+    },
+    configureServer(vite) {
+      vite.middlewares.use((request, response, next) => {
+        if (request.url?.split("?")[0] !== "/") return next();
+        void vite.transformIndexHtml(request.url, html).then((page) => {
+          response.setHeader("Content-Type", "text/html");
+          response.end(page);
+        }).catch(next);
+      });
+    },
+  }],
+});
+await server.listen();
+server.printUrls();

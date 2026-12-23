@@ -364,18 +364,21 @@ function PracticeReady({ title, detail, words, children }: { title: string; deta
     <View style={{ marginTop: "auto", gap: 4 }}>{children}</View>
   </View>;
 }
-export function StudyResults({ title, topic, correct, total, missed, children }: {
+export function StudyResults({ title, topic, correct, total, missed, children, detail, missedTitle, missedNote, showMissed = true }: {
   title: string; topic?: string; correct: number; total: number; missed: LessonCardWord[]; children: ReactNode;
+  /** Replaces the default encouragement under the title. */
+  /** null hides the line. */
+  detail?: string | null; missedTitle?: string; missedNote?: string | null; showMissed?: boolean;
 }) {
   const color = usePalette();
   const tones = color.dark ? cardTones.dark : cardTones.light;
   const { width, fontScale } = useWindowDimensions();
   const accuracy = Math.round(correct / Math.max(total, 1) * 100);
   const ringSize = Math.min(width - 120, 150 * Math.min(fontScale, 1.4));
-  const cheer = accuracy >= 90 ? "Excellent. These words are sticking."
+  const cheer = detail !== undefined ? detail : (accuracy >= 90 ? "Excellent. These words are sticking."
     : accuracy >= 70 ? "Nicely done. A quick review will lock these in."
     : accuracy >= 40 ? "Good effort. Revisit a few words and they’ll come back."
-    : "Every try teaches you something. Let’s revisit these together.";
+    : "Every try teaches you something. Let’s revisit these together.");
   const kicker = { fontFamily: "ManropeBold", fontSize: 11, letterSpacing: 1.4, color: tones.muted } as const;
   const stats = [["Correct", correct, color.success], ["To revisit", missed.length, missed.length ? color.gold : color.ink], ["Questions", total, color.ink]] as const;
 
@@ -391,7 +394,7 @@ export function StudyResults({ title, topic, correct, total, missed, children }:
         <View style={{ gap: 6, alignItems: "center" }}>
           <Text accessibilityRole="header" style={{ color: tones.ink, fontFamily: "Merriweather", fontSize: 26, lineHeight: 35,
             letterSpacing: -0.6, textAlign: "center" }}>{title}</Text>
-          <Label size={14} style={{ textAlign: "center", color: tones.muted, maxWidth: 300 }}>{cheer}</Label>
+          {cheer !== null && <Label size={14} style={{ textAlign: "center", color: tones.muted, maxWidth: 300 }}>{cheer}</Label>}
         </View>
       </View>
       <View style={[row, { borderTopWidth: 1, borderColor: tones.line }]}>
@@ -403,10 +406,10 @@ export function StudyResults({ title, topic, correct, total, missed, children }:
       </View>
     </View>
 
-    {missed.length ? <View style={{ gap: 10 }}>
+    {!showMissed ? null : missed.length ? <View style={{ gap: 10 }}>
       <View style={[row, { justifyContent: "space-between", paddingHorizontal: 4 }]}>
-        <Text style={kicker}>WORDS TO REVISIT</Text>
-        <Label size={12} style={{ color: tones.muted }}>They’ll come back in your reviews</Label>
+        <Text style={kicker}>{missedTitle ?? "WORDS TO REVISIT"}</Text>
+        {missedNote !== null && <Label size={12} style={{ color: tones.muted }}>{missedNote ?? "They’ll come back in your reviews"}</Label>}
       </View>
       {missed.map((item) => <View key={item.id} style={[row, { gap: 12, padding: 14, borderRadius: 20, borderWidth: 1,
         borderColor: tones.line, backgroundColor: tones.base }]}>
