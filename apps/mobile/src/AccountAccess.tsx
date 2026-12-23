@@ -2,12 +2,17 @@ import { isClerkAPIResponseError, useSSO } from "@clerk/expo";
 import { useHostedAuth } from "@clerk/expo/hosted-auth";
 import { useSignIn, useSignUp } from "@clerk/expo/legacy";
 import { useEffect, useRef, useState } from "react";
+import { makeRedirectUri } from "expo-auth-session";
 import * as WebBrowser from "expo-web-browser";
-import { BackHandler, Platform } from "react-native";
+import { BackHandler, Linking, Platform } from "react-native";
 import { AuthScreen, type AuthMode } from "./AuthScreen";
 import { authPrivacyUrl, authTermsUrl, emailAuthFactor, type AuthStep } from "./auth-flow";
+import { reportError } from "./monitoring";
+import { finishFromReturn, watchForReturn } from "./sso-return";
 
 type PendingAction = "continue" | "google" | "apple" | "other";
+// How long to wait for a return link that arrives after the browser has closed.
+const lateReturnMs = 2_000;
 type SignInAttempt = NonNullable<ReturnType<typeof useSignIn>["signIn"]>;
 
 export function AccountAccess({ getHostedCallback }: { getHostedCallback: () => string }) {
@@ -148,9 +153,28 @@ export function AccountAccess({ getHostedCallback }: { getHostedCallback: () => 
 
   function startProvider(provider: "google" | "apple") {
     return run(provider, async () => {
-      const result = await startSSOFlow({ strategy: provider === "google" ? "oauth_google" : "oauth_apple" });
-      if (result.createdSessionId && result.setActive) await result.setActive({ session: result.createdSessionId });
-      else if (result.authSessionResult?.type === "success") useSecurePage("Continue on Fidel’s secure page to finish signing in.");
+      const redirectUrl = makeRedirectUri({ path: "sso-callback" });
+      const back = watchForReturn(redirectUrl, (onUrl) => Linking.addEventListener("url", ({ url }) => onUrl(url)));
+      try {
+        const result = await startSSOFlow({ strategy: provider === "google" ? "oauth_google" : "oauth_apple", redirectUrl });
+        let session = result.createdSessionId;
+        const finished = result.authSessionResult?.type === "success";
+        if (!session && !finished && result.signIn && result.signUp) {
+          const url = await back.wait(lateReturnMs);
+          if (!url) {
+            useSecurePage("Sign-in closed before it finished. Try again, or continue with the same email address.");
+            return;
+          }
+          session = await finishFromReturn(url, result.signIn, result.signUp);
+        }
+        if (session && result.setActive) await result.setActive({ session });
+        else useSecurePage("Continue on Fidel’s secure page to finish signing in.");
+      } catch (cause) {
+        reportError(cause, `${provider}-sign-in`);
+        throw cause;
+      } finally {
+        back.stop();
+      }
     });
   }
 
