@@ -2,9 +2,10 @@ import type { LessonAttempt } from "@/lib/api/learning";
 import { correctRun, type EncouragementEvent } from "../../web/src/components/learn-ui/lesson/encouragement.ts";
 
 export function availableLessonWords<T extends { id: string }>(words: T[], practiced: ReadonlySet<string>, attempt?: Pick<LessonAttempt, "answers"> | null) {
+  // Repeating a finished lesson uses every word. Filtering by the new answers would drop the rest of the session.
+  if (words.every((word) => practiced.has(word.id))) return words;
   const active = new Set(attempt?.answers.map((answer) => answer.question_id));
-  const remaining = words.filter((word) => !practiced.has(word.id) || active.has(word.id));
-  return remaining.length ? remaining : words;
+  return words.filter((word) => !practiced.has(word.id) || active.has(word.id));
 }
 
 export function firstUnansweredWord(words: { id: string }[], answers: LessonAttempt["answers"]) {
