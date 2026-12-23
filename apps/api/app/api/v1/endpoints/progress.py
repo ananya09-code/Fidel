@@ -34,17 +34,22 @@ def get_db() -> Generator[Session, None, None]:
 
 
 def _ensure_user(db: Session, clerk_id: str, now: datetime) -> UUID:
+    existing = _user_id(db, clerk_id)
+    if existing is not None:
+        return existing
     candidate = uuid4()
-    db.execute(
+    inserted = db.execute(
         text(
             """
             INSERT INTO users (id, clerk_id, created_at, updated_at)
             VALUES (:id, :clerk_id, :now, :now)
-            ON CONFLICT (clerk_id) DO NOTHING
+            ON CONFLICT (clerk_id) DO NOTHING RETURNING id
             """
         ),
         {"id": candidate, "clerk_id": clerk_id, "now": now},
-    )
+    ).scalar_one_or_none()
+    if inserted is not None:
+        return inserted
     return db.execute(
         text("SELECT id FROM users WHERE clerk_id = :clerk_id"),
         {"clerk_id": clerk_id},
@@ -76,7 +81,9 @@ def _answers(db: Session, attempt_id: UUID, user_id: UUID) -> list[SavedAnswer]:
     ]
 
 
-def _serialize(db: Session, row: Mapping[str, Any], user_id: UUID) -> LessonAttempt:
+def _serialize(
+    db: Session, row: Mapping[str, Any], user_id: UUID, *, answers: list[SavedAnswer] | None = None
+) -> LessonAttempt:
     return LessonAttempt(
         id=row["id"],
         lesson_key=row["lesson_key"],
@@ -92,7 +99,7 @@ def _serialize(db: Session, row: Mapping[str, Any], user_id: UUID) -> LessonAtte
         started_at=row["started_at"],
         completed_at=row["completed_at"],
         updated_at=row["updated_at"],
-        answers=_answers(db, row["id"], user_id),
+        answers=answers if answers is not None else _answers(db, row["id"], user_id),
     )
 
 
@@ -257,7 +264,7 @@ def start_lesson(
     now = datetime.now(timezone.utc)
     user_id = _ensure_user(db, current_user.user_id, now)
     attempt_id = uuid4()
-    db.execute(
+    created = db.execute(
         text(
             """
             INSERT INTO lesson_attempts (
@@ -270,7 +277,7 @@ def start_lesson(
                 :category_label, :difficulty_label, 'in_progress',
                 'vocabulary', 0, :question_count, 0, :now, NULL, :now
             )
-            ON CONFLICT DO NOTHING
+            ON CONFLICT DO NOTHING RETURNING *
             """
         ),
         {
@@ -284,7 +291,11 @@ def start_lesson(
             "question_count": payload.question_count,
             "now": now,
         },
-    )
+    ).mappings().first()
+    if created is not None:
+        result = _serialize(db, created, user_id, answers=[])
+        db.commit()
+        return result
     db.commit()
     row = db.execute(
         text(
@@ -380,11 +391,11 @@ def save_answer(
     previous = db.execute(
         text(
             """
-            SELECT is_correct, question_type FROM answer_attempts
+            SELECT is_correct, question_type, word_ids FROM answer_attempts
             WHERE attempt_id = :attempt_id AND question_id = :question_id
               AND user_id = :user_id
             """
-        ),
+        ).columns(word_ids=JSON()),
         {
             "attempt_id": attempt_id,
             "question_id": payload.question_id,
@@ -395,6 +406,10 @@ def save_answer(
     if previous and previous["question_type"] == "matching":
         return _serialize(db, row, user_id)
     is_correct = payload.remembered if payload.question_type == "self_review" else payload.word_id == payload.selected_word_id
+    if (previous and previous["question_type"] == payload.question_type
+            and previous["word_ids"] == word_ids and previous_correct == is_correct):
+        # Ignore identical redeliveries without moving activity or recall timestamps.
+        return _serialize(db, row, user_id)
     statement = text(
         """
         INSERT INTO answer_attempts (
@@ -463,23 +478,16 @@ def save_answer(
             "now": now,
         },
     )
-    correct_count = db.execute(
-        text(
-            """
-            SELECT COUNT(*) FROM answer_attempts
-            WHERE attempt_id = :attempt_id AND user_id = :user_id
-              AND is_correct = true
-            """
-        ),
-        {"attempt_id": attempt_id, "user_id": user_id},
-    ).scalar_one()
-    db.execute(
+    answers = _answers(db, attempt_id, user_id)
+    correct_count = sum(answer.is_correct for answer in answers)
+    updated = db.execute(
         text(
             """
             UPDATE lesson_attempts
             SET stage = 'practice', question_index = :question_index,
                 correct_count = :correct_count, updated_at = :now
             WHERE id = :attempt_id AND user_id = :user_id
+            RETURNING *
             """
         ),
         {
@@ -489,9 +497,10 @@ def save_answer(
             "attempt_id": attempt_id,
             "user_id": user_id,
         },
-    )
+    ).mappings().one()
+    result = _serialize(db, updated, user_id, answers=answers)
     db.commit()
-    return _serialize(db, _require_attempt(db, attempt_id, user_id), user_id)
+    return result
 
 
 @router.post("/attempts/{attempt_id}/complete", response_model=LessonAttempt)
@@ -506,22 +515,14 @@ def complete_lesson(
     row = _require_attempt(db, attempt_id, user_id, lock=True)
     if row["status"] == "completed":
         return _serialize(db, row, user_id)
-    answered = db.execute(
-        text(
-            """
-            SELECT COUNT(*) FROM answer_attempts
-            WHERE attempt_id = :attempt_id AND user_id = :user_id
-            """
-        ),
-        {"attempt_id": attempt_id, "user_id": user_id},
-    ).scalar_one()
-    if answered < row["question_count"]:
+    answers = _answers(db, attempt_id, user_id)
+    if len(answers) < row["question_count"]:
         raise HTTPException(
             status_code=409,
             detail="Answer every practice question before completing the lesson.",
         )
     now = datetime.now(timezone.utc)
-    db.execute(
+    updated = db.execute(
         text(
             """
             UPDATE lesson_attempts
@@ -529,10 +530,12 @@ def complete_lesson(
                 question_index = question_count, completed_at = :now,
                 updated_at = :now
             WHERE id = :attempt_id AND user_id = :user_id
+            RETURNING *
             """
         ),
         {"now": now, "attempt_id": attempt_id, "user_id": user_id},
-    )
+    ).mappings().one()
+    result = _serialize(db, updated, user_id, answers=answers)
     db.commit()
-    return _serialize(db, _require_attempt(db, attempt_id, user_id), user_id)
+    return result
 

@@ -334,28 +334,27 @@ def save_review_answer(
     if row["status"] != "in_progress":
         raise HTTPException(status_code=409, detail="Review session is completed.")
     ids = _word_ids(row["word_ids"])
-    choices = {word.id for word in _session(db, row, user_id).choice_words}
+    session = _session(db, row, user_id)
+    choices = {word.id for word in session.choice_words}
     if payload.word_id not in ids or payload.selected_word_id not in choices:
         raise HTTPException(status_code=422, detail="Answer word is not in this review session.")
-    previous = db.execute(
-        text("SELECT is_correct FROM review_answers WHERE session_id = :id AND user_id = :user_id AND word_id = :word_id"),
-        {"id": session_id, "user_id": user_id, "word_id": payload.word_id},
-    ).scalar_one_or_none()
-    if previous is not None:
-        # A network retry must not change the first answer, score or due date.
-        return _session(db, row, user_id)
+    if any(answer.word_id == payload.word_id for answer in session.answers):
+        return session
     correct = payload.word_id == payload.selected_word_id
     now = datetime.now(timezone.utc)
-    db.execute(
+    inserted = db.execute(
         text(
             """
             INSERT INTO review_answers (session_id, user_id, word_id, selected_word_id, is_correct, answered_at)
             VALUES (:id, :user_id, :word_id, :selected, :correct, :now)
-            ON CONFLICT (session_id, word_id) DO NOTHING
+            ON CONFLICT (session_id, word_id) DO NOTHING RETURNING word_id
             """
         ),
         {"id": session_id, "user_id": user_id, "word_id": payload.word_id, "selected": payload.selected_word_id, "correct": correct, "now": now},
-    )
+    ).scalar_one_or_none()
+    if inserted is None:
+        # Only the transaction that inserted the answer can update counters.
+        return _session(db, _owned_row(db, session_id, user_id), user_id)
     db.execute(
         text(
             """
@@ -370,16 +369,15 @@ def save_review_answer(
         {"correct_delta": int(correct), "state": "learned" if correct else "needs_review", "now": now,
          "first_learned_at": now if correct else None, "user_id": user_id, "word_id": payload.word_id},
     )
-    correct_count = db.execute(
-        text("SELECT COUNT(*) FROM review_answers WHERE session_id = :id AND user_id = :user_id AND is_correct = true"),
-        {"id": session_id, "user_id": user_id},
-    ).scalar_one()
+    # The session row is locked. This answer changes no catalog or audio fields.
+    session.answers.append(ReviewAnswer(word_id=payload.word_id, is_correct=correct))
+    session.correct_count = sum(answer.is_correct for answer in session.answers)
     db.execute(
         text("UPDATE review_sessions SET correct_count = :correct, updated_at = :now WHERE id = :id AND user_id = :user_id"),
-        {"correct": correct_count, "now": now, "id": session_id, "user_id": user_id},
+        {"correct": session.correct_count, "now": now, "id": session_id, "user_id": user_id},
     )
     db.commit()
-    return _session(db, _owned_row(db, session_id, user_id), user_id)
+    return session
 
 
 @router.post("/{session_id}/complete", response_model=ReviewSession)
@@ -394,11 +392,8 @@ def complete_review(
     row = _owned_row(db, session_id, user_id, lock=True)
     if row["status"] == "completed":
         return _session(db, row, user_id)
-    answered = db.execute(
-        text("SELECT COUNT(*) FROM review_answers WHERE session_id = :id AND user_id = :user_id"),
-        {"id": session_id, "user_id": user_id},
-    ).scalar_one()
-    if answered < row["total_count"]:
+    session = _session(db, row, user_id)
+    if len(session.answers) < row["total_count"]:
         raise HTTPException(status_code=409, detail="Answer every review word before completing the session.")
     now = datetime.now(timezone.utc)
     db.execute(
@@ -406,5 +401,4 @@ def complete_review(
         {"now": now, "id": session_id, "user_id": user_id},
     )
     db.commit()
-    return _session(db, _owned_row(db, session_id, user_id), user_id)
-
+    return session.model_copy(update={"status": "completed", "completed_at": now})

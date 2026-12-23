@@ -79,6 +79,28 @@ export function getLearningPath(languageCode: string, signal?: AbortSignal) {
   const params = new URLSearchParams({ language_code: languageCode });
   return apiFetch(`/api/v1/learning/path?${params}`, learningPathSchema, { signal });
 }
+// Setup offers up to 20 cards. A saved attempt can be larger.
+export async function getLessonWindow(
+  lessonKey: string, languageCode: string, practiced: string[], count: number, signal?: AbortSignal,
+) {
+  const limit = Math.max(20, count);
+  const path = `/api/v1/learning/lessons/${encodeURIComponent(lessonKey)}`;
+  const params = new URLSearchParams({ language_code: languageCode, limit: String(limit) });
+  if (!practiced.length) return apiFetch(`${path}/words?${params}`, lessonWordsSchema, { signal });
+  if (practiced.length <= 1000) {
+    try {
+      const result = await apiFetch(`${path}/window?${params}`, lessonWordsSchema.pick({ lesson: true, words: true }), {
+        signal, method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(practiced),
+      });
+      if (result.words.length) return result;
+    } catch (error) {
+      if (![404, 405].includes((error as { status?: number }).status ?? 0)) throw error;
+    }
+  }
+  // Legacy API, changed catalog, or an unusually large exclusion set.
+  return getLessonWords(lessonKey, languageCode, signal);
+}
+
 export async function getLessonWords(lessonKey: string, languageCode: string, signal?: AbortSignal) {
   const params = new URLSearchParams({ language_code: languageCode, limit: "50", offset: "0" });
   const path = `/api/v1/learning/lessons/${encodeURIComponent(lessonKey)}/words`;

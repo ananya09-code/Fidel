@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import {
+  getDailyWord,
   getWordCategories,
   getWords,
   type GetWordsParams,
@@ -36,20 +37,7 @@ export function useWordCategories(languageCode: string) {
 export function useDailyWord(languageCode: string) {
   return useQuery({
     queryKey: ["words", "daily", languageCode],
-    queryFn: async ({ signal }) => {
-      const response = await getWords(
-        { language_code: languageCode, audio_available: true, page_size: 100 },
-        signal,
-      );
-      const candidates = response.data.filter(
-        (word) => word.audio.available && word.audio.url,
-      );
-      if (candidates.length === 0) return null;
-
-      const dayKey = new Date().toISOString().slice(0, 10);
-      const dayNumber = Number(dayKey.replaceAll("-", ""));
-      return candidates[dayNumber % candidates.length];
-    },
+    queryFn: ({ signal }) => getDailyWord(languageCode, signal),
     staleTime: 60 * 60_000,
   });
 }

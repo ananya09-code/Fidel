@@ -76,6 +76,7 @@ export type GetWordsParams = {
   difficulty?: string;
   content_type?: "word" | "phrase" | "sentence";
   audio_available?: boolean;
+  daily_key?: number;
   page?: number;
   page_size?: number;
   search?: string;
@@ -94,6 +95,7 @@ export function getWords(
   if (params.audio_available !== undefined) {
     query.set("audio_available", String(params.audio_available));
   }
+  if (params.daily_key !== undefined) query.set("daily_key", String(params.daily_key));
   if (params.page !== undefined) query.set("page", String(params.page));
   if (params.page_size !== undefined) {
     query.set("page_size", String(params.page_size));
@@ -119,4 +121,14 @@ export function getWordCategories(
     wordCategoryListSchema,
     signal ? { signal } : undefined,
   );
+}
+
+export async function getDailyWord(language: string, signal?: AbortSignal) {
+  const day = Number(new Date().toISOString().slice(0, 10).replaceAll("-", ""));
+  const result = await getWords({
+    language_code: language, audio_available: true, page_size: 100, daily_key: day,
+  }, signal);
+  // Older servers ignore daily_key and return the original candidate list.
+  const available = result.data.filter((word) => word.audio.available && word.audio.url);
+  return available.length ? available[day % available.length] : null;
 }

@@ -142,10 +142,13 @@ def get_vocabulary(
         pattern="^(word|phrase|sentence)$",
     ),
     audio_available: bool | None = None,
+    daily_key: int | None = Query(None, ge=0, le=99999999),
     search: str | None = Query(None, max_length=100),
     db: Session = Depends(get_db),
 ) -> WordListResponse:
     """Return approved vocabulary with pagination and filters."""
+    if daily_key is not None and (page != 1 or page_size != 100 or not audio_available):
+        raise HTTPException(status_code=422, detail="Daily selection requires the first 100 audio words.")
     filters = [
         "w.status = 'approved'",
         "w.language_code = :language_code",
@@ -193,16 +196,10 @@ def get_vocabulary(
 
     where_clause = " AND ".join(filters)
 
-    count = db.execute(
-        text(
-            f"""
-            SELECT COUNT(*)
-            FROM words w
-            WHERE {where_clause}
-            """
-        ),
-        params,
-    ).scalar_one()
+    if daily_key is None:
+        count = db.execute(
+            text(f"SELECT COUNT(*) FROM words w WHERE {where_clause}"), params
+        ).scalar_one()
 
     rows = db.execute(
         text(
@@ -225,8 +222,23 @@ def get_vocabulary(
     ).mappings().all()
 
     word_ids = [row["id"] for row in rows]
-    translations = _load_translations(db, word_ids)
     audio = _load_audio(db, word_ids)
+    daily_audio = None
+    if daily_key is not None:
+        # Preserve the clients' exact candidate order, including failed URL signing.
+        candidates = []
+        for row in rows:
+            payload = _audio_payload(audio.get(str(row["id"])))
+            if payload.available and payload.url:
+                candidates.append((row, payload))
+        rows = []
+        if candidates:
+            selected, daily_audio = candidates[daily_key % len(candidates)]
+            rows = [selected]
+        word_ids = [row["id"] for row in rows]
+        count = len(rows)
+        page_size = 1
+    translations = _load_translations(db, word_ids)
     total_pages = ceil(count / page_size) if count else 0
 
     data = []
@@ -251,7 +263,7 @@ def get_vocabulary(
                     )
                     for translation in word_translations
                 ],
-                audio=_audio_payload(audio.get(word_id)),
+                audio=daily_audio or _audio_payload(audio.get(word_id)),
             )
         )
     return WordListResponse(

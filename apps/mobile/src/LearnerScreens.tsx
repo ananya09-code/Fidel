@@ -5,7 +5,7 @@ import { getDashboard, type DashboardSummary } from "@/lib/api/dashboard";
 import { getLearningPath, getProgress } from "@/lib/api/learning";
 import { getQuests } from "@/lib/api/quests";
 import { getSpacedReviews } from "@/lib/api/reviews";
-import { getWords } from "@/lib/api/words";
+import { getDailyWord } from "@/lib/api/words";
 import { learningLanguages, type LearningLanguage } from "@/lib/languages";
 import { studyWeek } from "@/lib/weekly-streak";
 import { HomeCelebration } from "./StreakCelebration";
@@ -65,12 +65,10 @@ export function Home({ token, language, name, offline, openLesson, goLearn, goRe
   });
   const quiz = useQuery({ queryKey: ["spaced", language], queryFn: ({ signal }) => getSpacedReviews(token, language, signal) });
   const quests = useQuery({ queryKey: ["quests", language], queryFn: ({ signal }) => getQuests(token, language, signal) });
-  const word = useQuery({ queryKey: ["daily-word", language], staleTime: 60 * 60_000, queryFn: async ({ signal }) => {
-    const result = await getWords({ language_code: language, audio_available: true, page_size: 100 }, signal);
-    const available = result.data.filter((item) => item.audio.available && item.audio.url);
-    const day = Number(new Date().toISOString().slice(0, 10).replaceAll("-", ""));
-    return available[day % available.length] ?? null;
-  } });
+  const word = useQuery({
+    queryKey: ["daily-word", language], staleTime: 60 * 60_000,
+    queryFn: ({ signal }) => getDailyWord(language, signal),
+  });
   if (!dashboard.data) {
     if (!offline && (dashboard.isPending || dashboard.isFetching)) return <HomeLoading />;
     const issue = startupIssue(dashboard.error, offline);
