@@ -364,9 +364,9 @@ function PracticeReady({ title, detail, words, children }: { title: string; deta
     <View style={{ marginTop: "auto", gap: 4 }}>{children}</View>
   </View>;
 }
-export function StudyResults({ title, topic, correct, total, missed, children, detail, missedTitle, missedNote, showMissed = true }: {
+export function StudyResults({ title, topic, coverage, correct, total, missed, children, detail, missedTitle, missedNote, showMissed = true }: {
   title: string; topic?: string; correct: number; total: number; missed: LessonCardWord[]; children: ReactNode;
-  /** Replaces the default encouragement under the title. */
+  coverage?: { total: number; covered: number; pending: boolean };
   /** null hides the line. */
   detail?: string | null; missedTitle?: string; missedNote?: string | null; showMissed?: boolean;
 }) {
@@ -380,7 +380,7 @@ export function StudyResults({ title, topic, correct, total, missed, children, d
     : accuracy >= 40 ? "Good effort. Revisit a few words and they’ll come back."
     : "Every try teaches you something. Let’s revisit these together.");
   const kicker = { fontFamily: "ManropeBold", fontSize: 11, letterSpacing: 1.4, color: tones.muted } as const;
-  const stats = [["Correct", correct, color.success], ["To revisit", missed.length, missed.length ? color.gold : color.ink], ["Questions", total, color.ink]] as const;
+  const stats = [["Correct", correct, color.success], [showMissed ? "To revisit" : "Fixed", missed.length, missed.length ? color.gold : color.ink], ["Questions", total, color.ink]] as const;
 
   return <View style={{ flexGrow: 1, gap: 14 }}>
     <View style={[shadow, { borderRadius: 28, borderWidth: 1, borderColor: tones.line, backgroundColor: tones.base, overflow: "hidden" }]}>
@@ -389,7 +389,7 @@ export function StudyResults({ title, topic, correct, total, missed, children, d
         <ProgressRing label="Accuracy" value={correct} total={total} size={ringSize} stroke={11} tint={color.gold}>
           <Text adjustsFontSizeToFit numberOfLines={1} style={{ color: tones.ink, fontFamily: "Merriweather", fontSize: 38,
             maxWidth: "76%", letterSpacing: -1.2 }}>{accuracy}%</Text>
-          <Label size={12} style={{ color: tones.muted }}>accuracy</Label>
+          <Label size={12} style={{ color: tones.muted }}>{coverage ? "first score" : "accuracy"}</Label>
         </ProgressRing>
         <View style={{ gap: 6, alignItems: "center" }}>
           <Text accessibilityRole="header" style={{ color: tones.ink, fontFamily: "Merriweather", fontSize: 26, lineHeight: 35,
@@ -405,6 +405,19 @@ export function StudyResults({ title, topic, correct, total, missed, children, d
         </View>)}
       </View>
     </View>
+
+    {coverage && <View style={{ gap: 8, paddingHorizontal: 6 }}>
+      <View style={[row, { justifyContent: "space-between", flexWrap: "wrap" }]}>
+        <Label strong size={14}>Lesson progress</Label>
+        <Label muted size={13}>{coverage.covered} of {coverage.total} words</Label>
+      </View>
+      <View accessibilityRole="progressbar" accessibilityLabel="Lesson progress"
+        accessibilityValue={{ min: 0, max: coverage.total, now: coverage.covered }}
+        style={{ height: 7, borderRadius: 5, backgroundColor: tones.line }}>
+        <View style={{ height: 7, borderRadius: 5, backgroundColor: color.success, width: `${100 * coverage.covered / Math.max(1, coverage.total)}%` }} />
+      </View>
+      {coverage.pending && <Label muted size={13}>This session counts after you finish the retry.</Label>}
+    </View>}
 
     {!showMissed ? null : missed.length ? <View style={{ gap: 10 }}>
       <View style={[row, { justifyContent: "space-between", paddingHorizontal: 4 }]}>

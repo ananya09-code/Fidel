@@ -16,18 +16,23 @@ type RetryRoundProps = {
   soundEnabled: boolean;
   soundVolume: number;
   hapticsEnabled: boolean;
+  onSave?: (id: string) => Promise<boolean>;
   onExit: () => void;
   onDone: () => void;
 };
 
 /**
  * Practice-only retry of missed words: a wrong answer comes back at the end.
- * Nothing here is saved, so the first answers keep counting for scores and reviews.
+ * Required retries save only a separate checkpoint.
  */
-export function RetryRound({ missedWords, choicePool, category, soundEnabled, soundVolume, hapticsEnabled, onExit, onDone }: RetryRoundProps) {
+export function RetryRound({ missedWords, choicePool, category, soundEnabled, soundVolume, hapticsEnabled, onSave, onExit, onDone }: RetryRoundProps) {
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(false);
+  const [roundWords] = useState(missedWords);
+  const total = roundWords.length;
   const [round, setRound] = useState(() => startRetryRound(missedWords.map((word) => word.id)));
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const word = missedWords.find((item) => item.id === round.queue[0]);
+  const word = roundWords.find((item) => item.id === round.queue[0]);
   const options = useMemo(
     () => word ? shuffleExercise(choiceOptions(word, missedWords, choicePool), `${word.id}-retry-${round.turn}`) : [],
     [word, missedWords, choicePool, round.turn],
@@ -46,8 +51,24 @@ export function RetryRound({ missedWords, choicePool, category, soundEnabled, so
     playFeedbackHaptic(cue, hapticsEnabled);
   }
 
-  function next() {
-    if (!answered) return;
+  async function next() {
+    if (!answered || saving || !word) return;
+    if (onSave && correct) {
+      setSaving(true);
+      setError(false);
+      try {
+        if (await onSave(word.id)) {
+          playFeedbackSound("complete", soundEnabled, soundVolume);
+          onDone();
+          return;
+        }
+      } catch {
+        setError(true);
+        return;
+      } finally {
+        setSaving(false);
+      }
+    }
     const nextRound = answerRetry(round, correct);
     setSelectedId(null);
     if (retryFinished(nextRound)) {
@@ -60,9 +81,9 @@ export function RetryRound({ missedWords, choicePool, category, soundEnabled, so
 
   // Same layout as a normal practice question, so retrying feels like practice.
   return <div className="fidel-study">
-    <header className="study-header"><button type="button" className="study-text-button" onClick={onExit}><ArrowLeft size={18} aria-hidden="true" />Back to results</button><span>{topicLabel(category)}</span></header>
-    <div className="study-progress-label"><h1>Find the matching word</h1><span>{fixed} of {missedWords.length}</span></div>
-    <progress className="study-progress" value={fixed} max={missedWords.length} aria-label="Missed words fixed" />
+    <header className="study-header"><button type="button" className="study-text-button" disabled={saving} onClick={onExit}><ArrowLeft size={18} aria-hidden="true" />Back to results</button><span>{topicLabel(category)}</span></header>
+    <div className="study-progress-label"><h1>Find the matching word</h1><span>{fixed} of {total}</span></div>
+    <progress className="study-progress" value={fixed} max={total} aria-label="Missed words fixed" />
     <div className="study-feedback-space" aria-live="polite" aria-atomic="true">
       {answered && <TeacherFeedback event={{ id: `${word.id}-${round.turn}`, outcome: correct ? "correct" : "incorrect", turn: round.turn }}>
         <p>{word.meaning} — <strong>{word.word}</strong></p>
@@ -85,8 +106,8 @@ export function RetryRound({ missedWords, choicePool, category, soundEnabled, so
       })}
     </div>
     <div className="study-practice-actions">
-      <span className="study-save-status" />
-      <button type="button" className="study-primary" disabled={!answered} onClick={next}>{round.queue.length === 1 && correct ? "See my results" : "Continue"}<ArrowRight size={18} aria-hidden="true" /></button>
+      <span className="study-save-status" role="status">{error ? "Couldn’t save. Try again." : saving ? "Saving…" : ""}</span>
+      <button type="button" className="study-primary" disabled={!answered || saving} onClick={next}>{round.queue.length === 1 && correct ? "See my results" : "Continue"}<ArrowRight size={18} aria-hidden="true" /></button>
     </div>
   </div>;
 }

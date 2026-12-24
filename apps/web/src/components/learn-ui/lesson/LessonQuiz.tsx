@@ -20,7 +20,7 @@ import { playFeedbackHaptic } from "@/lib/feedback-haptics";
 import { getSentenceExercises, sentenceQueryKey, type SentenceExercise } from "@/lib/api/sentences";
 import { SentenceRound } from "./SentenceRound";
 import { RetryRound } from "./RetryRound";
-import { hasPassed, roundResultCopy } from "@/lib/pass-mark";
+import { hasPassed, lessonFeedback } from "@/lib/pass-mark";
 import { sentenceUnlockedBy } from "./sentence-plan";
 import { createAnswerSaveQueue, type SaveQueueState } from "./answer-save-queue";
 import "./lesson.css";
@@ -48,10 +48,11 @@ type LessonQuizProps = {
     remembered?: boolean;
   }) => Promise<void> | void;
   onFinish?: (result: {
+    retryWordId?: string;
     score: number;
     total: number;
     missedWords: FlashcardWord[];
-  }) => Promise<{ saved: boolean; lessonCompleted?: boolean } | void> | { saved: boolean; lessonCompleted?: boolean } | void;
+  }) => Promise<{ saved: boolean; lessonCompleted?: boolean; pending?: string[] } | void> | { saved: boolean; lessonCompleted?: boolean; pending?: string[] } | void;
 };
 
 type QuizQuestion = {
@@ -130,6 +131,7 @@ export function LessonQuiz({
   const [nextSentence, setNextSentence] = useState<SentenceExercise | null>(null);
   const [showSentence, setShowSentence] = useState(false);
   const [revealed, setRevealed] = useState(false);
+  const [pendingIds, setPendingIds] = useState<string[]>();
   const [retrying, setRetrying] = useState(false);
   const [retryCleared, setRetryCleared] = useState(false);
 
@@ -224,11 +226,14 @@ export function LessonQuiz({
           total: questions.length,
           missedWords: finalMissedWords,
         });
+        if (completed && completed.pending) setPendingIds(completed.pending);
         setLessonCompleted(Boolean(completed && completed.lessonCompleted));
         setResultSaved(Boolean(completed && completed.saved));
         setFinished(true);
-        playFeedbackSound("complete", soundEnabled, soundVolume);
-        playFeedbackHaptic("complete", hapticsEnabled);
+        if (!completed || !completed.pending?.length) {
+          playFeedbackSound("complete", soundEnabled, soundVolume);
+          playFeedbackHaptic("complete", hapticsEnabled);
+        }
       } catch (error) {
         setSaveError(error instanceof Error ? error.message : "Unable to complete this lesson.");
       } finally {
@@ -261,26 +266,46 @@ export function LessonQuiz({
   // Saved lessons have a pass mark; the quiz and preview flows do not.
   const passMarkApplies = variant === "practice" && Boolean(onAnswer);
   if (finished && passMarkApplies) {
-    if (retrying) {
-      return <RetryRound missedWords={missedWords} choicePool={[...questions.map(({ word }) => word), ...(choiceWords ?? [])]} category={category}
-        soundEnabled={soundEnabled} soundVolume={soundVolume} hapticsEnabled={hapticsEnabled}
-        onExit={() => setRetrying(false)} onDone={() => { setRetrying(false); setRetryCleared(true); }} />;
-    }
     const passed = hasPassed(score, questions.length);
     const mayContinue = passed || retryCleared;
-    const copy = roundResultCopy(score, questions.length, retryCleared);
-    const missedCount = missedWords.length === 1 ? "1 word" : `${missedWords.length} words`;
-    return <div className="fidel-study"><section className="study-milestone">
-      {lessonCompleted && mayContinue && <div className="study-lesson-noel"><span className="study-lesson-noel-figure" aria-hidden="true"><NoelGuide step={5} /></span><p><strong>Noel</strong>{lessonCompleteLine(topicLabel(category), lessonWordCount)}</p></div>}
-      <h1>{copy.title}</h1>
-      {copy.detail && <p>{copy.detail}</p>}
-      {!retryCleared && <dl className="study-results"><div><dt>Correct</dt><dd>{score}/{questions.length}</dd></div><div><dt>Accuracy</dt><dd>{accuracy}%</dd></div><div><dt>To revisit</dt><dd>{missedWords.length}</dd></div></dl>}
-      {missedWords.length > 0 && !retryCleared && <section className="study-missed"><h2>{passed ? "Words to revisit" : "Right answers"}</h2><ul>{missedWords.map((word) => <li key={word.id}><strong>{word.word}</strong><span>{word.meaning}<span lang="am">{word.amharic ?? "Amharic translation unavailable"}</span></span></li>)}</ul></section>}
+    const remaining = pendingIds ? missedWords.filter(word => pendingIds.includes(word.id)) : missedWords;
+    const missedCount = remaining.length === 1 ? "1 word" : `${remaining.length} words`;
+    const copy = lessonFeedback(score, questions.length, mayContinue ? 0 : remaining.length, retryCleared, lessonCompleted);
+    if (retrying) {
+      return <RetryRound missedWords={remaining} choicePool={[...questions.map(({ word }) => word), ...(choiceWords ?? [])]} category={category}
+        soundEnabled={soundEnabled} soundVolume={soundVolume} hapticsEnabled={hapticsEnabled}
+        onSave={passed ? undefined : async retryWordId => {
+          const result = await onFinish?.({ score, total: questions.length, missedWords, retryWordId });
+          if (!result?.saved) throw new Error("Unable to save your retry.");
+          setLessonCompleted(Boolean(result.lessonCompleted));
+          setPendingIds(result.pending ?? []);
+          return !result.pending?.length;
+        }}
+        onExit={() => setRetrying(false)} onDone={() => { setRetrying(false); setRetryCleared(true); }} />;
+    }
+    const covered = Math.max(0, lessonWordCount - remainingWordCount);
+    return <div className="fidel-study"><section className="study-milestone lesson-report">
+      <div className="report-heading">
+        <div><strong className="report-topic">{topicLabel(category)}</strong>
+          <h1>{copy.title}</h1><p role="status">{copy.detail}</p></div>
+        <span className="report-noel" aria-hidden="true"><NoelGuide step={mayContinue ? 5 : 1} /></span>
+      </div>
+      <dl className="study-results">
+        <div><dt>First score</dt><dd>{accuracy}%</dd></div>
+        <div><dt>Correct</dt><dd>{score}/{questions.length}</dd></div>
+        <div><dt>{retryCleared ? "Fixed" : "To revisit"}</dt><dd>{retryCleared ? missedWords.length : remaining.length}</dd></div>
+      </dl>
+      {lessonWordCount > 0 && <div className="report-coverage">
+        <div><strong>Lesson progress</strong><span>{covered} of {lessonWordCount} words</span></div>
+        <progress aria-label="Lesson progress" className="study-progress" value={covered} max={lessonWordCount} />
+        {!mayContinue && <small>This session counts after you finish the retry.</small>}
+      </div>}
+      {remaining.length > 0 && !retryCleared && <section className="study-missed"><h2>{passed ? "Words to revisit" : "Practise these words"}</h2><ul>{remaining.map((word) => <li key={word.id}><strong lang={languageCode}>{word.word}</strong><span>{word.meaning}{word.amharic && <span lang="am">{word.amharic}</span>}</span></li>)}</ul></section>}
       <div className="study-milestone-actions">
         {!mayContinue && <button type="button" className="study-primary" onClick={() => setRetrying(true)}><RotateCcw size={16} aria-hidden="true" />Retry {missedCount}</button>}
         {mayContinue && remainingWordCount > 0 && onContinue && <button type="button" className="study-primary" onClick={onContinue}>Continue lesson ({remainingWordCount} left)<ArrowRight size={18} aria-hidden="true" /></button>}
         {passed && !retryCleared && missedWords.length > 0 && <button type="button" className="study-secondary" onClick={() => setRetrying(true)}><RotateCcw size={16} aria-hidden="true" />Retry {missedCount}</button>}
-        <button type="button" className={mayContinue && remainingWordCount === 0 ? "study-primary" : "study-text-button"} onClick={onBack}>Back to learning</button>
+        <button type="button" className={mayContinue && remainingWordCount === 0 ? "study-primary" : "study-text-button"} onClick={onBack}>{mayContinue ? "Back to learning" : "Save and exit"}</button>
       </div>
     </section></div>;
   }

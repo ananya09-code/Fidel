@@ -2,8 +2,8 @@
  * The lesson pass mark, shared by web and mobile.
  *
  * A practice round below the mark asks the learner to retry the words they
- * missed before continuing. Retry answers are practice only and are never
- * saved, so a missed word still counts as missed for reviews and scores.
+ * missed before continuing. Successful retries are checkpointed separately
+ * so a missed word still counts as missed for reviews and scores.
  */
 export const PASS_MARK_PERCENT = 70;
 
@@ -42,11 +42,20 @@ export function retryFinished(round: RetryRound): boolean {
   return round.queue.length === 0;
 }
 
-/** Short results-screen copy. `detail` is null when the title says enough. */
-export function roundResultCopy(correct: number, total: number, retried: boolean): { title: string; detail: string | null } {
-  const missed = total - correct;
-  if (retried) return { title: "All fixed.", detail: null };
-  if (correct === total) return { title: "Every word remembered.", detail: null };
-  if (hasPassed(correct, total)) return { title: "You passed.", detail: null };
-  return { title: `Let’s fix ${missed === 1 ? "this word" : `these ${missed}`}.`, detail: `You need ${passMarkFor(total)} of ${total} to pass.` };
+/** Only the original score determines a pass. Clearing retries unlocks progress. */
+export function lessonFeedback(correct: number, total: number, pending: number, retried: boolean, complete: boolean) {
+  if (pending > 0) return {
+    title: "Session finished",
+    detail: `You needed ${passMarkFor(total)} of ${total} to pass. Get ${pending === 1 ? "the last word" : `these ${pending} words`} right to continue.`,
+  };
+  const reminder = complete ? " Keep reviewing to build mastery." : "";
+  if (retried) return {
+    title: complete ? "Lesson complete!" : "Retry complete!",
+    detail: "You got every missed word right. Your first score stays the same." + reminder,
+  };
+  return {
+    title: complete ? "Lesson complete!" : "Session passed!",
+    detail: (correct === total ? "You got every word right on your first try."
+      : "You passed. You can practise the missed words now or keep going.") + reminder,
+  };
 }

@@ -15,8 +15,9 @@ def _config() -> Config:
 def test_revision_graph_matches_expected_head() -> None:
     script = ScriptDirectory.from_config(_config())
 
-    assert script.get_current_head() == "0017_leaderboard"
+    assert script.get_current_head() == "0018_lesson_retries"
     assert [revision.revision for revision in script.walk_revisions()] == [
+        "0018_lesson_retries",
         "0017_leaderboard",
         "0015_feedback_submissions",
         "0014_sentence_building",
@@ -59,6 +60,7 @@ def test_fresh_postgresql_upgrade_sql_contains_complete_schema(monkeypatch) -> N
         "users",
         "lesson_attempts",
         "answer_attempts",
+        "lesson_retry_successes",
         "user_words",
         "user_preferences",
         "review_sessions",

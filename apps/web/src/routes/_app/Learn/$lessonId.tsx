@@ -15,7 +15,7 @@ import {
 } from "@/hooks/use-learning-progress";
 import {
   checkpointLesson,
-  completeLesson,
+  resolveLesson,
   getLessonWindow,
   getPracticeChoices,
   saveLessonAnswer,
@@ -121,11 +121,15 @@ function LessonPage() {
     void queryClient.invalidateQueries({ queryKey: reviewDeckKey(userId) });
   }
 
-  async function finish() {
+  async function finish(retryWordId?: string) {
     if (!attempt) throw new Error("No lesson attempt is active.");
     setSessionWordIds(sessionWords.map((word) => word.id));
     setFinishing({ ids, count });
-    const value = await completeLesson(getToken, attempt.id);
+    const value = await resolveLesson(getToken, attempt.id, retryWordId);
+    if (value.status === "in_progress") {
+      cacheAttempt(value);
+      return { saved: true, pending: value.pending_retry_ids, lessonCompleted: false };
+    }
     if (value.status !== "completed") throw new Error("The lesson has not been saved as complete.");
     cacheAttempt(value);
     await queryClient.invalidateQueries({
@@ -207,7 +211,7 @@ function LessonPage() {
           setSessionWordIds(null);
         }}
         onAnswer={saveAnswer}
-        onFinish={finish}
+        onFinish={({ retryWordId }) => finish(retryWordId)}
       />
     );
   }

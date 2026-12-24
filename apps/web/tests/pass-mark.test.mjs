@@ -6,7 +6,7 @@ import ts from "typescript";
 const source = readFileSync(new URL("../src/lib/pass-mark.ts", import.meta.url), "utf8");
 const exports = {};
 new Function("exports", ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText)(exports);
-const { PASS_MARK_PERCENT, passMarkFor, hasPassed, startRetryRound, answerRetry, retryFinished, roundResultCopy } = exports;
+const { PASS_MARK_PERCENT, passMarkFor, hasPassed, startRetryRound, answerRetry, retryFinished, lessonFeedback } = exports;
 
 test("the pass mark is 70% of the round, rounded up", () => {
   assert.equal(PASS_MARK_PERCENT, 70);
@@ -39,10 +39,13 @@ test("duplicate missed words are retried once", () => {
   assert.deepEqual(startRetryRound(["a", "a", "b"]).queue, ["a", "b"]);
 });
 
-test("results copy stays short", () => {
-  assert.deepEqual(roundResultCopy(5, 10, false), { title: "Let’s fix these 5.", detail: "You need 7 of 10 to pass." });
-  assert.deepEqual(roundResultCopy(2, 3, false), { title: "Let’s fix this word.", detail: "You need 3 of 3 to pass." });
-  assert.deepEqual(roundResultCopy(9, 10, false), { title: "You passed.", detail: null });
-  assert.deepEqual(roundResultCopy(10, 10, false), { title: "Every word remembered.", detail: null });
-  assert.deepEqual(roundResultCopy(5, 10, true), { title: "All fixed.", detail: null });
+test("session, retry and full lesson outcomes keep first-attempt meaning", () => {
+  assert.match(lessonFeedback(10, 10, 0, false, true).detail, /reviewing to build mastery/);
+  assert.match(lessonFeedback(2, 3, 1, false, false).detail, /3 of 3/);
+  assert.equal(lessonFeedback(6, 10, 4, false, false).title, "Session finished");
+  assert.match(lessonFeedback(6, 10, 1, false, false).detail, /last word/);
+  assert.equal(lessonFeedback(7, 10, 0, false, false).title, "Session passed!");
+  assert.equal(lessonFeedback(6, 10, 0, true, false).title, "Retry complete!");
+  assert.equal(lessonFeedback(6, 10, 0, true, true).title, "Lesson complete!");
+  assert.match(lessonFeedback(6, 10, 0, true, true).detail, /first score/);
 });
