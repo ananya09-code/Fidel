@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Pressable, View } from "react-native";
 import { getDashboard, type DashboardSummary } from "@/lib/api/dashboard";
 import { getLearningPath, getProgress } from "@/lib/api/learning";
+import { homeNextLesson } from "@/lib/lesson-path";
 import { getQuests } from "@/lib/api/quests";
 import { getSpacedReviews } from "@/lib/api/reviews";
 import { getDailyWord } from "@/lib/api/words";
@@ -71,6 +72,8 @@ export function Home({ token, language, name, offline, openLesson, goLearn, goRe
     queryKey: ["daily-word", language], staleTime: 60 * 60_000,
     queryFn: ({ signal }) => getDailyWord(language, signal),
   });
+  const path = useQuery({ queryKey: ["path", language], enabled: !offline, queryFn: ({ signal }) => getLearningPath(language, signal) });
+  const progress = useQuery({ queryKey: ["progress", language], enabled: !offline, queryFn: ({ signal }) => getProgress(token, language, signal) });
   if (!dashboard.data) {
     if (!offline && (dashboard.isPending || dashboard.isFetching)) return <HomeLoading />;
     const issue = startupIssue(dashboard.error, offline);
@@ -86,6 +89,7 @@ export function Home({ token, language, name, offline, openLesson, goLearn, goRe
     {celebrationUserId && !offline && !dashboard.isFetching && !dashboard.error &&
       <HomeCelebration userId={celebrationUserId} data={dashboard.data} language={language} />}
     <HomeScreen data={dashboard.data} language={language} name={name}
+    nextLesson={path.data && progress.data ? homeNextLesson(path.data, progress.data) : undefined}
     word={{ data: word.data, pending: word.isPending, error: word.error, retry: () => void word.refetch() }}
     quiz={{ data: quiz.data, pending: quiz.isPending, error: quiz.error, retry: () => void quiz.refetch() }}
     quest={quests.data?.quests.find((item) => !item.state?.completed)} goQuest={goQuest}

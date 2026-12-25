@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import type { DashboardSummary } from "@/lib/api/dashboard";
 import type { QuestItem } from "@/lib/api/quests";
+import type { NextLesson } from "@/lib/lesson-path";
 import { characterForQuest } from "@/lib/character-cast";
 import { NoelAside } from "@/components/onboarding/NoelAside";
 import { homeNoelMoment } from "@/lib/noel";
@@ -19,11 +20,14 @@ type Props = {
   dailyWord: ReactNode;
   memoryCheck?: ReactNode;
   nextQuest?: QuestItem;
+  /** Suggested between lessons, once the learner has started the path. */
+  nextLesson?: NextLesson;
 };
 
 /** Presentation only: all learner figures come from the authenticated dashboard. */
-export function HomeDashboard({ data, languageCode, topics, dailyWord, memoryCheck, nextQuest }: Props) {
+export function HomeDashboard({ data, languageCode, topics, dailyWord, memoryCheck, nextQuest, nextLesson }: Props) {
   const current = data.current_lesson;
+  const isNew = !nextLesson && !data.lessons_completed && !data.learned_words && !data.needs_review_words;
   const lessonTotal = current?.question_count ?? 0;
   const lessonDone = Math.min(lessonTotal, current?.question_index ?? 0);
   const noel = homeNoelMoment(data);
@@ -60,7 +64,8 @@ export function HomeDashboard({ data, languageCode, topics, dailyWord, memoryChe
         <section className="home-next home-panel">
           <div className="home-section-heading"><h2>{t("Your next lesson")}</h2><Link to="/Learn" className="home-text-link">{t("Learning path")} <ArrowRight size={15} aria-hidden="true" /></Link></div>
           <div className="home-lesson-body">
-            <h3>{current ? topicText(current.title) : t("Start with a few words")}</h3>
+            <h3>{current ? topicText(current.title) : nextLesson?.kind === "lesson" ? topicText(nextLesson.title) : nextLesson ? t("Look how far you’ve come.") : isNew ? t("Start with a few words") : t("Keep learning")}</h3>
+            {!current && nextLesson && <p>{nextLesson.kind === "lesson" ? tn(nextLesson.word_count, "{count} word", "{count} words") : t("Keep familiar words fresh with a review.")}</p>}
             {noel && <NoelAside step={noel.step} className="home-lesson-noel">{noel.text}</NoelAside>}
           </div>
           {current && (
@@ -70,7 +75,10 @@ export function HomeDashboard({ data, languageCode, topics, dailyWord, memoryChe
             </div>
           )}
           <div className="home-lesson-actions">
-            {current ? <Link className="home-primary" to="/Learn/$lessonId" params={{ lessonId: current.lesson_key }} search={{ language_code: languageCode }}>{t("Continue lesson")} <ArrowRight size={17} aria-hidden="true" /></Link> : <Link className="home-primary" to="/Learn">{t("Start learning")} <ArrowRight size={17} aria-hidden="true" /></Link>}
+            {current ? <Link className="home-primary" to="/Learn/$lessonId" params={{ lessonId: current.lesson_key }} search={{ language_code: languageCode }}>{t("Continue lesson")} <ArrowRight size={17} aria-hidden="true" /></Link>
+              : nextLesson?.kind === "lesson" ? <Link className="home-primary" to="/Learn/$lessonId" params={{ lessonId: nextLesson.id }} search={{ language_code: languageCode }}>{t("Start lesson")} <ArrowRight size={17} aria-hidden="true" /></Link>
+              : nextLesson ? <Link className="home-primary" to="/review" search={{ start: false }}>{t("Review words")} <ArrowRight size={17} aria-hidden="true" /></Link>
+              : <Link className="home-primary" to="/Learn">{t("Start learning")} <ArrowRight size={17} aria-hidden="true" /></Link>}
             <Link to="/review" search={{ start: false }} className="home-review-link"><span>{t("Review your words")}</span><span>{t("{needsReviewWords} to review", { needsReviewWords: data.needs_review_words })} <ArrowRight size={15} aria-hidden="true" /></span></Link>
           </div>
         </section>

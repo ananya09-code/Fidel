@@ -237,6 +237,7 @@ The app reuses the website's lesson rules and server requests from `apps/web/src
 | Quest conversations | `apps/api/app/services/quest_definitions.py` |
 | How long before a word comes back | `apps/api/app/services/spaced_repetition.py` |
 | The 70% pass mark | `apps/web/src/lib/pass-mark.ts` (website and phone) |
+| The order of lessons | `apps/api/app/services/lesson_order.py` |
 | Which exercises a lesson uses | `apps/web/src/components/learn-ui/lesson/exercise-plan.ts` |
 | The characters | `apps/web/src/lib/character-cast.ts` |
 | The website's front page | `apps/web/src/components/landing-ui` |

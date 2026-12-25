@@ -12,6 +12,9 @@ import { usePreferences } from "@/hooks/use-preferences";
 import { useDailyWord } from "@/hooks/use-words";
 import { MemoryCheck } from "@/components/learn-ui/review/MemoryCheck";
 import { getQuests } from "@/lib/api/quests";
+import { homeNextLesson } from "@/lib/lesson-path";
+import { useLearningPath } from "@/hooks/use-learning-path";
+import { useLearningProgress } from "@/hooks/use-learning-progress";
 import { errorText, t } from "@/i18n/translate";
 import { courseName } from "@/i18n/labels";
 
@@ -30,6 +33,9 @@ function HomePage() {
     staleTime: 30_000,
     retry: false,
   });
+  const path = useLearningPath(languageCode);
+  const progress = useLearningProgress();
+  const nextLesson = path.data && progress.data ? homeNextLesson(path.data, progress.data) : undefined;
   const nextQuest = quests.data?.quests.find((quest) => !quest.state?.completed);
 
   if (dashboard.isPending || preferences.isPending) {
@@ -42,7 +48,7 @@ function HomePage() {
 
   return (<>
     <StreakCelebration userId={userId} streakDays={dashboard.data.streak_days} activity={dashboard.data.weekly_activity} language={courseName(languageCode)} />
-    <HomeDashboard data={dashboard.data} languageCode={languageCode} nextQuest={nextQuest} memoryCheck={<MemoryCheck />} topics={<ExploreTopics />} dailyWord={
+    <HomeDashboard data={dashboard.data} languageCode={languageCode} nextLesson={nextLesson} nextQuest={nextQuest} memoryCheck={<MemoryCheck />} topics={<ExploreTopics />} dailyWord={
       dailyWord.isPending ? (
         <PageState kind="loading" title={t("Loading the word of the day")} compact />
       ) : dailyWord.isError ? (

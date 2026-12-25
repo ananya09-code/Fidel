@@ -6,6 +6,7 @@ import { useLearningProgress } from "@/hooks/use-learning-progress";
 import { usePreferences } from "@/hooks/use-preferences";
 import { PageState } from "@/components/common-ui/PageState";
 import { characterForTopic } from "@/lib/character-cast";
+import { lessonPathState } from "@/lib/lesson-path";
 import { NoelAside } from "@/components/onboarding/NoelAside";
 import type { LearningPathResponse, ProgressSummary } from "@/lib/api/learning";
 import "./learn-path.css";
@@ -14,12 +15,8 @@ import { topicText } from "@/i18n/labels";
 import { Rich } from "@/i18n/parts";
 
 export function LearningPathView({ path, progress }: { path: LearningPathResponse; progress: ProgressSummary }) {
-  const lessons = path.levels.flatMap((level) => level.lessons);
-  const ids = new Set(lessons.map((lesson) => lesson.id));
-  const completed = new Set(progress.completed_lesson_keys);
+  const { lessons, completed, attempt, next, stateOf } = lessonPathState(path, progress);
   const finished = lessons.filter((lesson) => completed.has(lesson.id)).length;
-  const attempt = progress.in_progress.find((item) => ids.has(item.lesson_key) && !completed.has(item.lesson_key));
-  const next = lessons.find((lesson) => lesson.id === attempt?.lesson_key) ?? lessons.find((lesson) => !completed.has(lesson.id));
   const language = t(languageLabel(path.language_code));
   const companion = characterForTopic(path.language_code, next?.title ?? "education");
   return <>
@@ -37,8 +34,8 @@ export function LearningPathView({ path, progress }: { path: LearningPathRespons
         return <details key={level.id} className="learn-unit" open={active || (!next && done > 0)}>
           <summary><span className={`learn-unit-marker${done === level.lessons.length && done > 0 ? " is-done" : active ? " is-active" : ""}`} aria-hidden="true">{done === level.lessons.length && done > 0 ? <Check size={18} /> : <span />}</span><span className="learn-unit-title"><h2>{topicText(level.title)}</h2><span>{tn(level.total_words, "{count} word", "{count} words")}</span></span><span className="learn-unit-count">{done}/{level.lessons.length}<span> {t("completed")}</span></span><ChevronDown className="learn-chevron" size={18} aria-hidden="true" /></summary>
           <ol className="learn-trail">{level.lessons.map((lesson, index) => {
-            const state = completed.has(lesson.id) ? "done" : lesson.id === next?.id ? "active" : "locked";
-            return <li key={lesson.id} className={`learn-stop is-${state}`}><div className="learn-stop-layout"><span className="learn-node" aria-hidden="true">{state === "done" ? <Check size={21} /> : state === "active" ? <Play size={20} fill="currentColor" /> : <LockKeyhole size={18} />}</span><div className="learn-stop-copy"><h3>{topicText(lesson.title)}</h3><span>{tn(lesson.word_count, "{count} word", "{count} words")}{state === "done" ? ` · ${t("Completed")}` : state === "active" ? ` · ${t("Up next")}` : <span className="sr-only"> · {t("Locked")}</span>}</span></div>{state !== "locked" && <Link className="learn-stop-link" to="/Learn/$lessonId" params={{ lessonId: lesson.id }} search={{ language_code: path.language_code }} aria-label={state === "done" ? t("Practise {title}", { title: topicText(lesson.title) }) : t("Start {title}", { title: topicText(lesson.title) })}><ArrowRight size={20} aria-hidden="true" /></Link>}</div>{index < level.lessons.length - 1 && <svg className="learn-trail-line" viewBox="0 0 88 38" preserveAspectRatio="none" aria-hidden="true"><path d={index % 2 === 0 ? "M24 0 C24 20 64 18 64 38" : "M64 0 C64 20 24 18 24 38"} /></svg>}</li>;
+            const state = stateOf(lesson.id);
+            return <li key={lesson.id} className={`learn-stop is-${state}`}><div className="learn-stop-layout"><span className="learn-node" aria-hidden="true">{state === "done" ? <Check size={21} /> : state !== "locked" ? <Play size={20} fill="currentColor" /> : <LockKeyhole size={18} />}</span><div className="learn-stop-copy"><h3>{topicText(lesson.title)}</h3><span>{tn(lesson.word_count, "{count} word", "{count} words")}{state === "done" ? ` · ${t("Completed")}` : state === "active" ? ` · ${t("Up next")}` : state === "locked" && <span className="sr-only"> · {t("Locked")}</span>}</span></div>{state !== "locked" && <Link className="learn-stop-link" to="/Learn/$lessonId" params={{ lessonId: lesson.id }} search={{ language_code: path.language_code }} aria-label={state === "done" ? t("Practise {title}", { title: topicText(lesson.title) }) : t("Start {title}", { title: topicText(lesson.title) })}><ArrowRight size={20} aria-hidden="true" /></Link>}</div>{index < level.lessons.length - 1 && <svg className="learn-trail-line" viewBox="0 0 88 38" preserveAspectRatio="none" aria-hidden="true"><path d={index % 2 === 0 ? "M24 0 C24 20 64 18 64 38" : "M64 0 C64 20 24 18 24 38"} /></svg>}</li>;
           })}</ol>
         </details>;
       })}</div>
