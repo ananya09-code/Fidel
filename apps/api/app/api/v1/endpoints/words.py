@@ -24,6 +24,7 @@ from app.schemas.words import (
     WordTranslation,
 )
 from app.services import storage
+from app.services.word_search import SearchableWord, rank_words
 
 router = APIRouter()
 
@@ -126,6 +127,48 @@ def _meaning(translations: list[Mapping[str, Any]]) -> str | None:
     return None
 
 
+def _search_words(
+    db: Session,
+    search: str,
+    columns: str,
+    where_clause: str,
+    params: Mapping[str, Any],
+) -> list[Mapping[str, Any]]:
+    """Return every filtered word that matches the search, best match first."""
+    rows = db.execute(
+        text(f"SELECT {columns} FROM words w WHERE {where_clause}"), params
+    ).mappings().all()
+    meanings: dict[Any, list[tuple[str, str]]] = {}
+    for word_id, language, meaning in db.execute(
+        text(
+            f"""
+            SELECT wt.word_id, wt.language_code, wt.meaning
+            FROM word_translations wt
+            JOIN words w ON w.id = wt.word_id
+            WHERE {where_clause}
+            """
+        ),
+        params,
+    ):
+        meanings.setdefault(word_id, []).append((language, meaning or ""))
+
+    by_id = {row["id"]: row for row in rows}
+    ranked = rank_words(
+        search,
+        [
+            SearchableWord(
+                id=row["id"],
+                text=row["text"],
+                transliteration=row["transliteration"],
+                category=row["category"],
+                meanings=tuple(meanings.get(row["id"], ())),
+            )
+            for row in rows
+        ],
+    )
+    return [by_id[word_id] for word_id in ranked]
+
+
 @router.get(
     "",
     response_model=WordListResponse,
@@ -183,43 +226,35 @@ def get_vocabulary(
             "AND filter_audio.storage_key IS NOT NULL)"
         )
 
-    if search:
-        filters.append(
-            "(LOWER(w.text) LIKE LOWER(:search) "
-            "OR LOWER(COALESCE(w.transliteration, '')) LIKE LOWER(:search) "
-            "OR LOWER(COALESCE(w.category, '')) LIKE LOWER(:search) OR EXISTS ("
-            "SELECT 1 FROM word_translations search_wt "
-            "WHERE search_wt.word_id = w.id "
-            "AND LOWER(search_wt.meaning) LIKE LOWER(:search)))"
-        )
-        params["search"] = f"%{search}%"
-
     where_clause = " AND ".join(filters)
 
-    if daily_key is None:
-        count = db.execute(
-            text(f"SELECT COUNT(*) FROM words w WHERE {where_clause}"), params
-        ).scalar_one()
+    columns = (
+        "w.id, w.language_code, w.text, w.transliteration, "
+        "w.content_type, w.category, w.difficulty"
+    )
 
-    rows = db.execute(
-        text(
-            f"""
-            SELECT
-                w.id,
-                w.language_code,
-                w.text,
-                w.transliteration,
-                w.content_type,
-                w.category,
-                w.difficulty
-            FROM words w
-            WHERE {where_clause}
-            ORDER BY LOWER(w.text), w.id
-            LIMIT :limit OFFSET :offset
-            """
-        ),
-        params,
-    ).mappings().all()
+    if search and search.strip():
+        rows = _search_words(db, search, columns, where_clause, params)
+        count = len(rows)
+        rows = rows[params["offset"] : params["offset"] + page_size]
+    else:
+        if daily_key is None:
+            count = db.execute(
+                text(f"SELECT COUNT(*) FROM words w WHERE {where_clause}"), params
+            ).scalar_one()
+
+        rows = db.execute(
+            text(
+                f"""
+                SELECT {columns}
+                FROM words w
+                WHERE {where_clause}
+                ORDER BY LOWER(w.text), w.id
+                LIMIT :limit OFFSET :offset
+                """
+            ),
+            params,
+        ).mappings().all()
 
     word_ids = [row["id"] for row in rows]
     audio = _load_audio(db, word_ids)
