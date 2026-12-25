@@ -21,6 +21,7 @@ import { PreferenceThemeSync, ThemeProvider } from "@/components/theme/ThemeProv
 import { themeInitScript } from "@/lib/theme";
 import { defaultSeoMeta, sessionHintScript } from "@/lib/seo";
 
+import { clerkAmharic } from "@/i18n/clerk-am";
 import "@/i18n/app-language";
 import "../styles.css";
 import { currentLanguage, t } from "@/i18n/translate";
@@ -69,6 +70,8 @@ function RootComponent() {
       ? publishableKey
       : null;
 
+  const clerkText = currentLanguage() === "am" ? clerkAmharic : {};
+
   return (
     <html lang={currentLanguage()} suppressHydrationWarning>
       <head>
@@ -80,8 +83,9 @@ function RootComponent() {
       <body>
         {clerkKey ? (
           <ClerkProvider publishableKey={clerkKey} localization={{
-            signIn: { start: { title: t("Welcome back."), subtitle: t("Sign in to continue learning.") } },
-            signUp: { start: { title: t("Begin with a hello."), subtitle: t("Create your Fidel account.") } },
+            ...clerkText,
+            signIn: { ...clerkText.signIn, start: { ...clerkText.signIn?.start, title: t("Welcome back."), subtitle: t("Sign in to continue learning.") } },
+            signUp: { ...clerkText.signUp, start: { ...clerkText.signUp?.start, title: t("Begin with a hello."), subtitle: t("Create your Fidel account.") } },
           }}>
             <QueryClientProvider client={queryClient}>
               <ThemeProvider>
