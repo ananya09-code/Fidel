@@ -31,7 +31,7 @@ jobs:
       SHA256: 5248a38ffc540f63b3d51b9eb48666c820cb6e0f10428ab9240b3cd810c86b67
       OLD_URL: https://br-floral-rain-b5mr73of.storage.c-7.us-east-2.aws.neon.tech/fidel-downloads/android/fidel-1.0.0-13.apk
     steps:
-      - uses: actions/checkout@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
 
