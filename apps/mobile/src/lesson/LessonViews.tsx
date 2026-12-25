@@ -6,6 +6,8 @@ import type { LearningLanguage } from "@/lib/languages";
 import { Character } from "../shared/Character";
 import { useReducedLessonMotion } from "../shared/lesson-motion";
 import { Audio, Button, Card, grow, Heading, Icon, Label, Press, ProgressRing, row, Teacher, usePalette, WordText } from "../ui";
+import { wordCount } from "../i18n/labels";
+import { t, tn } from "../i18n/translate";
 
 export type LessonCardWord = {
   id: string; word: string; meaning: string; amharic: string | null;
@@ -34,9 +36,9 @@ export function StudyHeader({ title, detail, value, total }: { title: string; de
   return <View style={{ gap: 10 }}>
     <View style={row}>
       <Label strong muted size={13} style={grow}>{detail}</Label>
-      <Label strong muted size={13} style={{ fontVariant: ["tabular-nums"] }}>{value} of {total}</Label>
+      <Label strong muted size={13} style={{ fontVariant: ["tabular-nums"] }}>{t("{value} of {total}", { value, total })}</Label>
     </View>
-    <View accessibilityRole="progressbar" accessibilityLabel={`${title} progress`} accessibilityValue={{ min: 0, max: total, now: value }}
+    <View accessibilityRole="progressbar" accessibilityLabel={t("{title} progress", { title })} accessibilityValue={{ min: 0, max: total, now: value }}
       style={[row, { gap: total > 15 ? 2 : 4 }]}>
       {Array.from({ length: total }, (_, index) => <View key={index} style={[grow, { height: 5, borderRadius: 3,
         backgroundColor: index < value ? color.gold : color.line }]} />)}
@@ -53,7 +55,7 @@ function WordFace({ word, children }: { word: LessonCardWord; children: ReactNod
   return <View style={[shadow, { flexGrow: 1, borderRadius: 28, borderWidth: 1, borderColor: line, backgroundColor: base,
     paddingHorizontal: 20, paddingTop: 18, paddingBottom: 20 }]}>
     <View style={[row, { justifyContent: "space-between" }]}>
-      <Text style={{ fontFamily: "ManropeBold", fontSize: 11, letterSpacing: 1.4, color: muted }}>NEW WORD</Text>
+      <Text style={{ fontFamily: "ManropeBold", fontSize: 11, letterSpacing: 1.4, color: muted }}>{t("NEW WORD")}</Text>
       <View accessible={false} style={[row, { gap: 5 }]}>
         {[0.35, 0.6, 1].map((opacity) => <View key={opacity} style={{ width: 6, height: 6, opacity, backgroundColor: color.gold, transform: [{ rotate: "45deg" }] }} />)}
       </View>
@@ -65,7 +67,7 @@ function WordFace({ word, children }: { word: LessonCardWord; children: ReactNod
         {!!word.transliteration && word.transliteration !== word.word && <Label size={16} style={{ textAlign: "center", color: muted }}>{word.transliteration}</Label>}
       </View>
       {word.audioUrl ? children : <View style={{ paddingHorizontal: 14, paddingVertical: 7, borderRadius: 16, backgroundColor: stack }}>
-        <Label size={12} style={{ color: muted }}>No recording yet</Label>
+        <Label size={12} style={{ color: muted }}>{t("No recording yet")}</Label>
       </View>}
     </View>
     <View accessible={false} style={[row, { gap: 10, marginBottom: 16 }]}>
@@ -85,7 +87,7 @@ export function FlashcardAudio({ url, paused }: { url: string; paused?: boolean 
   const status = useAudioPlayerStatus(player);
   const [error, setError] = useState(false);
   useEffect(() => { if (paused) player.pause(); }, [paused, player]);
-  const title = status.playing ? "Pause" : status.currentTime > 0 && !status.didJustFinish && status.currentTime < status.duration ? "Resume" : "Listen";
+  const title = status.playing ? t("Pause") : status.currentTime > 0 && !status.didJustFinish && status.currentTime < status.duration ? t("Resume") : t("Listen");
   async function toggle() {
     setError(false);
     try {
@@ -96,7 +98,7 @@ export function FlashcardAudio({ url, paused }: { url: string; paused?: boolean 
   }
   return <View style={{ alignItems: "center", gap: 6 }}>
     <ListenButton title={title} playing={status.playing} disabled={paused} onPress={() => void toggle()} />
-    {(error || /failed|error/i.test(status.playbackState)) && <View accessibilityRole="alert"><Label muted size={13}>Audio couldn’t play. Try again.</Label></View>}
+    {(error || /failed|error/i.test(status.playbackState)) && <View accessibilityRole="alert"><Label muted size={13}>{t("Audio couldn’t play. Try again.")}</Label></View>}
   </View>;
 }
 
@@ -121,7 +123,7 @@ export function Meanings({ meaning, amharic, order = "practice" }: { meaning: st
   const tones = color.dark ? cardTones.dark : cardTones.light;
   const { ink, muted, line } = flashcard ? tones : color;
   const stacked = width < 350 || fontScale > 1.25 || Math.max(meaning.length, amharic?.length ?? 0) > 25;
-  const values = [["English", meaning], ["Amharic", amharic ?? "Translation unavailable"]] as const;
+  const values = [[t("English"), meaning], [t("Amharic"), amharic ?? t("Translation unavailable")]] as const;
   return <View style={{ flexDirection: stacked ? "column" : "row", gap: flashcard ? 10 : 14, alignItems: "stretch" }}>
     {(order === "flashcard" ? [...values].reverse() : values).map(([label, value], index) =>
       <View key={label} style={[!stacked && grow, { gap: 5, justifyContent: "center", borderColor: line },
@@ -138,7 +140,7 @@ export function MeaningPrompt({ meaning, amharic }: { meaning: string; amharic: 
   const tones = color.dark ? cardTones.dark : cardTones.light;
   return <View style={[shadow, { borderRadius: 22, minHeight: 124, paddingHorizontal: 18, paddingTop: 14, paddingBottom: 18, gap: 12,
     justifyContent: "center", borderWidth: 1, borderColor: tones.line, backgroundColor: tones.base }]}>
-    <Text style={{ fontFamily: "ManropeBold", fontSize: 11, letterSpacing: 1.3, color: tones.muted, textAlign: "center" }}>WHICH WORD MEANS</Text>
+    <Text style={{ fontFamily: "ManropeBold", fontSize: 11, letterSpacing: 1.3, color: tones.muted, textAlign: "center" }}>{t("WHICH WORD MEANS")}</Text>
     <Meanings meaning={meaning} amharic={amharic} order="prompt" />
   </View>;
 }
@@ -147,8 +149,8 @@ export function MeaningPrompt({ meaning, amharic }: { meaning: string; amharic: 
 function LessonSteps({ current }: { current: 0 | 1 | 2 }) {
   const color = usePalette();
   const tones = color.dark ? cardTones.dark : cardTones.light;
-  const steps = ["Flashcards", "Practice", "Results"] as const;
-  return <View accessible accessibilityLabel={`Step ${current + 1} of 3: ${steps[current]}`} style={[row, { gap: 0, alignItems: "flex-start" }]}>
+  const steps = [t("Flashcards"), t("Practice"), t("Results")] as const;
+  return <View accessible accessibilityLabel={t("Step {step} of 3: {name}", { step: current + 1, name: steps[current] })} style={[row, { gap: 0, alignItems: "flex-start" }]}>
     {steps.map((step, index) => {
       const done = index < current;
       const now = index === current;
@@ -181,14 +183,14 @@ export function LessonSetup({ title, language, available, size, onSize, onStart,
         backgroundColor: color.dark ? "#2f2b24" : "#fdf3df" }} />
       <View accessible={false} style={{ position: "absolute", right: 18, bottom: 0 }}><Character language={language} width={112} /></View>
       <View style={{ padding: 22, gap: 8, paddingRight: 120 }}>
-        <Text style={[kicker, { color: color.gold }]}>NEW LESSON</Text>
+        <Text style={[kicker, { color: color.gold }]}>{t("NEW LESSON")}</Text>
         <Text accessibilityRole="header" style={{ fontFamily: "Merriweather", fontSize: 32, lineHeight: 42, letterSpacing: -0.9, color: tones.ink }}>{title}</Text>
-        <Label size={14} style={{ color: tones.muted, lineHeight: 21 }}>Meet each word on a flashcard, then see what you remember.</Label>
+        <Label size={14} style={{ color: tones.muted, lineHeight: 21 }}>{t("Meet each word on a flashcard, then see what you remember.")}</Label>
       </View>
       <View style={{ marginTop: "auto", paddingHorizontal: 22, paddingTop: 8, paddingBottom: 22, paddingRight: 140 }}>
         <View style={[row, { alignSelf: "flex-start", gap: 8, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, backgroundColor: color.paper, borderWidth: 1, borderColor: tones.line }]}>
           <View style={{ width: 7, height: 7, backgroundColor: color.gold, transform: [{ rotate: "45deg" }] }} />
-          <Label size={12} strong style={{ color: tones.ink }}>Learning with {guide.name}</Label>
+          <Label size={12} strong style={{ color: tones.ink }}>{t("Learning with {name}", { name: guide.name })}</Label>
         </View>
       </View>
     </View>
@@ -197,20 +199,20 @@ export function LessonSetup({ title, language, available, size, onSize, onStart,
 
     <View style={[shadow, { borderRadius: 24, borderWidth: 1, borderColor: tones.line, backgroundColor: tones.base, paddingHorizontal: 20, paddingTop: 20, paddingBottom: 20, gap: 16 }]}>
       <View style={[row, { justifyContent: "space-between" }]}>
-        <Text style={[kicker, { color: tones.muted }]}>HOW MANY WORDS?</Text>
-        <Label size={12} style={{ color: tones.muted }}>{available} in this lesson</Label>
+        <Text style={[kicker, { color: tones.muted }]}>{t("HOW MANY WORDS?")}</Text>
+        <Label size={12} style={{ color: tones.muted }}>{t("{available} in this lesson", { available })}</Label>
       </View>
-      <View accessibilityRole="radiogroup" accessibilityLabel="How many words" style={[row, { gap: 6, padding: 5, borderRadius: 16, backgroundColor: color.paper, borderWidth: 1, borderColor: tones.line }]}>
+      <View accessibilityRole="radiogroup" accessibilityLabel={t("How many words")} style={[row, { gap: 6, padding: 5, borderRadius: 16, backgroundColor: color.paper, borderWidth: 1, borderColor: tones.line }]}>
         {limits.map((limit) => {
           const chosen = size === limit;
-          return <Press key={limit} label={`${limit} ${limit === 1 ? "word" : "words"}`} selected={chosen} disabled={pending} onPress={() => onSize(limit)}
+          return <Press key={limit} label={wordCount(limit)} selected={chosen} disabled={pending} onPress={() => onSize(limit)}
             style={[grow, { flexBasis: 0, minHeight: 48, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: chosen ? color.gold : "transparent" }]}>
             <Text style={{ fontFamily: "ManropeBold", fontSize: 18, color: chosen ? color.goldInk : tones.muted, fontVariant: ["tabular-nums"] }}>{limit}</Text>
           </Press>;
         })}
       </View>
     </View>
-    <Button title={`Start with ${size} ${size === 1 ? "word" : "words"}`} icon="arrow" kind="gold" busy={pending} onPress={onStart} style={{ minHeight: 54, borderRadius: 16 }} />
+    <Button title={tn(size, "Start with {count} word", "Start with {count} words")} icon="arrow" kind="gold" busy={pending} onPress={onStart} style={{ minHeight: 54, borderRadius: 16 }} />
   </View>;
 }
 export function LessonFlashcard({ word, title, index, total, direction, pending, previous, next }: {
@@ -283,7 +285,7 @@ export function LessonFlashcard({ word, title, index, total, direction, pending,
   const motion = ghost ? entering : 1;
   const slide = entering.interpolate({ inputRange: [0, 1], outputRange: [sign * distance, 0] });
   return <View style={{ flexGrow: 1, gap: 16 }}>
-    <StudyHeader title="Your vocabulary" detail={title} value={index + 1} total={total} />
+    <StudyHeader title={t("Your vocabulary")} detail={title} value={index + 1} total={total} />
     <View style={{ flexGrow: 1, overflow: "hidden", paddingBottom: 12 }}>
       {index + 2 < total && <View style={{ position: "absolute", left: 26, right: 26, bottom: 0, height: 40, borderRadius: 22,
         borderWidth: 1, borderColor: tones.line, backgroundColor: tones.deep }} />}
@@ -304,16 +306,16 @@ export function LessonFlashcard({ word, title, index, total, direction, pending,
           { rotate: leaving.interpolate({ inputRange: [0, 1], outputRange: ["0deg", `${-ghost.sign * 3}deg`] }) },
         ] }}>
         <WordFace word={ghost.word}>
-          <ListenButton disabled title="Listen" onPress={() => {}} />
+          <ListenButton disabled title={t("Listen")} onPress={() => {}} />
         </WordFace>
       </Animated.View>}
     </View>
     <View style={row}>
-      <Button title="Previous" icon="back" style={[grow, { minHeight: 52, borderRadius: 14 }]} disabled={!previous || !canMove} onPress={() => previous?.()} />
-      <Button title={index === total - 1 ? "Finish cards" : "Next word"} kind="gold" icon="arrow"
+      <Button title={t("Previous")} icon="back" style={[grow, { minHeight: 52, borderRadius: 14 }]} disabled={!previous || !canMove} onPress={() => previous?.()} />
+      <Button title={index === total - 1 ? t("Finish cards") : t("Next word")} kind="gold" icon="arrow"
         style={{ flex: 1.35, minHeight: 52, borderRadius: 14 }} busy={pending} disabled={!next || !canMove} onPress={() => next?.()} />
     </View>
-    {total > 1 && <Label size={12} muted style={{ textAlign: "center" }}>Swipe to change cards</Label>}
+    {total > 1 && <Label size={12} muted style={{ textAlign: "center" }}>{t("Swipe to change cards")}</Label>}
   </View>;
 }
 
@@ -346,7 +348,7 @@ function PracticeReady({ title, detail, words, children }: { title: string; deta
 
     <View style={[shadow, { borderRadius: 24, borderWidth: 1, borderColor: tones.line, backgroundColor: tones.base, paddingHorizontal: 18, paddingVertical: 6 }]}>
       <View style={[row, { justifyContent: "space-between", paddingTop: 12, paddingBottom: 8 }]}>
-        <Text style={{ fontFamily: "ManropeBold", fontSize: 11, letterSpacing: 1.4, color: tones.muted }}>YOUR WORDS</Text>
+        <Text style={{ fontFamily: "ManropeBold", fontSize: 11, letterSpacing: 1.4, color: tones.muted }}>{t("YOUR WORDS")}</Text>
         <Label strong size={12} style={{ color: tones.muted }}>{words.length}</Label>
       </View>
       {words.slice(0, limit).map((word) => <View key={word.id} style={[row, { minHeight: 50, gap: 12, borderTopWidth: 1, borderColor: tones.line }]}>
@@ -357,7 +359,7 @@ function PracticeReady({ title, detail, words, children }: { title: string; deta
         </View>
       </View>)}
       {words.length > limit && <View style={{ minHeight: 44, justifyContent: "center", borderTopWidth: 1, borderColor: tones.line }}>
-        <Label size={13} style={{ color: tones.muted }}>and {words.length - limit} more</Label>
+        <Label size={13} style={{ color: tones.muted }}>{t("and {count} more", { count: words.length - limit })}</Label>
       </View>}
     </View>
 
@@ -375,21 +377,21 @@ export function StudyResults({ title, topic, correct, total, missed, children, d
   const { width, fontScale } = useWindowDimensions();
   const accuracy = Math.round(correct / Math.max(total, 1) * 100);
   const ringSize = Math.min(width - 120, 150 * Math.min(fontScale, 1.4));
-  const cheer = detail !== undefined ? detail : (accuracy >= 90 ? "Excellent. These words are sticking."
-    : accuracy >= 70 ? "Nicely done. A quick review will lock these in."
-    : accuracy >= 40 ? "Good effort. Revisit a few words and they’ll come back."
-    : "Every try teaches you something. Let’s revisit these together.");
+  const cheer = detail !== undefined ? detail : (accuracy >= 90 ? t("Excellent. These words are sticking.")
+    : accuracy >= 70 ? t("Nicely done. A quick review will lock these in.")
+    : accuracy >= 40 ? t("Good effort. Revisit a few words and they’ll come back.")
+    : t("Every try teaches you something. Let’s revisit these together."));
   const kicker = { fontFamily: "ManropeBold", fontSize: 11, letterSpacing: 1.4, color: tones.muted } as const;
-  const stats = [["Correct", correct, color.success], ["To revisit", missed.length, missed.length ? color.gold : color.ink], ["Questions", total, color.ink]] as const;
+  const stats = [[t("Correct"), correct, color.success], [t("To revisit"), missed.length, missed.length ? color.gold : color.ink], [t("Questions"), total, color.ink]] as const;
 
   return <View style={{ flexGrow: 1, gap: 14 }}>
     <View style={[shadow, { borderRadius: 28, borderWidth: 1, borderColor: tones.line, backgroundColor: tones.base, overflow: "hidden" }]}>
       <View style={{ alignItems: "center", gap: 14, paddingHorizontal: 20, paddingTop: 22, paddingBottom: 20, backgroundColor: tones.paper }}>
-        <Text style={kicker}>{(topic ?? "Your results").toUpperCase()}</Text>
-        <ProgressRing label="Accuracy" value={correct} total={total} size={ringSize} stroke={11} tint={color.gold}>
+        <Text style={kicker}>{(topic ?? t("Your results")).toUpperCase()}</Text>
+        <ProgressRing label={t("Accuracy")} value={correct} total={total} size={ringSize} stroke={11} tint={color.gold}>
           <Text adjustsFontSizeToFit numberOfLines={1} style={{ color: tones.ink, fontFamily: "Merriweather", fontSize: 38,
             maxWidth: "76%", letterSpacing: -1.2 }}>{accuracy}%</Text>
-          <Label size={12} style={{ color: tones.muted }}>accuracy</Label>
+          <Label size={12} style={{ color: tones.muted }}>{t("accuracy")}</Label>
         </ProgressRing>
         <View style={{ gap: 6, alignItems: "center" }}>
           <Text accessibilityRole="header" style={{ color: tones.ink, fontFamily: "Merriweather", fontSize: 26, lineHeight: 35,
@@ -408,8 +410,8 @@ export function StudyResults({ title, topic, correct, total, missed, children, d
 
     {!showMissed ? null : missed.length ? <View style={{ gap: 10 }}>
       <View style={[row, { justifyContent: "space-between", paddingHorizontal: 4 }]}>
-        <Text style={kicker}>{missedTitle ?? "WORDS TO REVISIT"}</Text>
-        {missedNote !== null && <Label size={12} style={{ color: tones.muted }}>{missedNote ?? "They’ll come back in your reviews"}</Label>}
+        <Text style={kicker}>{missedTitle ?? t("WORDS TO REVISIT")}</Text>
+        {missedNote !== null && <Label size={12} style={{ color: tones.muted }}>{missedNote ?? t("They’ll come back in your reviews")}</Label>}
       </View>
       {missed.map((item) => <View key={item.id} style={[row, { gap: 12, padding: 14, borderRadius: 20, borderWidth: 1,
         borderColor: tones.line, backgroundColor: tones.base }]}>
@@ -419,19 +421,19 @@ export function StudyResults({ title, topic, correct, total, missed, children, d
           <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
             <Label size={14} style={{ color: tones.ink }}>{item.meaning}</Label>
             <Label size={14} style={{ color: tones.muted }}>·</Label>
-            <WordText size={15} regular style={{ color: tones.muted }}>{item.amharic ?? "Translation unavailable"}</WordText>
+            <WordText size={15} regular style={{ color: tones.muted }}>{item.amharic ?? t("Translation unavailable")}</WordText>
           </View>
         </View>
         {item.audioUrl ? <View style={{ backgroundColor: tones.stack, borderRadius: 22 }}><Audio compact url={item.audioUrl} label={item.word} /></View> :
-          <Label size={11} style={{ textAlign: "right", color: tones.muted }}>No audio yet</Label>}
+          <Label size={11} style={{ textAlign: "right", color: tones.muted }}>{t("No audio yet")}</Label>}
       </View>)}
     </View> : <View style={[row, { gap: 12, padding: 16, borderRadius: 20, backgroundColor: tones.stack }]}>
       <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: color.gold }}>
         <Icon name="check" size={18} tint={color.goldInk} />
       </View>
       <View style={[grow, { gap: 2 }]}>
-        <Label strong size={14} style={{ color: tones.ink }}>Nothing to revisit</Label>
-        <Label size={13} style={{ color: tones.muted }}>You answered every question correctly.</Label>
+        <Label strong size={14} style={{ color: tones.ink }}>{t("Nothing to revisit")}</Label>
+        <Label size={13} style={{ color: tones.muted }}>{t("You answered every question correctly.")}</Label>
       </View>
     </View>}
 
@@ -471,25 +473,25 @@ export function ListeningCard({ audioUrl, language, role = "student", onRead, sa
       <Label muted size={12}>{character.name}</Label>
     </View>
     <View style={[grow, { gap: 4, justifyContent: "center" }]}>
-      <Label muted size={12}>Listen with {character.name}</Label>
-      <Text accessibilityRole="header" style={{ fontFamily: "Merriweather", fontSize: 21, lineHeight: 29, letterSpacing: -0.4, color: color.ink }}>What did you hear?</Text>
-      <Label muted size={13}>Listen, then choose its meaning.</Label>
+      <Label muted size={12}>{t("Listen with {name}", { name: character.name })}</Label>
+      <Text accessibilityRole="header" style={{ fontFamily: "Merriweather", fontSize: 21, lineHeight: 29, letterSpacing: -0.4, color: color.ink }}>{t("What did you hear?")}</Text>
+      <Label muted size={13}>{t("Listen, then choose its meaning.")}</Label>
       <View style={[row, { gap: 8, marginTop: 12, flexWrap: "wrap" }]}>
         {[1, 0.8].map((rate) => {
           const playing = status.playing && speed === rate;
           const main = rate === 1;
           const ink = main ? color.paper : color.ink;
-          return <Press key={rate} label={playing ? "Pause" : main ? "Play word audio" : "Play word audio slowly"} disabled={saving} onPress={() => void play(rate)}
+          return <Press key={rate} label={playing ? t("Pause") : main ? t("Play word audio") : t("Play word audio slowly")} disabled={saving} onPress={() => void play(rate)}
             style={[row, { minHeight: 44, gap: 7, paddingHorizontal: 13, borderRadius: 12, borderWidth: 1,
               borderColor: main ? color.ink : color.line, backgroundColor: main ? color.ink : color.panel }]}>
             <Icon name={playing ? "pause" : main ? "volume" : "play"} size={16} tint={ink} />
-            <Label strong size={13} style={{ color: ink }}>{playing ? "Pause" : main ? "Play audio" : "Slower"}</Label>
+            <Label strong size={13} style={{ color: ink }}>{playing ? t("Pause") : main ? t("Play audio") : t("Slower")}</Label>
           </Press>;
         })}
       </View>
-      {failed && <View accessibilityRole="alert"><Label size={12} style={{ color: color.error, marginTop: 6 }}>Audio couldn’t play. Try again or read the question instead.</Label></View>}
-      <Press label="Can’t listen right now? Read the question" disabled={saving} onPress={onRead} style={{ alignSelf: "flex-start", minHeight: 36, justifyContent: "center", marginTop: 4 }}>
-        <Label muted size={12} style={{ textDecorationLine: "underline" }}>Can’t listen right now? Read the question</Label>
+      {failed && <View accessibilityRole="alert"><Label size={12} style={{ color: color.error, marginTop: 6 }}>{t("Audio couldn’t play. Try again or read the question instead.")}</Label></View>}
+      <Press label={t("Can’t listen right now? Read the question")} disabled={saving} onPress={onRead} style={{ alignSelf: "flex-start", minHeight: 36, justifyContent: "center", marginTop: 4 }}>
+        <Label muted size={12} style={{ textDecorationLine: "underline" }}>{t("Can’t listen right now? Read the question")}</Label>
       </Press>
     </View>
   </View>;

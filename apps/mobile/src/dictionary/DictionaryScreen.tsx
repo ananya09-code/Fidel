@@ -9,6 +9,8 @@ import { topicLabel } from "../../../web/src/components/homepage-ui/labels";
 import { ListenButton, Meanings as LessonMeanings } from "../lesson/LessonViews";
 import { dictionaryMeanings, dictionaryTopics, selectDictionaryWords, type DictionaryStates } from "./dictionary-state";
 import { Button, grow, Icon, IconButton, Label, Loading, Press, Problem, row, Teacher, usePalette, WordText } from "../ui";
+import { topicText, wordCount } from "../i18n/labels";
+import { errorText, t } from "../i18n/translate";
 
 type Props = {
   language: LearningLanguage;
@@ -62,7 +64,7 @@ export function DictionaryScreen({ language, words, states, categories, query, q
       setPlayingWord(word.id);
     } catch {
       setPlayingWord(undefined);
-      setAudioError(`Couldn’t play ${word.text}. Try listening again.`);
+      setAudioError(t("Couldn’t play {text}. Try listening again.", { text: word.text }));
     }
   }
 
@@ -78,35 +80,35 @@ export function DictionaryScreen({ language, words, states, categories, query, q
 
   const toggleFavorite = (id: string) => onSave(id, { is_favorite: !states.get(id)?.is_favorite });
   const border = { borderColor: color.line };
-  const message = saveError?.message ?? audioError;
+  const message = saveError ? errorText(saveError, "Unable to save your answer.") : audioError;
 
   const topicOptions = dictionaryTopics(categories, topic);
   const chip = (key: string, label: string, selected: boolean, onPress: () => void, icon?: ReactNode, count?: number) =>
-    <Press key={key} label={count === undefined ? label : `${label}, ${count} words`} selected={selected} onPress={onPress}
+    <Press key={key} label={count === undefined ? label : `${label}, ${wordCount(count)}`} selected={selected} onPress={onPress}
       style={[row, styles.chip, { backgroundColor: selected ? color.ink : color.tint, borderColor: selected ? color.ink : color.tint }]}>
       {icon}<Label size={13} strong style={{ color: selected ? color.paper : color.ink }}>{label}</Label>
       {count !== undefined && <Label size={11} strong style={{ color: selected ? color.gold : color.muted }}>{count}</Label>}
     </Press>;
 
-  const heading = favoritesOnly ? "SAVED WORDS" : query.trim() ? "SEARCH RESULTS" : topic ? topicLabel(topic).toUpperCase() : "ALL WORDS";
+  const heading = favoritesOnly ? t("SAVED WORDS") : query.trim() ? t("SEARCH RESULTS") : topic ? topicText(topicLabel(topic)).toUpperCase() : t("ALL WORDS");
 
   return <View style={styles.page}>
     <View style={[row, { alignItems: "flex-end", gap: 12 }]}>
       <View style={[grow, { gap: 2 }]}>
-        <Text accessibilityRole="header" style={[styles.pageTitle, { color: color.ink }]}>Dictionary</Text>
-        <Label size={13} muted>{languageLabel(language)} · English · አማርኛ</Label>
+        <Text accessibilityRole="header" style={[styles.pageTitle, { color: color.ink }]}>{t("Dictionary")}</Text>
+        <Label size={13} muted>{`${languageLabel(language)} · English · አማርኛ`}</Label>
       </View>
-      <Press label={favoritesOnly ? "Show all words" : "Show saved words"} selected={favoritesOnly}
+      <Press label={favoritesOnly ? t("Show all words") : t("Show saved words")} selected={favoritesOnly}
         onPress={() => { setFavoritesOnly(!favoritesOnly); setExpandedWord(undefined); }}
         style={[row, styles.savedToggle, { backgroundColor: favoritesOnly ? color.ink : color.panel, borderColor: favoritesOnly ? color.ink : color.line }]}>
         <Icon name={favoritesOnly ? "heartFilled" : "heart"} size={15} tint={favoritesOnly ? color.gold : color.ink} />
-        {width >= 360 && <Label size={13} strong style={{ color: favoritesOnly ? color.paper : color.ink }}>Saved</Label>}
+        {width >= 360 && <Label size={13} strong style={{ color: favoritesOnly ? color.paper : color.ink }}>{t("Saved")}</Label>}
       </Press>
     </View>
 
     <View style={{ gap: 12 }}>
       {questWords && <View style={{ gap: 8 }}>
-        <Label strong size={14}>Missing words for this conversation</Label>
+        <Label strong size={14}>{t("Missing words for this conversation")}</Label>
         <View style={[row, { flexWrap: "wrap", gap: 8 }]}>
           {questWords.map((word) => chip(word, word, query === word, () => {
             setFavoritesOnly(false);
@@ -117,28 +119,28 @@ export function DictionaryScreen({ language, words, states, categories, query, q
       </View>}
       <View style={[row, styles.field, { borderColor: searchFocused ? color.gold : color.line, backgroundColor: color.panel }]}>
         <Icon name="search" size={19} tint={color.muted} />
-        <TextInput accessibilityLabel="Search dictionary" placeholder="Search in any language" value={query}
+        <TextInput accessibilityLabel={t("Search dictionary")} placeholder={t("Search in any language")} value={query}
           onChangeText={changeQuery} onFocus={() => setSearchFocused(true)} onBlur={() => setSearchFocused(false)}
           returnKeyType="search" autoCapitalize="none" placeholderTextColor={color.muted}
           style={[grow, { minHeight: 50, color: color.ink, fontFamily: "Manrope", fontSize: 15 }]} />
-        {!!query && <IconButton name="close" label="Clear search" onPress={() => changeQuery("")} />}
+        {!!query && <IconButton name="close" label={t("Clear search")} onPress={() => changeQuery("")} />}
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
-        accessibilityLabel="Filter by topic" contentContainerStyle={[row, { gap: 6, paddingRight: 8 }]}>
-        {chip("all", "All", !topic, () => changeTopic())}
-        {topicOptions.map((option) => chip(option.name, topicLabel(option.name), topic === option.name,
+        accessibilityLabel={t("Filter by topic")} contentContainerStyle={[row, { gap: 6, paddingRight: 8 }]}>
+        {chip("all", t("All"), !topic, () => changeTopic())}
+        {topicOptions.map((option) => chip(option.name, topicText(topicLabel(option.name)), topic === option.name,
           () => changeTopic(topic === option.name ? undefined : option.name), undefined, option.word_count))}
       </ScrollView>
     </View>
 
     {message && <View accessibilityRole="alert"><Label style={{ color: color.error }}>{message}</Label></View>}
-    {loading ? <Loading label="Loading your vocabulary" /> : loadError ? <Problem error={loadError} retry={onRetry} /> : <>
+    {loading ? <Loading label={t("Loading your vocabulary")} /> : loadError ? <Problem error={loadError} retry={onRetry} /> : <>
 
       <View style={{ gap: 8 }}>
         <View style={[row, { paddingHorizontal: 4, justifyContent: "space-between" }]}>
           <Text accessibilityRole="header" style={[styles.kicker, { color: color.muted }]}>{heading}</Text>
           <View accessibilityLiveRegion="polite"><Label muted size={12}>
-            {favoritesOnly ? `${visible.length} saved` : `${visible.length} of ${total}`}
+            {favoritesOnly ? t("{count} saved", { count: visible.length }) : t("{count} of {total}", { count: visible.length, total })}
           </Label></View>
         </View>
         {visible.length ? <View style={[styles.list, { backgroundColor: color.panel }, border]}>
@@ -147,17 +149,17 @@ export function DictionaryScreen({ language, words, states, categories, query, q
             onOpen={() => setExpandedWord(word.id)} onFavorite={() => toggleFavorite(word.id)} />)}
           {moreError ? <View style={{ paddingVertical: 10 }}><Problem error={moreError} retry={onLoadMore} /></View> : hasMore &&
             <View style={{ borderTopWidth: StyleSheet.hairlineWidth, borderColor: color.line }}>
-              <Button title="Show more words" kind="quiet" icon="chevron" busy={loadingMore} onPress={onLoadMore} style={styles.more} />
+              <Button title={t("Show more words")} kind="quiet" icon="chevron" busy={loadingMore} onPress={onLoadMore} style={styles.more} />
             </View>}
         </View> : <View style={[styles.empty, { backgroundColor: color.panel }, border]}>
-          <Title>{favoritesOnly ? "No saved words here yet" : "No words found"}</Title>
-          <Label size={14} muted>{favoritesOnly ? hasMore ? "Load more words to keep looking, or change your filters." : "Tap the heart on any word to save it here." : "Try another word, meaning or topic."}</Label>
-          <Button title="Clear filters" style={[styles.action, { alignSelf: "flex-start" }]} onPress={() => {
+          <Title>{favoritesOnly ? t("No saved words here yet") : t("No words found")}</Title>
+          <Label size={14} muted>{favoritesOnly ? hasMore ? t("Load more words to keep looking, or change your filters.") : t("Tap the heart on any word to save it here.") : t("Try another word, meaning or topic.")}</Label>
+          <Button title={t("Clear filters")} style={[styles.action, { alignSelf: "flex-start" }]} onPress={() => {
             changeQuery(""); changeTopic(); setFavoritesOnly(false);
           }} />
         </View>}
         {recordings < visible.length && <Label muted size={12} style={{ paddingHorizontal: 4 }}>
-          {recordings ? "Words without a speaker button have no recording yet." : "No recordings yet for these words."}
+          {recordings ? t("Words without a speaker button have no recording yet.") : t("No recordings yet for these words.")}
         </Label>}
       </View>
     </>}
@@ -165,7 +167,7 @@ export function DictionaryScreen({ language, words, states, categories, query, q
       playing={playingWord === openWord.id && playback.playing} onPlay={() => play(openWord)} onClose={() => setExpandedWord(undefined)}
       onFavorite={() => toggleFavorite(openWord.id)} onSave={(change) => onSave(openWord.id, change)}
       onPractice={() => { setExpandedWord(undefined); onPractice(openWord); }} />}
-    <Label muted size={12}>{preview ? "Favorites and word progress in this preview use sample data." : "Favorites and word progress are saved to your account."}</Label>
+    <Label muted size={12}>{preview ? "Favorites and word progress in this preview use sample data." : t("Favorites and word progress are saved to your account.")}</Label>
   </View>;
 }
 
@@ -181,22 +183,22 @@ function WordRow({ word, state, wide, audioSlot, first, saving, playing, onOpen,
   const fontFamily = /[\u1200-\u137f]/.test(word.text) ? "Ethiopic" : "Merriweather";
   const available = Boolean(word.audio.available && word.audio.url);
   const { english, amharic } = dictionaryMeanings(word);
-  const status = learned ? "Learned" : needsReview ? "To review" : undefined;
+  const status = learned ? t("Learned") : needsReview ? t("To review") : undefined;
   return <View style={[row, { gap: 4 }, !first && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: color.line }]}>
-    <Press label={`Open ${word.text}${status ? `, ${status}` : ""}`} onPress={onOpen} style={[row, grow, styles.entry]}>
+    <Press label={`${t("Open {text}", { text: word.text })}${status ? `, ${status}` : ""}`} onPress={onOpen} style={[row, grow, styles.entry]}>
       <View style={[styles.wordCol, { gap: 3 }]}>
         <WordText size={word.text.length > 11 ? 15 : word.text.length > 8 ? 16 : 18} selectable={false} style={{ fontFamily }}>{word.text}</WordText>
         {(status || wide) && <View style={[row, { gap: 5 }]}>
           {status && <View style={[styles.statusDot, { backgroundColor: learned ? color.success : color.gold }]} />}
-          <Label size={11} muted>{[status, wide ? topicLabel(word.category) : undefined].filter(Boolean).join(" · ")}</Label>
+          <Label size={11} muted>{[status, wide ? topicText(topicLabel(word.category)) : undefined].filter(Boolean).join(" · ")}</Label>
         </View>}
       </View>
       <View style={styles.meaningCol}>
-        <Label size={14} numberOfLines={2}>{english ?? "Translation unavailable"}</Label>
-        <WordText size={13} regular selectable={false} style={{ color: color.muted }}>{amharic ?? "Amharic unavailable"}</WordText>
+        <Label size={14} numberOfLines={2}>{english ?? t("Translation unavailable")}</Label>
+        <WordText size={13} regular selectable={false} style={{ color: color.muted }}>{amharic ?? t("Amharic unavailable")}</WordText>
       </View>
     </Press>
-    {available && <Press label={`${playing ? "Pause" : "Play"} ${word.text} pronunciation`}
+    {available && <Press label={playing ? t("Pause {text} pronunciation", { text: word.text }) : t("Play {text} pronunciation", { text: word.text })}
       onPress={onPlay} style={[styles.round, { backgroundColor: playing ? color.gold : color.tint }]}>
       <Icon name={playing ? "pause" : "volume"} size={15} tint={playing ? color.goldInk : color.ink} />
     </Press>}
@@ -217,7 +219,7 @@ export function WordDetail({ word, state, saving, playing, onClose, onPlay, onFa
   const notes = word.translations.filter((item) => item.context_note);
   const others = word.translations.filter((item) => !["en", "am"].includes(item.language_code));
   const learningState = state?.learning_state;
-  const statusText = learningState === "learned" ? "Learned" : learningState === "needs_review" ? "In your review list" : learningState ? "Learning" : "Not practised yet";
+  const statusText = learningState === "learned" ? t("Learned") : learningState === "needs_review" ? t("In your review list") : learningState ? t("Learning") : t("Not practised yet");
   const statusColor = learningState === "learned" ? color.success : learningState === "needs_review" ? color.gold : color.muted;
   const face = color.dark ? { base: "#252422", line: "#47423a", ink: "#fff5e5", muted: "#cdc3b4" } : { base: "#ffffff", line: "#e3e7e4", ink: "#22302a", muted: "#6b7570" };
   const long = word.text.length > 14 || width < 360;
@@ -225,53 +227,53 @@ export function WordDetail({ word, state, saving, playing, onClose, onPlay, onFa
   return <Modal animationType="slide" onRequestClose={onClose} statusBarTranslucent>
     <View style={[grow, { backgroundColor: color.paper, paddingTop: insets.top }]}>
       <View style={[row, styles.detailBar]}>
-        <IconButton name="back" label="Back to Dictionary" onPress={onClose} />
-        <Label size={13} muted style={[grow, { textAlign: "center" }]}>Dictionary</Label>
+        <IconButton name="back" label={t("Back to Dictionary")} onPress={onClose} />
+        <Label size={13} muted style={[grow, { textAlign: "center" }]}>{t("Dictionary")}</Label>
         <Heart word={word} favorite={state?.is_favorite ?? false} disabled={saving} onPress={onFavorite} />
       </View>
       <ScrollView contentContainerStyle={[styles.detailBody, { paddingBottom: 24 }]}>
         <View style={[styles.face, { backgroundColor: face.base, borderColor: face.line }]}>
-          <Text style={[styles.kicker, { color: face.muted, textAlign: "center" }]}>{topicLabel(word.category).toUpperCase()} · {topicLabel(word.difficulty).toUpperCase()}</Text>
+          <Text style={[styles.kicker, { color: face.muted, textAlign: "center" }]}>{topicText(topicLabel(word.category)).toUpperCase()} · {topicText(topicLabel(word.difficulty)).toUpperCase()}</Text>
           <View style={{ alignItems: "center", gap: 6, paddingVertical: 10 }}>
             <WordText size={long ? 34 : 44} style={{ color: face.ink, textAlign: "center", letterSpacing: -0.6, lineHeight: Math.round((long ? 34 : 44) * 1.3),
               fontFamily: /[\u1200-\u137f]/.test(word.text) ? "Ethiopic" : "Merriweather" }}>{word.text}</WordText>
             {!!word.transliteration && word.transliteration !== word.text && <Label size={15} style={{ color: face.muted }}>{word.transliteration}</Label>}
           </View>
           <View style={{ alignItems: "center" }}>
-            {available ? <ListenButton title={playing ? "Pause" : "Listen"} playing={playing} onPress={onPlay} />
-              : <View style={[styles.noAudio, { borderColor: face.line }]}><Label size={12} style={{ color: face.muted }}>No recording yet</Label></View>}
+            {available ? <ListenButton title={playing ? t("Pause") : t("Listen")} playing={playing} onPress={onPlay} />
+              : <View style={[styles.noAudio, { borderColor: face.line }]}><Label size={12} style={{ color: face.muted }}>{t("No recording yet")}</Label></View>}
           </View>
           <View accessible={false} style={[row, { gap: 10, marginVertical: 4 }]}>
             <View style={[grow, { height: 1, backgroundColor: face.line }]} />
             <View style={[styles.diamond, { backgroundColor: color.gold, marginLeft: 0 }]} />
             <View style={[grow, { height: 1, backgroundColor: face.line }]} />
           </View>
-          <LessonMeanings meaning={english ?? "Translation unavailable"} amharic={amharic ?? null} order="prompt" />
+          <LessonMeanings meaning={english ?? t("Translation unavailable")} amharic={amharic ?? null} order="prompt" />
         </View>
 
         <View style={[row, card, { paddingVertical: 10, flexWrap: "wrap" }]}>
           <View style={[styles.dot, { backgroundColor: statusColor }]} />
           <View style={[grow, { minWidth: 110 }]}>
-            <Text style={[styles.kicker, { color: color.muted }]}>PROGRESS</Text>
+            <Text style={[styles.kicker, { color: color.muted }]}>{t("PROGRESS")}</Text>
             <Label size={14} strong>{statusText}</Label>
           </View>
-          {learningState !== "needs_review" && <Press label="Add to review" disabled={saving} onPress={() => onSave({ learning_state: "needs_review" })}
+          {learningState !== "needs_review" && <Press label={t("Add to review")} disabled={saving} onPress={() => onSave({ learning_state: "needs_review" })}
             style={[row, styles.addReview, { borderColor: color.line }]}>
             <Icon name="review" size={14} tint={color.ink} />
-            <Label size={13} strong>Add to review</Label>
+            <Label size={13} strong>{t("Add to review")}</Label>
           </Press>}
         </View>
 
         {notes.length > 0 && <View style={card}>
-          <Text style={[styles.kicker, { color: color.muted }]}>IN CONTEXT</Text>
+          <Text style={[styles.kicker, { color: color.muted }]}>{t("IN CONTEXT")}</Text>
           {notes.map((item, index) => <View key={`${item.language_code}-${index}`} style={[{ gap: 2, paddingVertical: 8 }, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: color.line }]}>
             <WordText size={15} regular>{item.context_note!}</WordText>
-            <Label muted size={12}>{item.language_code === "en" ? "English note" : item.language_code === "am" ? "Amharic note" : languageLabel(item.language_code)}</Label>
+            <Label muted size={12}>{item.language_code === "en" ? t("English note") : item.language_code === "am" ? t("Amharic note") : languageLabel(item.language_code)}</Label>
           </View>)}
         </View>}
 
         {others.length > 0 && <View style={card}>
-          <Text style={[styles.kicker, { color: color.muted }]}>ALSO SAID AS</Text>
+          <Text style={[styles.kicker, { color: color.muted }]}>{t("ALSO SAID AS")}</Text>
           {others.map((item, index) => <View key={`${item.language_code}-${index}`} style={[row, { minHeight: 40 }, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: color.line }]}>
             <Label muted size={14} style={grow}>{languageLabel(item.language_code)}</Label>
             <WordText size={15}>{item.meaning}</WordText>
@@ -279,7 +281,7 @@ export function WordDetail({ word, state, saving, playing, onClose, onPlay, onFa
         </View>}
       </ScrollView>
       <View style={[styles.detailFoot, { paddingBottom: 14 + insets.bottom, borderColor: color.line, backgroundColor: color.paper }]}>
-        <Button title="Practice this word" kind="gold" icon="arrow" disabled={saving} onPress={onPractice} style={styles.practice} />
+        <Button title={t("Practice this word")} kind="gold" icon="arrow" disabled={saving} onPress={onPractice} style={styles.practice} />
       </View>
     </View>
   </Modal>;
@@ -287,17 +289,17 @@ export function WordDetail({ word, state, saving, playing, onClose, onPlay, onFa
 function Meanings({ word, compact, sideBySide, growInRow }: { word: DictionaryWord; compact?: boolean; sideBySide?: boolean; growInRow?: boolean }) {
   const { english, amharic } = dictionaryMeanings(word);
   return <View style={[{ gap: compact ? 5 : 12 }, growInRow && grow, sideBySide && { flexDirection: "row" }]}>
-    {[["English", english], ["Amharic", amharic]].map(([language, meaning]) => <View key={language}
+    {[[t("English"), english], [t("Amharic"), amharic]].map(([language, meaning]) => <View key={language}
       style={[{ gap: 4 }, compact && styles.translationLine, sideBySide && grow]}>
       <Label size={compact ? 11 : 12} muted style={compact && { width: 50 }}>{language}</Label>
-      <WordText size={compact ? 13 : 14} regular selectable={!compact} style={compact && grow}>{meaning ?? "Translation unavailable"}</WordText>
+      <WordText size={compact ? 13 : 14} regular selectable={!compact} style={compact && grow}>{meaning ?? t("Translation unavailable")}</WordText>
     </View>)}
   </View>;
 }
 
 function Heart({ word, favorite, disabled, onPress }: { word: DictionaryWord; favorite: boolean; disabled?: boolean; onPress: () => void }) {
   const color = usePalette();
-  return <Press label={favorite ? `Remove ${word.text} from favorites` : `Add ${word.text} to favorites`} selected={favorite}
+  return <Press label={favorite ? t("Remove {text} from favorites", { text: word.text }) : t("Add {text} to favorites", { text: word.text })} selected={favorite}
     onPress={onPress} disabled={disabled} style={styles.iconButton}>
     <Icon name={favorite ? "heartFilled" : "heart"} size={18} tint={favorite ? color.gold : color.ink} />
   </Press>;

@@ -4,6 +4,7 @@ import type { DashboardSummary, StudyActivity, StudyActivityDay } from "@/lib/ap
 import { languageLabel, type LearningLanguage } from "@/lib/languages";
 import { activityDate, activityDateLabel, activityLevel, activityRangeStart, activityWeeks, type ActivityRange } from "@/lib/study-activity";
 import { grow, Icon, IconButton, Label, Press, Progress, row, usePalette, type IconName } from "../ui";
+import { dateLocale, msg, t, tn } from "../i18n/translate";
 
 export function AccountHeading({ title, detail, action }: { title: string; detail: string; action?: ReactNode }) {
   const color = usePalette();
@@ -33,11 +34,11 @@ export function ProfileScreen({ name, username, email, imageUrl, joinedLabel, la
   const [failedImage, setFailedImage] = useState<string>();
   const initials = name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => Array.from(part)[0]).join("").toUpperCase() || "F";
   const headline = [
-    ["Words", dashboard.learned_words, "learned"], ["Lessons", dashboard.lessons_completed, "completed"],
-    ["Streak", dashboard.streak_days, dashboard.streak_days === 1 ? "day" : "days"],
+    [t("Words learned"), dashboard.learned_words], [t("Lessons completed"), dashboard.lessons_completed],
+    [tn(dashboard.streak_days, "Streak day", "Streak days"), dashboard.streak_days],
   ] as const;
   const detail = [
-    ["Reviews completed", dashboard.reviews_completed], ["Correct answers", dashboard.correct_answers], ["Words to review", dashboard.needs_review_words],
+    [t("Reviews completed"), dashboard.reviews_completed], [t("Correct answers"), dashboard.correct_answers], [t("Words to review"), dashboard.needs_review_words],
   ] as const;
   const remaining = Math.max(0, dashboard.daily_word_goal - dashboard.words_learned_today);
   const card = { backgroundColor: color.panel, borderColor: color.line };
@@ -55,29 +56,29 @@ export function ProfileScreen({ name, username, email, imageUrl, joinedLabel, la
       {!!email && <Label size={12} muted style={{ textAlign: "center" }}>{email}</Label>}
       <View style={[styles.coursePill, { backgroundColor: color.panel, borderColor: color.line }]}>
         <View style={[styles.diamond, { backgroundColor: color.gold }]} />
-        <Label size={13} strong>Learning {languageLabel(language)}</Label>
+        <Label size={13} strong>{t("Learning {language}", { language: languageLabel(language) })}</Label>
       </View>
     </View>
 
     <View style={[row, styles.headline, card]}>
-      {headline.map(([label, value, unit], index) => <View key={label} accessible accessibilityLabel={`${label}: ${value} ${unit}`}
+      {headline.map(([label, value], index) => <View key={label} accessible accessibilityLabel={`${label}: ${value}`}
         style={[styles.headlineCell, index > 0 && { borderLeftWidth: 1, borderColor: color.line }]}>
         <Label size={28} strong style={styles.numeric}>{value}</Label>
-        <Label size={12} muted>{label} {unit}</Label>
+        <Label size={12} muted>{label}</Label>
       </View>)}
     </View>
 
     <View style={wide ? [row, { gap: 16, alignItems: "stretch" }] : { gap: 16 }}>
       <View style={[styles.card, card, wide && grow]}>
-        {kicker("Today")}
+        {kicker(t("Today"))}
         <View style={[row, { alignItems: "baseline", gap: 6 }]}>
           <Label size={26} strong style={styles.numeric}>{dashboard.words_learned_today}</Label>
-          <Label size={13} muted>of {dashboard.daily_word_goal} words</Label>
+          <Label size={13} muted>{t("of {daily_word_goal} words", { daily_word_goal: dashboard.daily_word_goal })}</Label>
         </View>
-        <Progress value={dashboard.words_learned_today} total={dashboard.daily_word_goal} label="Today's learned words toward daily goal" />
+        <Progress value={dashboard.words_learned_today} total={dashboard.daily_word_goal} label={t("Today's learned words toward daily goal")} />
         <View style={[row, { justifyContent: "space-between" }]}>
-          <Label size={13} muted style={grow}>{remaining ? `${remaining} more to reach your goal.` : "Today’s goal reached. Nicely done."}</Label>
-          <TextAction title="Keep learning" onPress={goLearn} />
+          <Label size={13} muted style={grow}>{remaining ? t("{remaining} more to reach your goal.", { remaining }) : t("Today’s goal reached. Nicely done.")}</Label>
+          <TextAction title={t("Keep learning")} onPress={goLearn} />
         </View>
       </View>
       <View style={[styles.card, card, { paddingVertical: 6, gap: 0 }, wide && grow]}>
@@ -103,16 +104,22 @@ export function ProfileLinks({ openSettings, onTour, onSignOut, feedback, onLead
     <Label size={15} style={grow}>{title}</Label><Icon name="arrow" size={15} tint={color.muted} />
   </Press>;
   return <View style={[styles.panel, { backgroundColor: color.panel, borderWidth: 1, borderColor: color.line, paddingVertical: 4 }]}>
-    {onLeaderboard && item("trophy", "Leaderboard", onLeaderboard)}
-    {item("settings", "Settings", openSettings)}
-    {feedback((open) => item("feedback", "Send feedback", open))}
-    {item("help", "Take the tour", onTour)}
-    {item("logout", "Sign out", onSignOut, true)}
+    {onLeaderboard && item("trophy", t("Leaderboard"), onLeaderboard)}
+    {item("settings", t("Settings"), openSettings)}
+    {feedback((open) => item("feedback", t("Send feedback"), open))}
+    {item("help", t("Take the tour"), onTour)}
+    {item("logout", t("Sign out"), onSignOut, true)}
   </View>;
 }
 
-const ranges = [["7d", "7 days", "7d"], ["30d", "30 days", "30d"], ["3m", "3 months", "3mo"], ["6m", "6 months", "6mo"], ["1y", "1 year", "1yr"]] as const;
-const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+const ranges = [["7d", msg("7 days"), msg("7d")], ["30d", msg("30 days"), msg("30d")], ["3m", msg("3 months"), msg("3mo")], ["6m", msg("6 months"), msg("6mo")], ["1y", msg("1 year"), msg("1yr")]] as const;
+/** The month above a chart column: the one that starts in that week, or the first column's own month. */
+function monthLabel(week: ReturnType<typeof activityWeeks>[number]) {
+  const day = week.days.find((item) => item && activityDate(item.date).getUTCDate() === 1) ?? week.days.find((item) => item !== null);
+  return day ? activityDate(day.date).toLocaleDateString(dateLocale(), { month: "short", timeZone: "UTC" }) : "";
+}
+const practiceAnswers = (count: number) => tn(count, "{count} practice answer", "{count} practice answers");
+const weekdays = [msg("Sun"), msg("Mon"), msg("Tue"), msg("Wed"), msg("Thu"), msg("Fri"), msg("Sat")] as const;
 const practiceColors = {
   light: ["#edf1eb", "#c4dfce", "#83ba9c", "#387758", "#194534"],
   dark: ["#323d36", "#2f5a43", "#3f875b", "#7cc394", "#c4ecd0"],
@@ -153,6 +160,9 @@ export function PracticePattern({ activity }: { activity: StudyActivity }) {
     centerDay(days[position]);
   };
 
+  const dateLabel = (date: string, year = false, month: "short" | "long" = "short") => activityDate(date).toLocaleDateString(dateLocale(), {
+    timeZone: "UTC", month, day: "numeric", year: year ? "numeric" : undefined,
+  });
   const cell = (day: StudyActivityDay | null, position: number) => {
     const layout = short ? { flex: 1, minHeight: Math.max(44, pitch) } : { width: pitch, height: pitch };
     if (!day) return <View key={position} style={layout} />;
@@ -162,7 +172,7 @@ export function PracticePattern({ activity }: { activity: StudyActivity }) {
     const level = activityLevel(day.answers);
     return <Press key={day.date} onPress={() => setSelectedDate(day.date)} selected={selected}
       onFocusChange={(focused) => { if (focused) setSelectedDate(day.date); }}
-      label={`${today ? "Today, " : ""}${activityDateLabel(day.date)}: ${day.answers} practice ${day.answers === 1 ? "answer" : "answers"}`}
+      label={`${today ? `${t("Today")}, ` : ""}${dateLabel(day.date, true, "long")}: ${practiceAnswers(day.answers)}`}
       style={[layout, styles.center]}>
       <View style={[styles.diamond, { width: side, height: side, borderRadius: side * 0.24,
         backgroundColor: threadColors[level], borderWidth: selected ? 2 : today ? 1.5 : 0,
@@ -175,21 +185,18 @@ export function PracticePattern({ activity }: { activity: StudyActivity }) {
     </Press>;
   };
 
-  const dateLabel = (date: string, year = false) => activityDate(date).toLocaleDateString("en-US", {
-    timeZone: "UTC", month: "short", day: "numeric", year: year ? "numeric" : undefined,
-  });
   return <View style={{ gap: 8 }}>
     <View style={[row, { paddingHorizontal: 3, paddingTop: 4 }]}>
-      <Text accessibilityRole="header" style={[styles.journalTitle, { color: color.ink, flexShrink: 1 }]}>Your practice rhythm</Text>
+      <Text accessibilityRole="header" style={[styles.journalTitle, { color: color.ink, flexShrink: 1 }]}>{t("Your practice rhythm")}</Text>
       <View style={[grow, { height: 1, backgroundColor: color.line }]} />
       <View style={[styles.diamond, { backgroundColor: color.gold }]} />
     </View>
     <View style={[row, { gap: 4, backgroundColor: color.tint, padding: 3, borderRadius: 16 }]}>
-      {ranges.map(([value, label, shortLabel]) => <Press key={value} label={label} selected={range === value}
+      {ranges.map(([value, label, shortLabel]) => <Press key={value} label={t(label)} selected={range === value}
         onPress={() => { setRange(value); setSelectedDate(undefined); }}
         style={[grow, styles.center, { minHeight: 44, borderRadius: 13, backgroundColor: range === value ? color.action : "transparent" }]}>
         <Label strong={range === value} size={13} style={{ color: range === value ? color.actionInk : color.muted }}>
-          {chartWidth > 530 * fontScale ? label : shortLabel}
+          {chartWidth > 530 * fontScale ? t(label) : t(shortLabel)}
         </Label>
       </Press>)}
     </View>
@@ -198,25 +205,25 @@ export function PracticePattern({ activity }: { activity: StudyActivity }) {
         <View style={[row, { gap: 14, flexWrap: "wrap", paddingBottom: 12, borderBottomWidth: 1, borderColor: color.line }]}>
           <View style={styles.metric}>
             <Text style={[styles.journalTitle, { color: color.ink }]}>{active}</Text>
-            <Label size={12} muted>active {active === 1 ? "day" : "days"}</Label>
+            <Label size={12} muted>{tn(active, "active day", "active days")}</Label>
           </View>
           <View style={[styles.metric, { borderLeftWidth: 1, borderColor: color.line, paddingLeft: 16 }]}>
-            <Text style={[styles.journalTitle, { color: color.ink }]}>{total.toLocaleString("en-US")}</Text>
-            <Label size={12} muted>{total === 1 ? "answer" : "answers"}</Label>
+            <Text style={[styles.journalTitle, { color: color.ink }]}>{total.toLocaleString(dateLocale())}</Text>
+            <Label size={12} muted>{tn(total, "answer", "answers")}</Label>
           </View>
         </View>
         <View onLayout={({ nativeEvent }) => setChartWidth(nativeEvent.layout.width)}>
           {short ? <View style={{ gap: 3 }}>
             <View style={{ flexDirection: "row" }}>
               {(range === "7d" ? days.map((day) => weekdays[activityDate(day.date).getUTCDay()]) : weekdays).map((name) =>
-                <Label key={name} strong muted style={{ flex: 1, textAlign: "center" }} size={12}>{name}</Label>)}
+                <Label key={name} strong muted style={{ flex: 1, textAlign: "center" }} size={12}>{t(name)}</Label>)}
             </View>
             {(range === "7d" ? [days] : weeks.map((week) => week.days)).map((week, position) =>
               <View key={position} style={{ flexDirection: "row" }}>{week.map(cell)}</View>)}
           </View> : <View style={{ flexDirection: "row" }}>
             <View style={{ width: axis, paddingTop: monthHeight }}>
               {weekdays.map((name, position) => <View key={name} style={{ height: pitch, justifyContent: "center" }}>
-                <Label size={11} muted>{name}</Label>
+                <Label size={11} muted>{t(name)}</Label>
               </View>)}
             </View>
             <ScrollView key={range} ref={scroll} horizontal onContentSizeChange={() => { if (chosen) centerDay(chosen); }}
@@ -226,7 +233,7 @@ export function PracticePattern({ activity }: { activity: StudyActivity }) {
                 <View style={[styles.center, { height: monthHeight }]}>
                   {week.month || column === 0 ?
                     <Label size={12} strong numberOfLines={1} style={{ color: color.ink }}>
-                      {week.month || activityDate(start).toLocaleDateString("en-US", { month: "short", timeZone: "UTC" })}
+                      {monthLabel(week)}
                     </Label> :
                     <View style={{ height: 1, width: "100%", backgroundColor: color.line }} />}
                 </View>
@@ -237,24 +244,24 @@ export function PracticePattern({ activity }: { activity: StudyActivity }) {
         </View>
         <View style={[row, { justifyContent: "space-between", flexWrap: "wrap", gap: 10 }]}>
           <Label size={11} muted>{dateLabel(start, start.slice(0, 4) !== activity.end_date.slice(0, 4))} – {dateLabel(activity.end_date, true)}</Label>
-          <View style={[row, { gap: 5 }]} accessibilityLabel="Less to more practice answers">
-            <Label size={11} muted>Less</Label>
+          <View style={[row, { gap: 5 }]} accessibilityLabel={t("Less to more practice answers")}>
+            <Label size={11} muted>{t("Less")}</Label>
             {threadColors.map((value) => <View key={value} style={[styles.diamond, { width: 10, height: 10, borderRadius: 2, backgroundColor: value }]} />)}
-            <Label size={11} muted>More</Label>
+            <Label size={11} muted>{t("More")}</Label>
           </View>
         </View>
-        {overflow && <Label muted size={11}>Swipe to explore weeks</Label>}
+        {overflow && <Label muted size={11}>{t("Swipe to explore weeks")}</Label>}
       </View>
       {chosen && <View style={[row, { padding: 8, gap: 4, backgroundColor: color.dark ? color.panel : color.paper }]}>
-        <IconButton name="back" label="Previous day" disabled={index <= 0} onPress={() => select(index - 1)} />
+        <IconButton name="back" label={t("Previous day")} disabled={index <= 0} onPress={() => select(index - 1)} />
         <View accessibilityLiveRegion="polite" style={[grow, styles.center]}>
-          <Label strong size={15} style={{ textAlign: "center" }}>{chosen.answers} practice {chosen.answers === 1 ? "answer" : "answers"}</Label>
-          <Label muted size={12} style={{ textAlign: "center" }}>{chosen.date === activity.end_date ? "Today · " : ""}{dateLabel(chosen.date, true)}</Label>
+          <Label strong size={15} style={{ textAlign: "center" }}>{practiceAnswers(chosen.answers)}</Label>
+          <Label muted size={12} style={{ textAlign: "center" }}>{chosen.date === activity.end_date ? `${t("Today")} · ` : ""}{dateLabel(chosen.date, true)}</Label>
         </View>
-        <IconButton name="arrow" label="Next day" disabled={index >= days.length - 1} onPress={() => select(index + 1)} />
+        <IconButton name="arrow" label={t("Next day")} disabled={index >= days.length - 1} onPress={() => select(index + 1)} />
       </View>}
     </View>
-    {!total && <Label size={12} muted>Your saved lesson and review answers will appear here.</Label>}
+    {!total && <Label size={12} muted>{t("Your saved lesson and review answers will appear here.")}</Label>}
   </View>;
 }
 

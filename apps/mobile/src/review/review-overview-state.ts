@@ -1,8 +1,9 @@
 import type { ReviewOverview, SpacedReviewOverview } from "@/lib/api/reviews";
+import { t } from "../i18n/translate.ts";
 
 export function reviewAction({ active_session, queue }: Pick<ReviewOverview, "active_session" | "queue">) {
-  if (active_session) return "Continue review";
-  return queue.length ? "Start review" : "Explore lessons";
+  if (active_session) return t("Continue review");
+  return queue.length ? t("Start review") : t("Explore lessons");
 }
 
 export function quizAvailability(data?: SpacedReviewOverview) {

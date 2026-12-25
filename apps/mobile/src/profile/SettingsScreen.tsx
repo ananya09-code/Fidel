@@ -6,12 +6,13 @@ import { learningLanguageCodes, learningLanguages } from "@/lib/languages";
 import { hasReminders, proficiencyOptions, proficiencyShort, reminderTimeInput, validReminderTime, type AccountSettingsDraft } from "./account-settings-state";
 import { Button, grow, Icon, Label, Press, Problem, Progress, row, usePalette } from "../ui";
 import { authPrivacyUrl, authTermsUrl } from "../auth/auth-flow";
+import { chooseAppLanguage } from "../i18n/app-language";
+import { appLanguageNames, courseName, wordCount } from "../i18n/labels";
+import { appLanguages, currentLanguage, msg, t } from "../i18n/translate";
 
-const appearances = { light: "Light", dark: "Dark", system: "Device" } as const;
-const interfaceLanguages = ["en", ...learningLanguageCodes] as const;
+const appearances = { light: msg("Light"), dark: msg("Dark"), system: msg("Device") } as const;
 const proficiencyLevels = Object.keys(proficiencyOptions) as (keyof typeof proficiencyOptions)[];
 const goals = [5, 10, 15, 20] as const;
-const languageName = (code: typeof interfaceLanguages[number]) => code === "en" ? "English" : learningLanguages[code].name;
 type Sheet = "language" | "interface" | "level" | "goal" | "time" | "appearance" | "volume";
 type Toggle = "reminders_enabled" | "quiz_notifications_enabled" | "streak_notifications_enabled" | "sound_enabled" | "haptics_enabled";
 type Status = "idle" | "saving" | "saved" | "error";
@@ -80,60 +81,60 @@ export function SettingsScreen({ initial, onSave, onAppearance, onSignOut, onDel
 
   return <View style={{ gap: 6, width: "100%", maxWidth: 640, alignSelf: "center" }}>
     <View accessibilityLiveRegion="polite" style={[row, styles.status]}>
-      {status === "saving" ? <><ActivityIndicator size="small" color={color.muted} /><Label muted size={12}>Saving…</Label></> :
-        status === "saved" ? <><Icon name="check" size={14} tint={color.success} /><Label size={12} style={{ color: color.success }}>{preview ? "Saved for this preview" : "Saved"}</Label></> :
-        status === "error" ? <Label size={12} style={{ color: color.error }}>Not saved</Label> :
-        <Label muted size={12}>Changes save as you go.</Label>}
+      {status === "saving" ? <><ActivityIndicator size="small" color={color.muted} /><Label muted size={12}>{t("Saving…")}</Label></> :
+        status === "saved" ? <><Icon name="check" size={14} tint={color.success} /><Label size={12} style={{ color: color.success }}>{preview ? "Saved for this preview" : t("Saved")}</Label></> :
+        status === "error" ? <Label size={12} style={{ color: color.error }}>{t("Not saved")}</Label> :
+        <Label muted size={12}>{t("Changes save as you go.")}</Label>}
     </View>
     {saveError && <Problem error={saveError} retry={() => void flush()} />}
 
-    <Group title="Learning">
-      <ValueRow title="Language" value={learningLanguages[settings.learning_language].name} disabled={locked} onPress={() => setSheet("language")} />
-      <ValueRow title="Level" value={proficiencyShort[settings.proficiency_level ?? "beginner"]} disabled={locked} onPress={() => setSheet("level")} />
-      <ValueRow title="Daily goal" value={`${settings.daily_goal_words} words`} disabled={locked} onPress={() => setSheet("goal")} />
-      <ValueRow title="App language" value={languageName(settings.interface_language)} disabled={locked} onPress={() => setSheet("interface")} last />
+    <Group title={t("Learning")}>
+      <ValueRow title={t("Language")} value={courseName(settings.learning_language)} disabled={locked} onPress={() => setSheet("language")} />
+      <ValueRow title={t("Level")} value={t(proficiencyShort[settings.proficiency_level ?? "beginner"])} disabled={locked} onPress={() => setSheet("level")} />
+      <ValueRow title={t("Daily goal")} value={wordCount(settings.daily_goal_words)} disabled={locked} onPress={() => setSheet("goal")} last={appLanguages.length < 2} />
+      {appLanguages.length > 1 && <ValueRow title={t("App language")} value={appLanguageNames[currentLanguage()]} disabled={locked} onPress={() => setSheet("interface")} last />}
     </Group>
 
-    <Group title="Reminders" note={phoneReminders ? "One a day at most, and none once today’s goal is done. They also reach a web device where you turned them on. On days the alarm rings, you get the alarm instead." : "Reminders are sent through Fidel on the web for now."}>
-      {toggle("reminders_enabled", "Daily word goal", "When you still have words left today")}
-      {toggle("streak_notifications_enabled", "Streak saver", "If you studied yesterday but not yet today")}
-      {toggle("quiz_notifications_enabled", "Quiz is due", "When a spaced quiz is ready", !reminders)}
-      {reminders && <ValueRow title="Reminder time" value={settings.reminder_time} disabled={locked} onPress={() => setSheet("time")} last={!phoneReminders} />}
+    <Group title={t("Reminders")} note={phoneReminders ? t("One a day at most, and none once today’s goal is done. They also reach a web device where you turned them on. On days the alarm rings, you get the alarm instead.") : t("Reminders are sent through Fidel on the web for now.")}>
+      {toggle("reminders_enabled", t("Daily word goal"), t("When you still have words left today"))}
+      {toggle("streak_notifications_enabled", t("Streak saver"), t("If you studied yesterday but not yet today"))}
+      {toggle("quiz_notifications_enabled", t("Quiz is due"), t("When a spaced quiz is ready"), !reminders)}
+      {reminders && <ValueRow title={t("Reminder time")} value={settings.reminder_time} disabled={locked} onPress={() => setSheet("time")} last={!phoneReminders} />}
       {reminders && phoneReminders}
     </Group>
 
-    {notifications && <Group title="Alarm" note="Rings full screen on this phone, even when it’s locked.">{notifications}</Group>}
+    {notifications && <Group title={t("Alarm")} note={t("Rings full screen on this phone, even when it’s locked.")}>{notifications}</Group>}
 
-    <Group title="App">
-      <ValueRow title="Appearance" value={appearances[settings.appearance]} disabled={locked} onPress={() => setSheet("appearance")} />
-      {toggle("sound_enabled", "Practice sounds", "Answer and completion cues")}
-      {settings.sound_enabled && <ValueRow title="Sound volume" value={`${settings.sound_volume}%`} disabled={locked} onPress={() => setSheet("volume")} />}
-      {toggle("haptics_enabled", "Touch feedback", "Gentle taps on supported phones", true)}
+    <Group title={t("App")}>
+      <ValueRow title={t("Appearance")} value={t(appearances[settings.appearance])} disabled={locked} onPress={() => setSheet("appearance")} />
+      {toggle("sound_enabled", t("Practice sounds"), t("Answer and completion cues"))}
+      {settings.sound_enabled && <ValueRow title={t("Sound volume")} value={`${settings.sound_volume}%`} disabled={locked} onPress={() => setSheet("volume")} />}
+      {toggle("haptics_enabled", t("Touch feedback"), t("Gentle taps on supported phones"), true)}
     </Group>
 
-    <Group title="About">
-      <ValueRow title="Privacy Policy" onPress={() => void openPolicy(authPrivacyUrl)} />
-      <ValueRow title="Terms of Use" onPress={() => void openPolicy(authTermsUrl)} last />
+    <Group title={t("About")}>
+      <ValueRow title={t("Privacy Policy")} onPress={() => void openPolicy(authPrivacyUrl)} />
+      <ValueRow title={t("Terms of Use")} onPress={() => void openPolicy(authTermsUrl)} last />
     </Group>
 
-    <Group title="Account">
-      <ValueRow title="Sign out" busy={account === "signOut"} disabled={locked} onPress={() => void accountAction("signOut")} />
-      <ValueRow title="Delete account" danger busy={account === "delete"} disabled={locked} last onPress={() => Alert.alert("Delete your account?",
-        preview ? "This is a sample account for the design preview." : "This permanently removes your Fidel account and learning data. This cannot be undone.",
-        [{ text: "Cancel", style: "cancel" }, { text: "Delete account", style: "destructive", onPress: () => void accountAction("delete") }])} />
+    <Group title={t("Account")}>
+      <ValueRow title={t("Sign out")} busy={account === "signOut"} disabled={locked} onPress={() => void accountAction("signOut")} />
+      <ValueRow title={t("Delete account")} danger busy={account === "delete"} disabled={locked} last onPress={() => Alert.alert(t("Delete your account?"),
+        preview ? "This is a sample account for the design preview." : t("This permanently removes your Fidel account and learning data. This cannot be undone."),
+        [{ text: t("Cancel"), style: "cancel" }, { text: t("Delete account"), style: "destructive", onPress: () => void accountAction("delete") }])} />
     </Group>
     {accountError && <Problem error={accountError} />}
 
-    <Choices open={sheet === "language"} title="Language" options={learningLanguageCodes} value={settings.learning_language}
-      label={(code) => learningLanguages[code].name} onClose={() => setSheet(undefined)} onChange={(value) => change("learning_language", value)} />
-    <Choices open={sheet === "interface"} title="App language" options={interfaceLanguages} value={settings.interface_language}
-      label={languageName} onClose={() => setSheet(undefined)} onChange={(value) => change("interface_language", value)} />
-    <Choices open={sheet === "level"} title="Your level" options={proficiencyLevels} value={settings.proficiency_level ?? "beginner"}
-      label={(level) => proficiencyOptions[level]} onClose={() => setSheet(undefined)} onChange={(value) => change("proficiency_level", value)} />
-    <Choices open={sheet === "goal"} title="Words to learn each day" options={goals} value={settings.daily_goal_words as typeof goals[number]}
-      label={(value) => `${value} words`} onClose={() => setSheet(undefined)} onChange={(value) => change("daily_goal_words", value)} />
-    <Choices open={sheet === "appearance"} title="Appearance" options={Object.keys(appearances) as (keyof typeof appearances)[]} value={settings.appearance}
-      label={(value) => appearances[value]} onClose={() => setSheet(undefined)} onChange={(value) => { onAppearance(value); change("appearance", value); }} />
+    <Choices open={sheet === "language"} title={t("Language")} options={learningLanguageCodes} value={settings.learning_language}
+      label={courseName} onClose={() => setSheet(undefined)} onChange={(value) => change("learning_language", value)} />
+    <Choices open={sheet === "interface"} title={t("App language")} options={appLanguages} value={currentLanguage()}
+      label={(value) => appLanguageNames[value]} onClose={() => setSheet(undefined)} onChange={(value) => { chooseAppLanguage(value); change("interface_language", value); }} />
+    <Choices open={sheet === "level"} title={t("Your level")} options={proficiencyLevels} value={settings.proficiency_level ?? "beginner"}
+      label={(level) => t(proficiencyOptions[level])} onClose={() => setSheet(undefined)} onChange={(value) => change("proficiency_level", value)} />
+    <Choices open={sheet === "goal"} title={t("Words to learn each day")} options={goals} value={settings.daily_goal_words as typeof goals[number]}
+      label={(value) => wordCount(value)} onClose={() => setSheet(undefined)} onChange={(value) => change("daily_goal_words", value)} />
+    <Choices open={sheet === "appearance"} title={t("Appearance")} options={Object.keys(appearances) as (keyof typeof appearances)[]} value={settings.appearance}
+      label={(value) => t(appearances[value])} onClose={() => setSheet(undefined)} onChange={(value) => { onAppearance(value); change("appearance", value); }} />
     <TimeSheet open={sheet === "time"} value={settings.reminder_time} onClose={() => setSheet(undefined)} onChange={(value) => change("reminder_time", value)} />
     <VolumeSheet open={sheet === "volume"} value={settings.sound_volume} onClose={() => setSheet(undefined)} onChange={(value) => change("sound_volume", value)} />
   </View>;
@@ -159,7 +160,7 @@ export function SettingRow({ title, detail, children, last }: { title: string; d
 
 async function openPolicy(url: string) {
   try { await Linking.openURL(url); }
-  catch { Alert.alert("Couldn’t open the page", url); }
+  catch { Alert.alert(t("Couldn’t open the page"), url); }
 }
 
 function ValueRow({ title, value, onPress, disabled, last, danger, busy }: {
@@ -195,12 +196,12 @@ function Sheet({ open, title, onClose, children }: { open: boolean; title: strin
   const insets = useSafeAreaInsets();
   if (!open) return null;
   return <Modal transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-    <Pressable accessibilityLabel={`Close ${title.toLowerCase()}`} style={styles.scrim} onPress={onClose} />
+    <Pressable accessibilityLabel={t("Close {title}", { title: title.toLowerCase() })} style={styles.scrim} onPress={onClose} />
     <View accessibilityViewIsModal onAccessibilityEscape={onClose}
       style={[styles.sheet, { backgroundColor: color.panel, paddingBottom: 16 + insets.bottom }]}>
       <View style={[styles.grabber, { backgroundColor: color.line }]} />
       <View style={[row, { marginBottom: 4 }]}><Label strong size={17} style={grow}>{title}</Label>
-        <Press label="Done" onPress={onClose} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 6 }}><Label strong size={15} style={{ color: color.success }}>Done</Label></Press>
+        <Press label={t("Done")} onPress={onClose} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 6 }}><Label strong size={15} style={{ color: color.success }}>{t("Done")}</Label></Press>
       </View>
       {children}
     </View>
@@ -230,14 +231,14 @@ function TimeSheet({ open, value, onChange, onClose }: { open: boolean; value: s
   const [draft, setDraft] = useState(value);
   useEffect(() => { if (open) setDraft(value); }, [open, value]);
   const valid = validReminderTime(draft);
-  return <Sheet open={open} title="Reminder time" onClose={onClose}>
+  return <Sheet open={open} title={t("Reminder time")} onClose={onClose}>
     <View style={{ gap: 12 }}>
-      <Label muted size={13}>24-hour time, for example 19:00.</Label>
-      <TextInput accessibilityLabel="Reminder time" keyboardType="number-pad" autoFocus value={draft} placeholder="HH:MM" placeholderTextColor={color.muted}
+      <Label muted size={13}>{t("24-hour time, for example 19:00.")}</Label>
+      <TextInput accessibilityLabel={t("Reminder time")} keyboardType="number-pad" autoFocus value={draft} placeholder={t("HH:MM")} placeholderTextColor={color.muted}
         onChangeText={(text) => setDraft(reminderTimeInput(text))}
         style={[styles.timeInput, { color: color.ink, borderColor: valid || draft.length < 5 ? color.line : color.error, backgroundColor: color.tint }]} />
-      {!valid && draft.length >= 5 && <Label size={12} style={{ color: color.error }}>Use a time between 00:00 and 23:59.</Label>}
-      <Button kind="gold" title="Set time" disabled={!valid} onPress={() => { if (draft !== value) onChange(draft); onClose(); }} />
+      {!valid && draft.length >= 5 && <Label size={12} style={{ color: color.error }}>{t("Use a time between 00:00 and 23:59.")}</Label>}
+      <Button kind="gold" title={t("Set time")} disabled={!valid} onPress={() => { if (draft !== value) onChange(draft); onClose(); }} />
     </View>
   </Sheet>;
 }
@@ -253,17 +254,17 @@ function VolumeSheet({ open, value, onChange, onClose }: { open: boolean; value:
     setError(false);
     try { sound.volume = Math.min(1, draft / 75); await sound.seekTo(0); sound.play(); } catch { setError(true); }
   }
-  return <Sheet open={open} title="Sound volume" onClose={close}>
+  return <Sheet open={open} title={t("Sound volume")} onClose={close}>
     <View style={{ gap: 14 }}>
-      <Label muted size={13}>For answer sounds. Word recordings play at their own volume.</Label>
+      <Label muted size={13}>{t("For answer sounds. Word recordings play at their own volume.")}</Label>
       <View style={[row, { gap: 10 }]}>
-        <Press label="Decrease volume" disabled={draft === 0} onPress={() => setDraft(Math.max(0, draft - 5))} style={styles.step}><Label size={22}>−</Label></Press>
-        <View style={grow}><Progress value={draft} total={100} label="Sound volume" /></View>
-        <Press label="Increase volume" disabled={draft === 100} onPress={() => setDraft(Math.min(100, draft + 5))} style={styles.step}><Label size={22}>+</Label></Press>
+        <Press label={t("Decrease volume")} disabled={draft === 0} onPress={() => setDraft(Math.max(0, draft - 5))} style={styles.step}><Label size={22}>−</Label></Press>
+        <View style={grow}><Progress value={draft} total={100} label={t("Sound volume")} /></View>
+        <Press label={t("Increase volume")} disabled={draft === 100} onPress={() => setDraft(Math.min(100, draft + 5))} style={styles.step}><Label size={22}>+</Label></Press>
         <Label size={14} style={{ width: 44, textAlign: "right", fontVariant: ["tabular-nums"] }}>{draft}%</Label>
       </View>
-      <Button title="Hear a sample" icon="volume" iconBefore disabled={draft === 0} onPress={() => void sample()} />
-      {error && <Label muted size={12}>Couldn’t play the sample sound.</Label>}
+      <Button title={t("Hear a sample")} icon="volume" iconBefore disabled={draft === 0} onPress={() => void sample()} />
+      {error && <Label muted size={12}>{t("Couldn’t play the sample sound.")}</Label>}
     </View>
   </Sheet>;
 }

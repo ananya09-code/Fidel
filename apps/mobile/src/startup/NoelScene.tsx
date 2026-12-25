@@ -2,6 +2,8 @@ import { useEffect, type ReactNode } from "react";
 import { Animated, Easing, StyleSheet, Text, View, useAnimatedValue, useWindowDimensions } from "react-native";
 import { useReducedLessonMotion } from "../shared/lesson-motion";
 import { Button, grow, Icon, Label, palettes, Press, row, Teacher, Theme } from "../ui";
+import { msg, t } from "../i18n/translate";
+import { LanguageSwitch } from "../shared/LanguageSwitch";
 
 // Same woven cross pattern as the sign-in art.
 const weave = require("../../assets/ui/auth-portraits/weave.png");
@@ -12,7 +14,7 @@ const noelBook = require("../../assets/ui/noel-scene-book.png");
 const settle = Easing.bezier(0.22, 1, 0.36, 1);
 const sceneInk = "#173b30";
 const sceneColors = ["#a8d1a0", "#a8d1a0", "#9acfc0", "#f3bb97", "#efc36b", "#a8c7af", "#eec46e"];
-const storyLines = ["", "Start with a hello.", "Start from where you are.", "Keep your reason close.", "A few words, every day.", "Make this place yours.", "Let’s begin."];
+const storyLines = ["", msg("Start with a hello."), msg("Start from where you are."), msg("Keep your reason close."), msg("A few words, every day."), msg("Make this place yours."), msg("Let’s begin.")];
 
 export function NoelFigure({ size, entry, idle, shadow }: { size: number; entry: Animated.Value; idle: Animated.Value; shadow?: string }) {
   return <View style={{ width: size, height: size * 0.96 }}>
@@ -89,22 +91,23 @@ export function NoelScene({ scene, speech, welcome, paused, onToggle }: {
     }]} />
     <View style={[row, styles.top]}>
       {welcome ? <Theme.Provider value={palettes.light}><View style={[row, grow]}><Teacher size={33} /><Label strong size={23} style={styles.ink}>Fidel<Label size={23} strong style={styles.dot}>.</Label></Label></View></Theme.Provider> :
-        <><Label strong size={12} style={[grow, styles.ink]}>Noel, your guide</Label>
+        <><Label strong size={12} style={[grow, styles.ink]}>{t("Noel, your guide")}</Label>
           <Label strong size={12} style={styles.ink}>{String(Math.min(scene, 5)).padStart(2, "0")} / 05</Label></>}
-      {!reduced && <Press label={paused ? "Play Noel’s animation" : "Pause Noel’s animation"} onPress={onToggle} style={styles.motionButton}>
+      {!reduced && <Press label={paused ? t("Play Noel’s animation") : t("Pause Noel’s animation")} onPress={onToggle} style={styles.motionButton}>
         <View style={styles.motionCircle}><Icon name={paused ? "play" : "pause"} size={15} tint={sceneInk} /></View>
       </Press>}
     </View>
     {welcome ? <Theme.Provider value={palettes.light}>
       <View style={styles.welcomeCenter}>
         {guide}
-        <Text accessibilityRole="header" style={[styles.serif, styles.welcomeTitle]}>Hi, I’m Noel.</Text>
-        <Label style={[styles.ink, styles.welcomeCopy]}>Tell me a little about yourself. We’ll find the right words to start with.</Label>
-        <Button primary title="Let’s begin" icon="arrow" onPress={welcome.onBegin} style={styles.begin} />
+        <Text accessibilityRole="header" style={[styles.serif, styles.welcomeTitle]}>{t("Hi, I’m Noel.")}</Text>
+        <Label style={[styles.ink, styles.welcomeCopy]}>{t("Tell me a little about yourself. We’ll find the right words to start with.")}</Label>
+        <Button primary title={t("Let’s begin")} icon="arrow" onPress={welcome.onBegin} style={styles.begin} />
       </View>
       <View style={styles.welcomeFoot}>
-        <Label strong size={12} style={styles.ink}>A word at a time, together.</Label>
+        <Label strong size={12} style={styles.ink}>{t("A word at a time, together.")}</Label>
         {welcome.preview && <Label size={11} style={styles.ink}>Design preview</Label>}
+        <LanguageSwitch />
         {welcome.exit}
       </View>
     </Theme.Provider> : <>
@@ -114,7 +117,7 @@ export function NoelScene({ scene, speech, welcome, paused, onToggle }: {
         <Label size={13} style={[styles.ink, styles.center]}>{speech}</Label>
       </Animated.View>
       <View style={[row, styles.story]}>
-        <Text style={[grow, styles.serif, styles.storyTitle]}>{storyLines[scene]}</Text>
+        <Text style={[grow, styles.serif, styles.storyTitle]}>{t(storyLines[scene])}</Text>
         {guide}
       </View>
     </>}

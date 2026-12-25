@@ -11,14 +11,15 @@ import type { ReminderDestination } from "./reminderPlan";
 import { notificationsAllowed, remindersSupported, saveLastSeen } from "./reminders";
 import { Icon, Label, Press, row, grow, usePalette, type IconName } from "../ui";
 import { useNotificationFeed } from "./useNotificationFeed";
+import { msg, t } from "../i18n/translate";
 
 const softGold = { light: "#fbeacd", dark: "#3e321b", ink: { light: "#a2650f", dark: "#edb45d" } };
 const softGreen = { light: "#e3efe3", dark: "#203a2b", ink: { light: "#24583d", dark: "#c5dfb4" } };
 
 const look: Record<FeedKind, { tone: typeof softGold; icon: IconName | "diamond"; action: string }> = {
-  streak: { tone: softGold, icon: "diamond", action: "Start lesson" },
-  goal: { tone: softGold, icon: "learn", action: "Start lesson" },
-  quiz: { tone: softGreen, icon: "cards", action: "Review now" },
+  streak: { tone: softGold, icon: "diamond", action: msg("Start lesson") },
+  goal: { tone: softGold, icon: "learn", action: msg("Start lesson") },
+  quiz: { tone: softGreen, icon: "cards", action: msg("Review now") },
   done: { tone: softGreen, icon: "check", action: "" },
 };
 
@@ -55,34 +56,34 @@ export function NotificationsPage({ token, userId, language, prefs, onOpen, onSe
 
   return <View style={{ gap: 0 }}>
     <View style={[row, styles.titleRow]}>
-      <Text accessibilityRole="header" style={[styles.title, { color: color.ink }]}>Notifications</Text>
-      {unread > 0 && <Press label="Mark all read" onPress={() => setReadAll(true)} style={styles.markAll}>
-        <Label strong size={13} style={{ color: color.dark ? softGreen.ink.dark : softGreen.ink.light }}>Mark all read</Label>
+      <Text accessibilityRole="header" style={[styles.title, { color: color.ink }]}>{t("Notifications")}</Text>
+      {unread > 0 && <Press label={t("Mark all read")} onPress={() => setReadAll(true)} style={styles.markAll}>
+        <Label strong size={13} style={{ color: color.dark ? softGreen.ink.dark : softGreen.ink.light }}>{t("Mark all read")}</Label>
       </Press>}
     </View>
 
-    {remindersSupported && allowed === false && remindersOn && <Press label="Notifications are off on this phone. Turn on"
+    {remindersSupported && allowed === false && remindersOn && <Press label={t("Notifications are off on this phone. Turn on")}
       onPress={() => void requestNotifications().then(() => notificationsAllowed().then(setAllowed))}
       style={[row, styles.banner, { backgroundColor: color.dark ? softGold.dark : softGold.light }]}>
       <Icon name="bell" size={18} />
-      <Label size={13} style={grow}>Notifications are off on this phone.</Label>
-      <Label strong size={13}>Turn on</Label>
+      <Label size={13} style={grow}>{t("Notifications are off on this phone.")}</Label>
+      <Label strong size={13}>{t("Turn on")}</Label>
     </Press>}
 
-    {today.length > 0 && <Section title="Today" items={today} onOpen={onOpen} />}
-    {earlier.length > 0 && <Section title="Earlier" items={earlier} onOpen={onOpen} />}
+    {today.length > 0 && <Section title={t("Today")} items={today} onOpen={onOpen} />}
+    {earlier.length > 0 && <Section title={t("Earlier")} items={earlier} onOpen={onOpen} />}
     {!today.length && !earlier.length && feed.loaded && <View style={[styles.empty, { backgroundColor: color.panel }]}>
-      <Label strong size={15}>No reminders yet</Label>
+      <Label strong size={15}>{t("No reminders yet")}</Label>
       <Label muted size={13} style={{ textAlign: "center" }}>{remindersOn
-        ? `Noel checks in once a day at ${prefs.reminder_time} if you still have words to learn. They’ll show up here.`
-        : "Turn on a reminder and Noel will check in once a day."}</Label>
+        ? t("Noel checks in once a day at {reminder_time} if you still have words to learn. They’ll show up here.", { reminder_time: prefs.reminder_time })
+        : t("Turn on a reminder and Noel will check in once a day.")}</Label>
     </View>}
 
-    <Press label={remindersOn ? `Daily reminder at ${prefs.reminder_time}. Change` : "Reminders are off. Turn on"} onPress={onSettings}
+    <Press label={remindersOn ? t("Daily reminder at {reminder_time}. Change", { reminder_time: prefs.reminder_time }) : t("Reminders are off. Turn on")} onPress={onSettings}
       style={[row, styles.footer, { borderColor: color.line }]}>
       <Icon name="bell" size={17} tint={color.muted} />
-      <Label strong size={13} style={grow}>{remindersOn ? `Daily reminder at ${prefs.reminder_time}` : "Reminders are off"}</Label>
-      <Label strong size={13} style={{ color: color.dark ? softGreen.ink.dark : softGreen.ink.light }}>{remindersOn ? "Change" : "Turn on"}</Label>
+      <Label strong size={13} style={grow}>{remindersOn ? t("Daily reminder at {reminder_time}", { reminder_time: prefs.reminder_time }) : t("Reminders are off")}</Label>
+      <Label strong size={13} style={{ color: color.dark ? softGreen.ink.dark : softGreen.ink.light }}>{remindersOn ? t("Change") : t("Turn on")}</Label>
     </Press>
   </View>;
 }
@@ -103,7 +104,7 @@ function FeedRow({ item, first, onOpen }: { item: FeedItem; first: boolean; onOp
   const mode = color.dark ? "dark" : "light";
   const ink = style.tone.ink[mode];
   const action = item.today && item.unread && style.action;
-  return <Press label={`${item.unread ? "New. " : ""}${item.title}. ${item.body} ${item.when}`} onPress={() => onOpen(item.to)}
+  return <Press label={`${item.unread ? `${t("New")}. ` : ""}${item.title}. ${item.body} ${item.when}`} onPress={() => onOpen(item.to)}
     style={[row, styles.item, { alignItems: "flex-start" }]}>
     {!first && <View style={[styles.rowLine, { backgroundColor: color.line }]} />}
     <View style={[styles.badge, { backgroundColor: style.tone[mode] }]}>
@@ -114,7 +115,7 @@ function FeedRow({ item, first, onOpen }: { item: FeedItem; first: boolean; onOp
       <Label strong={item.unread} size={14.5}>{item.title}</Label>
       <Label muted size={13}>{item.body}</Label>
       {action && <View style={[row, { gap: 6, marginTop: 6 }]}>
-        <Label strong size={12.5} style={{ color: softGreen.ink[mode] }}>{action}</Label>
+        <Label strong size={12.5} style={{ color: softGreen.ink[mode] }}>{t(action)}</Label>
         <Icon name="arrow" size={13} tint={softGreen.ink[mode]} />
       </View>}
     </View>

@@ -13,6 +13,8 @@ import { reportError } from "../monitoring";
 import { forgetPendingSignIn, rememberPendingSignIn, ssoRedirectUrl } from "./sso-recovery";
 import { useNewVersionNotice } from "../notifications/useNewVersionNotice";
 import { describeFailure, finishFromReturn, watchForReturn } from "./sso-return";
+import { authErrorText } from "../i18n/labels";
+import { t, TranslatedError } from "../i18n/translate";
 
 type PendingAction = "continue" | "google" | "apple" | "other";
 // How long to wait for a return link that arrives after the browser has closed.
@@ -83,7 +85,7 @@ export function AccountAccess({ getHostedCallback, problem }: { getHostedCallbac
       if (first?.code === "native_api_disabled") {
         setError(new Error("Mobile sign-in hasn’t been enabled for Fidel in Clerk yet."));
       } else {
-        setError(new Error(first?.longMessage ?? first?.message ?? "We couldn’t finish that step. Please try again."));
+        setError(new TranslatedError(authErrorText(first)));
       }
       setOfferHosted(true);
     } finally {
@@ -96,7 +98,7 @@ export function AccountAccess({ getHostedCallback, problem }: { getHostedCallbac
     if (!attempt) return false;
     const factor = attempt.supportedFirstFactors?.find((item) => item.strategy === "email_code");
     if (!factor) {
-      useSecurePage("Open Fidel’s secure page to choose another sign-in method.");
+      useSecurePage(t("Open Fidel’s secure page to choose another sign-in method."));
       return false;
     }
     await attempt.prepareFirstFactor({ strategy: "email_code", emailAddressId: factor.emailAddressId });
@@ -108,7 +110,7 @@ export function AccountAccess({ getHostedCallback, problem }: { getHostedCallbac
     if (!login.isLoaded) return;
     const attempt = await login.signIn.create({ strategy: "reset_password_email_code", identifier: email });
     if (attempt.status === "needs_first_factor") setStep({ kind: "code", email, recovery: true, sentAt: Date.now() });
-    else useSecurePage("Continue on Fidel’s secure page to reset your password.");
+    else useSecurePage(t("Continue on Fidel’s secure page to reset your password."));
   }
 
   async function submitSignIn(email: string, secret: string) {
@@ -138,9 +140,9 @@ export function AccountAccess({ getHostedCallback, problem }: { getHostedCallbac
       const factor = emailAuthFactor(attempt.supportedFirstFactors ?? []);
       if (factor === "password") setStep({ kind: "password", email });
       else if (factor === "email_code") await sendSignInCode(email, attempt);
-      else useSecurePage("Open Fidel’s secure page to choose another sign-in method.");
+      else useSecurePage(t("Open Fidel’s secure page to choose another sign-in method."));
     } else {
-      useSecurePage("Your account needs another verification step. Continue on Fidel’s secure page.");
+      useSecurePage(t("Your account needs another verification step. Continue on Fidel’s secure page."));
     }
   }
 
@@ -158,7 +160,7 @@ export function AccountAccess({ getHostedCallback, problem }: { getHostedCallbac
       await signUp.prepareEmailAddressVerification({ strategy: "email_code" });
       setStep({ kind: "code", email, sentAt: Date.now() });
     } else {
-      useSecurePage("One more account step is required. Continue on Fidel’s secure page.");
+      useSecurePage(t("One more account step is required. Continue on Fidel’s secure page."));
     }
   }
 
@@ -170,7 +172,7 @@ export function AccountAccess({ getHostedCallback, problem }: { getHostedCallbac
       try {
         const { createdSessionId, setActive } = await startGoogleAuthenticationFlow();
         if (createdSessionId && setActive) await setActive({ session: createdSessionId });
-        else setNotice(`Google sign-in closed before it finished. ${buildLabel}`);
+        else setNotice(t("Google sign-in closed before it finished. {buildLabel}", { buildLabel }));
       } catch (cause) {
         reportError(cause, "google-sign-in:in-app");
         inAppFailed.current = true;
@@ -204,21 +206,21 @@ export function AccountAccess({ getHostedCallback, problem }: { getHostedCallbac
         }
         if (!url) {
           reportError(new Error("Sign-in page closed without a return link"), `${provider}-sign-in:return`);
-          useSecurePage(`Sign-in closed before it finished. Try again, or continue with the same email address. (return) ${buildLabel}`);
+          useSecurePage(t("Sign-in closed before it finished. Try again, or continue with the same email address. (return) {buildLabel}", { buildLabel }));
           return;
         }
         at = "finish";
         const session = await finishFromReturn(url, signIn, registration.signUp);
         if (!session) {
           reportError(new Error("Sign-in returned without a session"), `${provider}-sign-in:finish`);
-          useSecurePage(`Continue on Fidel’s secure page to finish signing in. (finish) ${buildLabel}`);
+          useSecurePage(t("Continue on Fidel’s secure page to finish signing in. (finish) {buildLabel}", { buildLabel }));
           return;
         }
         at = "activate";
         await setActive({ session });
       } catch (cause) {
         reportError(cause, `${provider}-sign-in:${at}`);
-        setNotice(`Sign-in stopped before it finished. (${at}) ${buildLabel}`);
+        setNotice(t("Sign-in stopped before it finished. ({at}) {buildLabel}", { at, buildLabel }));
         throw cause;
       } finally {
         back.stop();
@@ -244,11 +246,11 @@ export function AccountAccess({ getHostedCallback, problem }: { getHostedCallbac
     onResend={step.kind === "code" ? () => void run("other", async () => {
       if (mode === "sign-in") {
         if (step.recovery) await sendRecoveryCode(step.email);
-        else if (await sendSignInCode(step.email)) setNotice("A new code was sent.");
+        else if (await sendSignInCode(step.email)) setNotice(t("A new code was sent."));
       } else if (registration.isLoaded) {
         await registration.signUp.prepareEmailAddressVerification({ strategy: "email_code" });
         setStep({ ...step, sentAt: Date.now() });
-        setNotice("A new code was sent.");
+        setNotice(t("A new code was sent."));
       }
     }) : undefined}
     onSwitch={() => { clearState(); setMode(mode === "sign-in" ? "sign-up" : "sign-in"); }} />;

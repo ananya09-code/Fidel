@@ -7,12 +7,13 @@ import { getTabRect, onTabRects, type BottomTab, type TabRect } from "../shared/
 import { CharacterAvatar } from "../shared/Character";
 import { useReducedLessonMotion } from "../shared/lesson-motion";
 import { Button, IconButton, Label, Press, Problem, row, usePalette } from "../ui";
+import { msg, t, tn } from "../i18n/translate";
 
 const stops = [
-  { destination: "Home", title: "Your day starts here", body: "Your next lesson, today’s word goal and recent practice live on Home." },
-  { destination: "Learn", title: "Follow your path", body: "Pick a topic and finish its words to move forward. You can pause a lesson and continue later." },
-  { destination: "Dictionary", title: "Keep words close", body: "Search any word, hear it, and add it to your reviews." },
-  { destination: "Review", title: "Bring words back", body: "Quizzes return words right when you’re about to forget them." },
+  { destination: "Home", title: msg("Your day starts here"), body: msg("Your next lesson, today’s word goal and recent practice live on Home.") },
+  { destination: "Learn", title: msg("Follow your path"), body: msg("Pick a topic and finish its words to move forward. You can pause a lesson and continue later.") },
+  { destination: "Dictionary", title: msg("Keep words close"), body: msg("Search any word, hear it, and add it to your reviews.") },
+  { destination: "Review", title: msg("Bring words back"), body: msg("Quizzes return words right when you’re about to forget them.") },
 ] as const;
 
 export type TourDestination = typeof stops[number]["destination"];
@@ -41,7 +42,7 @@ export function LearnerTour({ language, goal, onVisit, onClose }: {
   const guide = characterFor(language, "student");
   const lastStop = index === stops.length - 1;
   const spot: TabRect | undefined = getTabRect(stop.destination as BottomTab);
-  const body = stop.destination === "Home" ? `${stop.body} Your goal is ${goal} words a day.` : stop.body;
+  const body = stop.destination === "Home" ? `${t(stop.body)} ${tn(goal, "Your goal is {count} word a day.", "Your goal is {count} words a day.")}` : t(stop.body);
 
   useEffect(() => onTabRects(() => setVersion((value) => value + 1)), []);
 
@@ -91,25 +92,25 @@ export function LearnerTour({ language, goal, onVisit, onClose }: {
           !reduced && { transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}>
         <View style={[row, styles.top]}>
           <CharacterAvatar size={34} language={language} background={color.tint} />
-          <Text style={[styles.kicker, { color: color.muted }]}>{guide.name.toUpperCase()} · {index + 1} OF {stops.length}</Text>
-          <IconButton name="close" label="Close tour" disabled={close.isPending} onPress={finish} />
+          <Text style={[styles.kicker, { color: color.muted }]}>{t("{name} · {step} OF {total}", { name: guide.name.toUpperCase(), step: index + 1, total: stops.length })}</Text>
+          <IconButton name="close" label={t("Close tour")} disabled={close.isPending} onPress={finish} />
         </View>
         <View accessibilityLiveRegion="polite" style={styles.copy}>
-          <Text accessibilityRole="header" style={[styles.title, { color: color.ink }]}>{stop.title}</Text>
+          <Text accessibilityRole="header" style={[styles.title, { color: color.ink }]}>{t(stop.title)}</Text>
           <Label muted size={13}>{body}</Label>
         </View>
         {close.error && <Problem error={close.error} />}
         <View style={[row, styles.footer]}>
           <View style={[row, styles.dots]}>
-            {stops.map(({ destination }, position) => <Press key={destination} label={"Go to " + destination} selected={position === index}
+            {stops.map(({ destination }, position) => <Press key={destination} label={t("Go to {page}", { page: t(destination) })} selected={position === index}
               disabled={close.isPending} onPress={() => visit(position)} style={styles.dotHit}>
               <View style={[styles.dot, position === index
                 ? { width: 16, backgroundColor: color.gold }
                 : { backgroundColor: position < index ? color.ink : color.line }]} />
             </Press>)}
           </View>
-          {index > 0 && <Button title="Back" kind="quiet" disabled={close.isPending} onPress={() => visit(index - 1)} />}
-          <Button title={lastStop ? "Finish" : "Next"} primary busy={close.isPending} style={styles.next}
+          {index > 0 && <Button title={t("Back")} kind="quiet" disabled={close.isPending} onPress={() => visit(index - 1)} />}
+          <Button title={lastStop ? t("Finish") : t("Next")} primary busy={close.isPending} style={styles.next}
             onPress={lastStop ? finish : () => visit(index + 1)} />
         </View>
         {hole && <View style={[styles.caret, { left: caretLeft, backgroundColor: color.panel, borderColor: color.line }]} />}

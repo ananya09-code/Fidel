@@ -4,6 +4,7 @@ import {
   ActivityIndicator, Image, Pressable, StyleSheet, Text, View,
   type StyleProp, type TextStyle, type ViewStyle,
 } from "react-native";
+import { errorText, t } from "./i18n/translate";
 
 export const palettes = {
   light: { paper: "#f8faf7", panel: "#ffffff", frame: "#edf2ec", ink: "#193b31", muted: "#53645c", line: "#dce3dc", tint: "#eff3ed", gold: "#e9a033", goldInk: "#25372c", action: "#203e33", actionInk: "#ffffff", success: "#275f43", error: "#923b30", errorBg: "#fbefec", activity: ["#e6ece3", "#c7e2bd", "#8ac183", "#4e9864", "#245d41"], dark: false },
@@ -152,7 +153,7 @@ export function Progress({ value, total, label }: { value: number; total: number
   </View>;
 }
 
-export function Loading({ label = "Loading Fidel" }: { label?: string }) {
+export function Loading({ label = t("Loading Fidel") }: { label?: string }) {
   const color = usePalette();
   return <ActivityIndicator accessibilityLabel={label} color={color.ink} size="large" style={{ padding: 26 }} />;
 }
@@ -162,9 +163,9 @@ export function Problem({ error, retry }: { error: unknown; retry?: () => void }
   return <Card style={{ backgroundColor: color.errorBg }}>
     <View style={row} accessibilityRole="alert">
       <Icon name="alert" size={18} tint={color.error} />
-      <Label style={[grow, { color: color.error }]}>{error instanceof Error ? error.message : "Fidel couldn’t load this screen."}</Label>
+      <Label style={[grow, { color: color.error }]}>{errorText(error, "Fidel couldn’t load this screen.")}</Label>
     </View>
-    {retry && <Button title="Try again" onPress={retry} />}
+    {retry && <Button title={t("Try again")} onPress={retry} />}
   </Card>;
 }
 
@@ -172,7 +173,7 @@ export function Audio({ url, compact = false, label }: { url: string; compact?: 
   const player = useAudioPlayer(url);
   const status = useAudioPlayerStatus(player);
   const [error, setError] = useState(false);
-  const title = status.playing ? "Pause audio" : "Listen";
+  const title = status.playing ? t("Pause audio") : t("Listen");
   const icon = status.playing ? "pause" : "volume";
   async function toggle() {
     try {
@@ -187,7 +188,7 @@ export function Audio({ url, compact = false, label }: { url: string; compact?: 
   return <View style={{ gap: 4 }}>
     {compact ? <IconButton name={icon} label={label ? `${title} · ${label}` : title} onPress={() => void toggle()} /> :
       <Button title={title} icon={icon} onPress={() => void toggle()} />}
-    {error && <Label muted size={12}>Audio couldn’t play.</Label>}
+    {error && <Label muted size={12}>{t("Audio couldn’t play.")}</Label>}
   </View>;
 }
 

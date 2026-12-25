@@ -6,6 +6,8 @@ import type { LeaderboardPeriod } from "@/lib/leaderboard";
 import type { ApiToken } from "../api";
 import { LeaderboardNameForm, LeaderboardScreen, LeaderboardCard } from "./LeaderboardScreen";
 import { Loading, Problem } from "../ui";
+import { courseName } from "../i18n/labels";
+import { t } from "../i18n/translate";
 
 /** The leaderboard API (/api/v1/leaderboard) is live, so the app always shows it. */
 export const showLeaderboard = true;
@@ -30,11 +32,11 @@ export function Leaderboard({ token, language: learning, goLearn }: { token: Api
     },
   });
 
-  if (board.isPending) return <Loading label="Loading the leaderboard" />;
+  if (board.isPending) return <Loading label={t("Loading the leaderboard")} />;
   if (board.isError) return <Problem error={board.error} retry={() => void board.refetch()} />;
   const prompt = profile.data && (editing || !profile.data.name_confirmed) ? <LeaderboardNameForm key={profile.data.public_name}
-    profile={profile.data} title={editing ? "Edit the name others see" : "Choose the name others see"}
-    submitLabel={editing ? "Save name" : "Save my choice"} pending={save.isPending} error={save.error}
+    profile={profile.data} title={editing ? t("Edit the name others see") : t("Choose the name others see")}
+    submitLabel={editing ? t("Save name") : t("Save my choice")} pending={save.isPending} error={save.error}
     onSave={(body) => save.mutate(body)} onCancel={editing ? () => { setEditing(false); save.reset(); } : undefined} /> : undefined;
   return <LeaderboardScreen board={board.data} period={period} language={language} onPeriod={setPeriod} onLanguage={setLanguage}
     goLearn={goLearn} namePrompt={prompt} onEditName={profile.data && !editing ? () => setEditing(true) : undefined} />;
@@ -42,5 +44,5 @@ export function Leaderboard({ token, language: learning, goLearn }: { token: Api
 
 export function LeaderboardEntry({ token, language, onOpen }: { token: ApiToken; language: LearningLanguage; onOpen: () => void }) {
   const board = useQuery({ queryKey: boardKey(language, "week"), queryFn: ({ signal }) => getLeaderboard(token, language, "week", signal), staleTime: 30_000 });
-  return <LeaderboardCard board={board.data} languageName={learningLanguages[language].name} onPress={onOpen} />;
+  return <LeaderboardCard board={board.data} languageName={courseName(language)} onPress={onOpen} />;
 }

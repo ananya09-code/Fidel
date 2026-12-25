@@ -5,6 +5,8 @@ import { authCodeLength, authPrivacyUrl, authResendDelay, authResendSeconds, aut
 import { CodeEnvelope } from "./CodeEnvelope";
 import { useReducedLessonMotion } from "../shared/lesson-motion";
 import { Button, grow, Icon, Label, Press, Problem, row, Teacher, usePalette } from "../ui";
+import { errorText, t, tParts, TranslatedError } from "../i18n/translate";
+import { LanguageSwitch } from "../shared/LanguageSwitch";
 
 export type AuthMode = "sign-in" | "sign-up";
 
@@ -74,7 +76,7 @@ function AuthPortrait({ mode, wide }: { mode: AuthMode; wide: boolean }) {
       <View style={[row, styles.brand]}><Teacher size={28} />
         <Text style={[styles.brandText, { color: cardInk }]}>Fidel<Text style={{ color: color.gold }}>.</Text></Text>
       </View>
-      <Text style={[styles.statement, { color: cardInk }]}>Some words{"\n"}feel like home.</Text>
+      <Text style={[styles.statement, { color: cardInk }]}>{t("Some words\nfeel like home.")}</Text>
     </View>
     <View style={styles.galleryFooter}>
       <View accessible={false} importantForAccessibility="no-hide-descendants" style={styles.dots}>
@@ -82,11 +84,11 @@ function AuthPortrait({ mode, wide }: { mode: AuthMode; wide: boolean }) {
           backgroundColor: color.ink, opacity: position === index ? 1 : 0.35, width: position === index ? 18 : 5,
         }]} />)}
       </View>
-      <Press label={"Photo: " + portrait.title + " by " + portrait.author + ", " + portrait.license + ", engraved adaptation"}
+      <Press label={t("Photo: {title} by {author}, {license}, engraved adaptation", portrait)}
         style={styles.credit} onPress={() => {
           void Linking.openURL("https://commons.wikimedia.org/wiki/File:" + portrait.file).catch(() => undefined);
         }}>
-        <Label muted size={10}>Photo: {portrait.author}</Label>
+        <Label muted size={10}>{t("Photo: {author}", { author: portrait.author })}</Label>
       </Press>
     </View>
   </View>;
@@ -197,7 +199,7 @@ export function AuthScreen({ mode, step, onContinue, onSwitch, onExit, onEditEma
   function openMail() {
     setLinkError(undefined);
     const mail = Platform.OS === "ios" ? Linking.openURL("message://").catch(() => Linking.openURL("mailto:")) : Linking.openURL("mailto:");
-    void mail.catch(() => setLinkError("Couldn’t open a mail app. Open your inbox to find the code."));
+    void mail.catch(() => setLinkError(t("Couldn’t open a mail app. Open your inbox to find the code.")));
   }
 
   useEffect(() => {
@@ -210,47 +212,47 @@ export function AuthScreen({ mode, step, onContinue, onSwitch, onExit, onEditEma
 
   return <KeyboardAvoidingView style={[grow, { backgroundColor: color.paper }]} behavior={Platform.OS === "ios" || codeStep ? "padding" : undefined}>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.page, wide && emailStep && styles.layoutWide]}>
-      {emailStep && <View style={wide && grow}><AuthPortrait mode={mode} wide={wide} /></View>}
+      {emailStep && <View style={wide && grow}><LanguageSwitch disabled={disabled} /><AuthPortrait mode={mode} wide={wide} /></View>}
       <View style={[styles.access, wide && grow]}>
         {codeStep && <View>
           <CodeEnvelope progress={secret.length / authCodeLength} failed={wrongCode} height={height < 680 ? 104 : height < 780 ? 138 : 184} />
-          <Press label="Back" style={styles.codeBack} disabled={disabled} onPress={onEditEmail}>
+          <Press label={t("Back")} style={styles.codeBack} disabled={disabled} onPress={onEditEmail}>
             <View style={styles.codeBackCircle}><Icon name="back" size={18} tint={sceneInk} /></View>
           </Press>
         </View>}
-        {!emailStep && !codeStep && <Press label="Back" style={styles.back} disabled={disabled}
+        {!emailStep && !codeStep && <Press label={t("Back")} style={styles.back} disabled={disabled}
           onPress={onEditEmail}><Icon name="back" /></Press>}
         <Animated.View style={[styles.form, { opacity: entrance, transform: [
           { translateY: entrance.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) },
         ] }]}>
           <View style={[styles.intro, codeStep && styles.codeIntro]}>
             <Text accessibilityRole="header" style={[styles.title, (emailStep || codeStep) && styles.center, { color: color.ink }]}>
-              {codeStep ? "Check your email" : newPassword ? "Choose a new password." :
-                !emailStep ? signIn ? "Enter your password." : "Create a password." : signIn ? "Welcome back." : "Begin with a hello."}
+              {codeStep ? t("Check your email") : newPassword ? t("Choose a new password.") :
+                !emailStep ? signIn ? t("Enter your password.") : t("Create a password.") : signIn ? t("Welcome back.") : t("Begin with a hello.")}
             </Text>
             {emailStep ? <Label muted size={15} style={styles.center}>{signIn
-              ? "Pick up right where you left off." : "Create your account to start learning."}</Label>
-              : <Press label={`Edit email address ${step.email}`} disabled={disabled} onPress={onEditEmail}
+              ? t("Pick up right where you left off.") : t("Create your account to start learning.")}</Label>
+              : <Press label={t("Edit email address {email}", { email: step.email })} disabled={disabled} onPress={onEditEmail}
                   style={[row, styles.emailChip, codeStep && styles.codeChip, { borderColor: color.line, backgroundColor: color.tint }]}>
                   <Label size={13} numberOfLines={1} style={styles.chipText}>{step.email}</Label><Label size={16}>✎</Label>
                 </Press>}
           </View>
           {emailStep && <>
-            {onApple && <Press label="Continue with Apple" disabled={disabled} onPress={onApple}
+            {onApple && <Press label={t("Continue with Apple")} disabled={disabled} onPress={onApple}
               style={[row, styles.provider, { backgroundColor: color.action, borderColor: color.action }]}>
               {pending === "apple" && <ActivityIndicator color={color.actionInk} />}
-              <Label strong style={{ color: color.actionInk }}>Continue with Apple</Label>
+              <Label strong style={{ color: color.actionInk }}>{t("Continue with Apple")}</Label>
             </Press>}
-            <Press label="Continue with Google" disabled={disabled} onPress={onGoogle}
+            <Press label={t("Continue with Google")} disabled={disabled} onPress={onGoogle}
               style={[row, styles.provider, { borderColor: color.line }]}>
               {pending === "google" ? <ActivityIndicator color={color.ink} /> : <Image accessible={false} source={googleMark} style={styles.googleMark} />}
-              <Label strong>Continue with Google</Label>
+              <Label strong>{t("Continue with Google")}</Label>
             </Press>
             <View style={row}><View style={[grow, styles.divider, { backgroundColor: color.line }]} />
-              <Label muted size={13}>or use email</Label><View style={[grow, styles.divider, { backgroundColor: color.line }]} /></View>
+              <Label muted size={13}>{t("or use email")}</Label><View style={[grow, styles.divider, { backgroundColor: color.line }]} /></View>
           </>}
-          {emailStep ? <AuthField key="email" label="Email address" value={email} onChangeText={setEmail}
-            placeholder="you@email.com" autoCapitalize="none" autoCorrect={false} autoComplete="email" keyboardType="email-address"
+          {emailStep ? <AuthField key="email" label={t("Email address")} value={email} onChangeText={setEmail}
+            placeholder={t("you@email.com")} autoCapitalize="none" autoCorrect={false} autoComplete="email" keyboardType="email-address"
             returnKeyType="go" editable={!disabled} onSubmitEditing={submit} /> :
             codeStep ? <View>
               <View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={styles.codeRow}>
@@ -260,43 +262,45 @@ export function AuthScreen({ mode, step, onContinue, onSwitch, onExit, onEditEma
                     : secret[index] ? color.ink : color.line,
                 }]}><Label strong size={23}>{secret[index] ?? ""}</Label></View>)}
               </View>
-              <TextInput ref={codeInput} key="code" accessibilityLabel="Six-digit verification code" value={secret}
+              <TextInput ref={codeInput} key="code" accessibilityLabel={t("Six-digit verification code")} value={secret}
                 onChangeText={changeCode} autoFocus={!preview}
                 autoComplete={Platform.OS === "android" ? "sms-otp" : "one-time-code"} keyboardType="number-pad"
                 returnKeyType="go" editable={!disabled} onSubmitEditing={submit} caretHidden
                 onFocus={() => setCodeFocused(true)} onBlur={() => setCodeFocused(false)} style={styles.codeInput} />
             </View> :
-              <AuthField key="password" label="Password" value={secret} onChangeText={setSecret}
+              <AuthField key="password" label={t("Password")} value={secret} onChangeText={setSecret}
                 autoFocus={!preview} secureTextEntry={!visible} autoCapitalize="none" autoCorrect={false} autoComplete={signIn && !newPassword ? "current-password" : "new-password"}
                 returnKeyType="go" editable={!disabled} onSubmitEditing={submit}
-                end={<AuthLink title={visible ? "Hide" : "Show"} disabled={disabled} onPress={() => setVisible(!visible)} />} />}
+                end={<AuthLink title={visible ? t("Hide") : t("Show")} disabled={disabled} onPress={() => setVisible(!visible)} />} />}
           {onForgotPassword && <View style={styles.recover}>
-            <AuthLink title="Forgot password?" disabled={disabled} onPress={onForgotPassword} />
+            <AuthLink title={t("Forgot password?")} disabled={disabled} onPress={onForgotPassword} />
           </View>}
           {codeStep ? failed && <View accessibilityRole="alert"><Label size={14} style={[styles.center, { color: color.error }]}>
-            {error instanceof Error ? error.message : "That didn’t work. Please try again."}</Label></View> : !!error && <Problem error={error} />}
-          {linkError && <Problem error={new Error(linkError)} />}
+            {errorText(error, "That didn’t work. Please try again.")}</Label></View> : !!error && <Problem error={error} />}
+          {linkError && <Problem error={new TranslatedError(linkError)} />}
           {notice && <View accessibilityLiveRegion="polite"><Label muted size={13} style={codeStep && styles.center}>{notice}</Label></View>}
-          <Button title={emailStep ? "Continue" : codeStep ? "Verify" : newPassword ? "Reset password" : signIn ? "Sign in" : "Create account"}
+          <Button title={emailStep ? t("Continue") : codeStep ? t("Verify") : newPassword ? t("Reset password") : signIn ? t("Sign in") : t("Create account")}
             kind="gold" busy={pending === "continue"} disabled={disabled || !valid} onPress={submit} style={styles.continue} />
           {codeStep && <View style={styles.codeLinks}>
             {onResend && (remaining > 0
-              ? <Label muted size={13}>Resend in {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, "0")}</Label>
-              : <AuthLink title="Resend code" disabled={disabled} onPress={onResend} />)}
-            <AuthLink title="Open mail app" disabled={disabled} onPress={openMail} />
+              ? <Label muted size={13}>{t("Resend in {time}", { time: `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}` })}</Label>
+              : <AuthLink title={t("Resend code")} disabled={disabled} onPress={onResend} />)}
+            <AuthLink title={t("Open mail app")} disabled={disabled} onPress={openMail} />
           </View>}
-          {onUseCode && <AuthLink title="Email me a code instead" disabled={disabled} onPress={onUseCode} />}
-          {onSecurePage && <AuthLink title="Continue on Fidel’s secure page" disabled={disabled} onPress={onSecurePage} />}
+          {onUseCode && <AuthLink title={t("Email me a code instead")} disabled={disabled} onPress={onUseCode} />}
+          {onSecurePage && <AuthLink title={t("Continue on Fidel’s secure page")} disabled={disabled} onPress={onSecurePage} />}
         </Animated.View>
         {emailStep && <>
           <View style={styles.inlineLinks}>
-            <Label muted size={13}>{signIn ? "New here?" : "Already have an account?"}</Label>
-            <AuthLink title={signIn ? "Create an account" : "Sign in"} disabled={!!pending} onPress={onSwitch} />
+            <Label muted size={13}>{signIn ? t("New here?") : t("Already have an account?")}</Label>
+            <AuthLink title={signIn ? t("Create an account") : t("Sign in")} disabled={!!pending} onPress={onSwitch} />
           </View>
           {authTermsUrl && authPrivacyUrl && <Text style={[styles.legal, { color: color.muted }]}>
-            By continuing, you agree to the <Text accessibilityRole="link" style={styles.underline}
-              onPress={() => openLink(authTermsUrl, "Couldn’t open the Terms.")}>Terms</Text> and <Text accessibilityRole="link" style={styles.underline}
-              onPress={() => openLink(authPrivacyUrl, "Couldn’t open the Privacy Policy.")}>Privacy Policy</Text>.
+            {tParts("By continuing, you agree to the {terms} and {privacy}.").map((part) => part === "{terms}"
+              ? <Text key={part} accessibilityRole="link" style={styles.underline} onPress={() => openLink(authTermsUrl, t("Couldn’t open the Terms."))}>{t("Terms")}</Text>
+              : part === "{privacy}"
+              ? <Text key={part} accessibilityRole="link" style={styles.underline} onPress={() => openLink(authPrivacyUrl, t("Couldn’t open the Privacy Policy."))}>{t("Privacy Policy")}</Text>
+              : part)}
           </Text>}
           {preview && onExit && <View style={styles.previewExit}>
             <AuthLink title="Exit auth preview" onPress={onExit} />
