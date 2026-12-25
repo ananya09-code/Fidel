@@ -367,3 +367,56 @@ def test_daily_selection_matches_build_12(words_client, session_factory, monkeyp
         assert response.json()["data"] == [candidates[day % len(candidates)]]
         assert response.json()["meta"]["pagination"]["total_items"] == 1
     print("daily response bytes", len(legacy.content), len(response.content))
+
+
+def _search(client: TestClient, query: str, **params) -> list[str]:
+    response = client.get("/api/v1/words", params={"search": query, **params})
+    assert response.status_code == 200
+    return [item["text"] for item in response.json()["data"]]
+
+
+def test_search_finds_related_english_and_misspelled_words(
+    words_client: TestClient, session_factory
+) -> None:
+    with session_factory() as session:
+        for value, meaning in (
+            ("akkam", "hello / how"),
+            ("galatoomi", "thank you"),
+            ("irreecha", "Oromo thanksgiving festival"),
+            ("bishaan", "water"),
+        ):
+            _insert_translation(session, _insert_word(session, value), meaning)
+        _insert_translation(session, _insert_word(session, "akaam", status="draft"), "thanks")
+        _insert_word(session, "ሰላም", language_code="am")
+
+    assert _search(words_client, "thanks") == ["galatoomi", "irreecha"]
+    assert _search(words_client, " akam ") == ["akkam"]
+    assert _search(words_client, "wter") == ["bishaan"]
+    assert _search(words_client, "guitar") == []
+    assert _search(words_client, "ሠላም", language_code="am") == ["ሰላም"]
+    assert _search(words_client, "ሠላም") == []
+
+
+def test_search_pages_keep_the_best_match_first(
+    words_client: TestClient, session_factory
+) -> None:
+    with session_factory() as session:
+        for value, meaning in (("foon", "meat"), ("nyaachuu", "to eat"), ("qamadii", "wheat")):
+            _insert_translation(session, _insert_word(session, value, category="food"), meaning)
+        _insert_translation(session, _insert_word(session, "ho'a", category="weather"), "heat")
+
+    assert _search(words_client, "eat", page_size=1) == ["nyaachuu"]
+    body = words_client.get(
+        "/api/v1/words", params={"search": "eat", "category": "food", "page": 2, "page_size": 2}
+    ).json()
+    assert [item["text"] for item in body["data"]] == ["qamadii"]
+    assert body["data"][0]["meaning"] == "wheat"
+    assert body["meta"]["pagination"]["total_items"] == 3
+    assert body["meta"]["pagination"]["has_next"] is False
+
+
+def test_blank_search_lists_every_word(words_client: TestClient, session_factory) -> None:
+    with session_factory() as session:
+        _insert_word(session, "akkam")
+
+    assert _search(words_client, "  ") == ["akkam"]
