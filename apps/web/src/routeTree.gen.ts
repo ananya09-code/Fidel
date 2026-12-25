@@ -22,6 +22,7 @@ import { Route as AppHomeRouteImport } from './routes/_app/Home'
 import { Route as AppLearnRouteRouteImport } from './routes/_app/Learn/route'
 import { Route as AppDictionaryRouteImport } from './routes/_app/dictionary'
 import { Route as AppLeaderboardRouteImport } from './routes/_app/leaderboard'
+import { Route as AppNotificationsRouteImport } from './routes/_app/notifications'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppQuestRouteImport } from './routes/_app/quest'
 import { Route as AppReviewRouteImport } from './routes/_app/review'
@@ -99,6 +100,11 @@ const AppLeaderboardRoute = AppLeaderboardRouteImport.update({
   path: '/leaderboard',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const AppNotificationsRoute = AppNotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const AppProfileRoute = AppProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -173,6 +179,7 @@ export interface FileRoutesByFullPath {
   '/Home': typeof AppHomeRoute
   '/dictionary': typeof AppDictionaryRoute
   '/leaderboard': typeof AppLeaderboardRoute
+  '/notifications': typeof AppNotificationsRoute
   '/profile': typeof AppProfileRoute
   '/quest': typeof AppQuestRoute
   '/review': typeof AppReviewRoute
@@ -198,6 +205,7 @@ export interface FileRoutesByTo {
   '/Home': typeof AppHomeRoute
   '/dictionary': typeof AppDictionaryRoute
   '/leaderboard': typeof AppLeaderboardRoute
+  '/notifications': typeof AppNotificationsRoute
   '/profile': typeof AppProfileRoute
   '/quest': typeof AppQuestRoute
   '/review': typeof AppReviewRoute
@@ -226,6 +234,7 @@ export interface FileRoutesById {
   '/_app/Home': typeof AppHomeRoute
   '/_app/dictionary': typeof AppDictionaryRoute
   '/_app/leaderboard': typeof AppLeaderboardRoute
+  '/_app/notifications': typeof AppNotificationsRoute
   '/_app/profile': typeof AppProfileRoute
   '/_app/quest': typeof AppQuestRoute
   '/_app/review': typeof AppReviewRoute
@@ -254,6 +263,7 @@ export interface FileRouteTypes {
     | '/Home'
     | '/dictionary'
     | '/leaderboard'
+    | '/notifications'
     | '/profile'
     | '/quest'
     | '/review'
@@ -279,6 +289,7 @@ export interface FileRouteTypes {
     | '/Home'
     | '/dictionary'
     | '/leaderboard'
+    | '/notifications'
     | '/profile'
     | '/quest'
     | '/review'
@@ -306,6 +317,7 @@ export interface FileRouteTypes {
     | '/_app/Home'
     | '/_app/dictionary'
     | '/_app/leaderboard'
+    | '/_app/notifications'
     | '/_app/profile'
     | '/_app/quest'
     | '/_app/review'
@@ -427,6 +439,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppLeaderboardRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/_app/notifications': {
+      id: '/_app/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof AppNotificationsRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/_app/profile': {
       id: '/_app/profile'
       path: '/profile'
@@ -533,6 +552,7 @@ interface AppRouteRouteChildren {
   AppHomeRoute: typeof AppHomeRoute
   AppDictionaryRoute: typeof AppDictionaryRoute
   AppLeaderboardRoute: typeof AppLeaderboardRoute
+  AppNotificationsRoute: typeof AppNotificationsRoute
   AppProfileRoute: typeof AppProfileRoute
   AppQuestRoute: typeof AppQuestRoute
   AppReviewRoute: typeof AppReviewRoute
@@ -546,6 +566,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppHomeRoute: AppHomeRoute,
   AppDictionaryRoute: AppDictionaryRoute,
   AppLeaderboardRoute: AppLeaderboardRoute,
+  AppNotificationsRoute: AppNotificationsRoute,
   AppProfileRoute: AppProfileRoute,
   AppQuestRoute: AppQuestRoute,
   AppReviewRoute: AppReviewRoute,

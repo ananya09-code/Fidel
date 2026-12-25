@@ -9,7 +9,7 @@ import { usePreferences } from "@/hooks/use-preferences";
 import { disablePushOnThisDevice } from "@/lib/push-device";
 import { FidelTeacherMark } from "./FidelTeacherMark";
 import { FeedbackPanel } from "./FeedbackPanel";
-import { NotificationMenu } from "./NotificationMenu";
+import { NotificationBell } from "./NotificationBell";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import "./app-ui.css";
@@ -57,6 +57,6 @@ export function Header() {
   const { getToken } = useAuth();
   const preferences = usePreferences();
   const pathname = useRouterState({ select: (router) => router.location.pathname }).toLowerCase();
-  const area = pathname.startsWith("/learn/") ? "Lesson" : pathname.startsWith("/learn") ? "Learn" : pathname.startsWith("/dictionary") ? "Dictionary" : pathname.startsWith("/review") ? "Review" : pathname.startsWith("/settings") ? "Settings" : pathname.startsWith("/profile") ? "Profile" : "Home";
-  return <HeaderView displayName={user?.fullName || user?.username || "Fidel learner"} email={user?.primaryEmailAddress?.emailAddress} imageUrl={user?.imageUrl} language={preferences.data ? languageLabel(preferences.data.learning_language) : undefined} area={area} sidebarOpen={state === "expanded"} feedbackControl={<FeedbackPanel />} notificationControl={<NotificationMenu />} onSignOut={() => { void disablePushOnThisDevice(getToken).catch(() => undefined).then(() => signOut({ redirectUrl: "/" })); }} />;
+  const area = pathname.startsWith("/learn/") ? "Lesson" : pathname.startsWith("/learn") ? "Learn" : pathname.startsWith("/dictionary") ? "Dictionary" : pathname.startsWith("/review") ? "Review" : pathname.startsWith("/settings") ? "Settings" : pathname.startsWith("/profile") ? "Profile" : pathname.startsWith("/notifications") ? "Notifications" : "Home";
+  return <HeaderView displayName={user?.fullName || user?.username || "Fidel learner"} email={user?.primaryEmailAddress?.emailAddress} imageUrl={user?.imageUrl} language={preferences.data ? languageLabel(preferences.data.learning_language) : undefined} area={area} sidebarOpen={state === "expanded"} feedbackControl={<FeedbackPanel />} notificationControl={<NotificationBell />} onSignOut={() => { void disablePushOnThisDevice(getToken).catch(() => undefined).then(() => signOut({ redirectUrl: "/" })); }} />;
 }
