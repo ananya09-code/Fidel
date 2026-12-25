@@ -186,7 +186,7 @@ Fidel
 | `src/components` | The parts pages are made of, grouped by feature, such as `homepage-ui`, `learn-ui` and `quest-ui`. |
 | `src/lib` | Shared rules, such as the pass mark and the languages. `lib/api` holds every request to the server. |
 | `src/hooks` | Loads and refreshes data for the components. |
-| `src/i18n` | The website's languages. `am.ts` is the Amharic text, and `translate.ts` picks the language. |
+| `src/i18n` | The website's languages. `am.ts` is the Amharic text, `clerk-am.ts` is the sign-in form in Amharic, and `translate.ts` picks the language. |
 | `public` | Images, icons and the characters. |
 | `tests` | Automated tests, and preview pages with sample data. |
 
