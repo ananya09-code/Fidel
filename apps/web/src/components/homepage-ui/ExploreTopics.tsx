@@ -2,11 +2,12 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import type { WordCategory } from "@/lib/api/words";
-import { topicLabel } from "./labels";
 
 import { PageState } from "@/components/common-ui/PageState";
 import { usePreferences } from "@/hooks/use-preferences";
 import { useWordCategories } from "@/hooks/use-words";
+import { errorText, t } from "@/i18n/translate";
+import { topicText } from "@/i18n/labels";
 
 
 export function ExploreTopics() {
@@ -15,7 +16,7 @@ export function ExploreTopics() {
   const categories = useWordCategories(languageCode);
 
   if (preferences.isPending || categories.isPending) {
-    return <PageState kind="loading" title="Loading vocabulary topics" compact />;
+    return <PageState kind="loading" title={t("Loading vocabulary topics")} compact />;
   }
 
   if (preferences.isError || categories.isError) {
@@ -23,9 +24,9 @@ export function ExploreTopics() {
     return (
       <PageState
         kind="error"
-        title="Couldn't load vocabulary topics"
-        description={error?.message ?? "Topic data is unavailable."}
-        actionLabel="Try again"
+        title={t("Couldn't load vocabulary topics")}
+        description={errorText(error, "Topic data is unavailable.")}
+        actionLabel={t("Try again")}
         onAction={() => {
           void preferences.refetch();
           void categories.refetch();
@@ -44,15 +45,15 @@ export function TopicList({ topics }: { topics: WordCategory[] }) {
   const remaining = Math.max(0, topics.length - visibleTopics.length);
   return (
     <section>
-      <div className="home-section-heading"><h2>Learn by topic</h2><Link to="/dictionary" className="home-text-link">Dictionary <ArrowRight size={15} aria-hidden="true" /></Link></div>
+      <div className="home-section-heading"><h2>{t("Learn by topic")}</h2><Link to="/dictionary" className="home-text-link">{t("Dictionary")} <ArrowRight size={15} aria-hidden="true" /></Link></div>
       {topics.length ? <ul className="home-topic-list">{visibleTopics.map(topic => (
-        <li key={topic.name}><Link to="/dictionary" search={{ category: topic.name }} aria-label={`Open ${topic.name} vocabulary`}>
-          <span>{topicLabel(topic.name)}</span><span>{topic.word_count.toLocaleString()} {topic.word_count === 1 ? "word" : "words"}<ArrowRight size={15} aria-hidden="true" /></span>
+        <li key={topic.name}><Link to="/dictionary" search={{ category: topic.name }} aria-label={t("Open {name} vocabulary", { name: topicText(topic.name) })}>
+          <span>{topicText(topic.name)}</span><span>{topic.word_count.toLocaleString()} {topic.word_count === 1 ? t("word") : t("words")}<ArrowRight size={15} aria-hidden="true" /></span>
         </Link></li>
-      ))}</ul> : <p className="home-empty">Approved vocabulary topics will appear here when they’re ready.</p>}
+      ))}</ul> : <p className="home-empty">{t("Approved vocabulary topics will appear here when they’re ready.")}</p>}
       {(remaining > 0 || visibleCount > 4) && <div className="home-topic-controls">
-        {remaining > 0 && <button type="button" onClick={() => setVisibleCount(count => count + 4)}>More topics ({remaining})</button>}
-        {visibleCount > 4 && <button type="button" onClick={() => setVisibleCount(4)}>Show fewer</button>}
+        {remaining > 0 && <button type="button" onClick={() => setVisibleCount(count => count + 4)}>{t("More topics ({remaining})", { remaining })}</button>}
+        {visibleCount > 4 && <button type="button" onClick={() => setVisibleCount(4)}>{t("Show fewer")}</button>}
       </div>}
     </section>
   );

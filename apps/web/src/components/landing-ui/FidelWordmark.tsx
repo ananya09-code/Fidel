@@ -1,5 +1,6 @@
 import { FidelTeacherMark } from "@/components/common-ui/FidelTeacherMark";
 
+
 /** The same teacher and golden book used at the entrance to Fidel. */
 export function FidelWordmark() {
   return <span className="fidel-logo-lockup">

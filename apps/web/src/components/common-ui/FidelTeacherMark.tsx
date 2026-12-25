@@ -1,10 +1,11 @@
 import { useId } from "react";
+import { t } from "@/i18n/translate";
 
 /** Vector interpretation of the user's seated teacher, whisk and open-book mark. */
 export function FidelTeacherMark({ className = "" }: { className?: string }) {
   const cutout = useId();
   return (
-    <svg viewBox="0 0 360 390" className={className} role="img" aria-label="Fidel teacher with an open book" fill="none">
+    <svg viewBox="0 0 360 390" className={className} role="img" aria-label={t("Fidel teacher with an open book")} fill="none">
       <defs>
         <mask id={cutout}>
           <rect width="360" height="390" fill="white" />

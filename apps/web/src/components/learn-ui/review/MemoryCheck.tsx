@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { usePreferences } from "@/hooks/use-preferences";
 import { getSpacedReviews } from "@/lib/api/reviews";
 import { MemoryCheckView } from "./MemoryCheckView";
+import { errorText } from "@/i18n/translate";
 
 export function MemoryCheck() {
   const { getToken, userId, isLoaded, isSignedIn } = useAuth();
@@ -16,5 +17,5 @@ export function MemoryCheck() {
     enabled: isLoaded && Boolean(isSignedIn && userId) && preferences.isSuccess,
     staleTime: 30_000, refetchInterval: 60_000, retry: false,
   });
-  return <MemoryCheckView data={query.data} loading={query.isPending && !preferences.isError} error={preferences.error?.message ?? query.error?.message} onRetry={() => { void preferences.refetch(); void query.refetch(); }} />;
+  return <MemoryCheckView data={query.data} loading={query.isPending && !preferences.isError} error={preferences.error || query.error ? errorText(preferences.error ?? query.error, "Please try again.") : undefined} onRetry={() => { void preferences.refetch(); void query.refetch(); }} />;
 }

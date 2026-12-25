@@ -4,6 +4,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { t } from "@/i18n/translate";
 
 interface PasswordInputProps {
   id: string;
@@ -14,8 +15,8 @@ interface PasswordInputProps {
 
 export function PasswordInput({
   id,
-  label = "Password",
-  placeholder = "Enter your password",
+  label = t("Password"),
+  placeholder = t("Enter your password"),
   autoComplete = "current-password",
 }: PasswordInputProps) {
   const [visible, setVisible] = useState(false);
@@ -41,7 +42,7 @@ export function PasswordInput({
           type="button"
           variant="ghost"
           size="icon"
-          aria-label={visible ? "Hide password" : "Show password"}
+          aria-label={visible ? t("Hide password") : t("Show password")}
           aria-pressed={visible}
           onClick={() => setVisible((current) => !current)}
           className="absolute right-1 top-1/2 size-10 -translate-y-1/2 text-[var(--sea-ink)]/55 hover:text-[var(--sea-ink)]/85"

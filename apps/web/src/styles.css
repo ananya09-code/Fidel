@@ -216,6 +216,17 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Tight or wide letter spacing is tuned for Latin type and makes Ethiopic letters collide or drift apart. */
+html[lang="am"] body,
+html[lang="am"] body *:not([lang="om"], [lang="en"], .fidel-logo-lockup, .fidel-logo-lockup *, .editorial-wordmark, .editorial-wordmark *) {
+  letter-spacing: 0 !important;
+}
+
+/* Ethiopic letters are taller than Latin ones, so stacked headings need more room. */
+html[lang="am"] :is(h1, h2, h3, .learn-quest-feature-copy strong) {
+  line-height: 1.38 !important;
+}
+
 @layer base {
 a {
   color: var(--lagoon-deep);

@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
+import { i18nModules } from './i18n-modules.mjs';
 
 const realRequire = createRequire(import.meta.url);
 const cache = new Map();
@@ -22,6 +23,7 @@ function load(path) {
       Link: ({ to, children, ...props }) => React.createElement('a', { href: to, ...props }, children),
     };
     if (name === '@/lib/api') return { SESSION_EXPIRED_MESSAGE: 'Session expired' };
+    if (name in i18nModules) return i18nModules[name];
     if (name.startsWith('@/')) {
       const relative = name.slice(2);
       if (relative === 'lib/character-cast') return { characterFor: () => ({ image: '' }) };
@@ -70,13 +72,14 @@ test('new onboarding opens with the guide before language selection', () => {
   assert.doesNotMatch(html, /Choose your language/);
 });
 
-test('settings keep Tigrinya selected rather than falling back to Oromo', () => {
+test('settings keep Tigrinya selected as the course, and show the website in English until it has Tigrinya text', () => {
   const { SettingsForm } = load('components/settings-ui/SettingsOverview.tsx');
   const html = renderToStaticMarkup(React.createElement(SettingsForm, {
     settings: { learning_language: 'ti', interface_language: 'ti', daily_goal_words: 5, reminders_enabled: false, reminder_time: '19:00', sound_enabled: true, sound_volume: 75, haptics_enabled: true, appearance: 'light' },
     onChange() {}, onAppearance() {}, onSave() {}, onSignOut() {}, onDelete() {},
   }));
-  assert.equal((html.match(/value="ti" selected=""/g) ?? []).length, 2);
+  assert.equal((html.match(/value="ti" selected=""/g) ?? []).length, 1);
+  assert.match(html, /value="en" lang="en" selected=""/);
   assert.match(html, /Install Fidel/);
 });
 

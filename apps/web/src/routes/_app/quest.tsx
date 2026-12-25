@@ -7,6 +7,7 @@ import { QuestExperience } from "@/components/quest-ui/QuestExperience";
 import { usePreferences } from "@/hooks/use-preferences";
 import { getQuests, startQuest, replyToQuest } from "@/lib/api/quests";
 import type { LearningLanguage } from "@/lib/languages";
+import { errorText, t } from "@/i18n/translate";
 
 export const Route = createFileRoute("/_app/quest")({ component: QuestPage });
 
@@ -16,18 +17,18 @@ function QuestPage() {
   if (preferences.isPending)
     return (
       <div className="app-page-frame">
-        <PageState kind="loading" title="Opening Fidel Quest" />
+        <PageState kind="loading" title={t("Opening Fidel Quest")} />
       </div>
     );
   if (preferences.isError || !preferences.data)
     return (
       <div className="app-page-frame">
-        <h1>Fidel Quest</h1>
+        <h1>{t("Fidel Quest")}</h1>
         <PageState
           kind="error"
-          title="Couldn't load your language"
-          description={preferences.error?.message}
-          actionLabel="Try again"
+          title={t("Couldn't load your language")}
+          description={errorText(preferences.error, "Please try again.")}
+          actionLabel={t("Try again")}
           onAction={() => void preferences.refetch()}
         />
       </div>
@@ -55,14 +56,14 @@ function QuestWithVocabulary({
     retry: false,
   });
   if (quests.isPending)
-    return <PageState kind="loading" title="Opening your adventures" />;
+    return <PageState kind="loading" title={t("Opening your adventures")} />;
   if (quests.isError || !quests.data)
     return (
       <PageState
         kind="error"
-        title="Couldn't load your adventures"
-        description={quests.error?.message}
-        actionLabel="Try again"
+        title={t("Couldn't load your adventures")}
+        description={errorText(quests.error, "Please try again.")}
+        actionLabel={t("Try again")}
         onAction={() => void quests.refetch()}
       />
     );

@@ -7,6 +7,8 @@ import type { EncouragementEvent } from "./encouragement";
 import { playFeedbackSound, prepareFeedbackSound } from "@/lib/feedback-sounds";
 import { playFeedbackHaptic } from "@/lib/feedback-haptics";
 import "./matching.css";
+import { errorText, t } from "@/i18n/translate";
+import { amharicLeads } from "@/i18n/labels";
 
 type Props = {
   words: FlashcardWord[];
@@ -20,7 +22,7 @@ type Props = {
   hapticsEnabled?: boolean;
 };
 
-export function MatchingRound({ words, initialAnswers = {}, onAnswer, onComplete, isCompleting, continueLabel = "Continue practice", soundEnabled = false, soundVolume = 75, hapticsEnabled = false }: Props) {
+export function MatchingRound({ words, initialAnswers = {}, onAnswer, onComplete, isCompleting, continueLabel = t("Continue practice"), soundEnabled = false, soundVolume = 75, hapticsEnabled = false }: Props) {
   const seed = words.map(word => word.id).join("|");
   const left = useMemo(() => shuffleExercise(words, seed + "-words"), [words, seed]);
   const right = useMemo(() => {
@@ -102,7 +104,7 @@ export function MatchingRound({ words, initialAnswers = {}, onAnswer, onComplete
         }, 650);
       }
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Couldn’t save this pair. Select it again to retry.");
+      setError(errorText(failure, "Couldn’t save this pair. Select it again to retry."));
       setSelectedLeft(null); setSelectedRight(null); busy.current = false;
       selection.current = { word: null, meaning: null };
     } finally {
@@ -115,25 +117,25 @@ export function MatchingRound({ words, initialAnswers = {}, onAnswer, onComplete
     const done = matched.has(word.id);
     return <button type="button" ref={side === "word" ? element => { if (element) targets.current.set(word.id, element); else targets.current.delete(word.id); } : undefined}
       className={"matching-tile" + (selected ? wrong ? " is-wrong" : " is-selected" : "") + (done ? " is-matched" : "")}
-      aria-pressed={selected} aria-label={`${side === "word" ? word.word : word.meaning + ". " + (word.amharic ?? "Amharic translation unavailable")}${done ? results[word.id] ? ", matched" : ", saved for review" : ""}`}
+      aria-pressed={selected} aria-label={[side === "word" ? word.word : `${word.meaning}. ${word.amharic ?? t("Amharic translation unavailable")}`, done && (results[word.id] ? t("matched") : t("saved for review"))].filter(Boolean).join(", ")}
       disabled={done || saving || wrong || isCompleting} onClick={() => void choose(side, word.id)}>
-      <span>{side === "word" ? <strong>{word.word}</strong> : <><strong>{word.meaning}</strong><span lang="am">{word.amharic ?? "Translation unavailable"}</span></>}</span>
+      <span>{side === "word" ? <strong>{word.word}</strong> : amharicLeads(word.amharic) ? <><strong lang="am">{word.amharic}</strong><span lang="en">{word.meaning}</span></> : <><strong>{word.meaning}</strong><span lang="am">{word.amharic ?? t("Translation unavailable")}</span></>}</span>
       {done && (results[word.id] ? <Check size={17} aria-hidden="true" /> : <X size={17} aria-hidden="true" />)}
     </button>;
   }
 
-  return <section className="matching-round" aria-label="Match words with their meanings">
+  return <section className="matching-round" aria-label={t("Match words with their meanings")}>
     <div className="matching-coach" role="status" aria-live="polite" aria-atomic="true">
-      {saving ? <p className="matching-feedback"><LoaderCircle size={17} className="study-spinner" aria-hidden="true" />Saving your answer…</p> : !error && <TeacherFeedback event={reaction ?? { id: "matching-ready", outcome: complete ? "complete" : "ready", turn: 0 }} animate={reaction !== null}>
-        {lastWord && <><p>{lastWord.word} — {lastWord.meaning}</p><p lang="am">{lastWord.amharic ?? "Translation unavailable"}</p></>}
+      {saving ? <p className="matching-feedback"><LoaderCircle size={17} className="study-spinner" aria-hidden="true" />{t("Saving your answer…")}</p> : !error && <TeacherFeedback event={reaction ?? { id: "matching-ready", outcome: complete ? "complete" : "ready", turn: 0 }} animate={reaction !== null}>
+        {lastWord && <><p>{lastWord.word} — {lastWord.meaning}</p><p lang="am">{lastWord.amharic ?? t("Translation unavailable")}</p></>}
       </TeacherFeedback>}
     </div>
-    <div className="matching-instructions"><p>Tap one on each side to make a pair.</p><span>{matched.size} / {words.length} pairs</span></div>
-    <div className="matching-board" role="group" aria-label="Word and meaning pairs">
-      <span className="matching-column-label">Words</span><span className="matching-column-label">English · Amharic</span>
+    <div className="matching-instructions"><p>{t("Tap one on each side to make a pair.")}</p><span>{t("{matched} / {count} pairs", { matched: matched.size, count: words.length })}</span></div>
+    <div className="matching-board" role="group" aria-label={t("Word and meaning pairs")}>
+      <span className="matching-column-label">{t("Words")}</span><span className="matching-column-label">{t("English · Amharic")}</span>
       {left.map((word, index) => <Fragment key={word.id}>{tile(word, "word")}{tile(right[index], "meaning")}</Fragment>)}
     </div>
     {error && <p className="study-error" role="alert">{error}</p>}
-    <div className="matching-footer"><p>First answers count. Missed words stay in review.</p><button ref={continueButton} type="button" className="study-primary" disabled={!complete || saving || isCompleting} onClick={() => void onComplete()}>{isCompleting ? <LoaderCircle size={18} className="study-spinner" aria-label="Saving practice" /> : <>{continueLabel}<ArrowRight size={18} aria-hidden="true" /></>}</button></div>
+    <div className="matching-footer"><p>{t("First answers count. Missed words stay in review.")}</p><button ref={continueButton} type="button" className="study-primary" disabled={!complete || saving || isCompleting} onClick={() => void onComplete()}>{isCompleting ? <LoaderCircle size={18} className="study-spinner" aria-label={t("Saving practice")} /> : <>{continueLabel}<ArrowRight size={18} aria-hidden="true" /></>}</button></div>
   </section>;
 }

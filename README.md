@@ -186,8 +186,11 @@ Fidel
 | `src/components` | The parts pages are made of, grouped by feature, such as `homepage-ui`, `learn-ui` and `quest-ui`. |
 | `src/lib` | Shared rules, such as the pass mark and the languages. `lib/api` holds every request to the server. |
 | `src/hooks` | Loads and refreshes data for the components. |
+| `src/i18n` | The website's languages. `am.ts` is the Amharic text, and `translate.ts` picks the language. |
 | `public` | Images, icons and the characters. |
 | `tests` | Automated tests, and preview pages with sample data. |
+
+**Adding text to a page.** Write it as `t("English text")`, or `tn(count, "{count} word", "{count} words")` for a number, and add its Amharic to `src/i18n/am.ts`. A test fails if a line is missing. Text without Amharic shows in English. Files the phone app also uses, such as most of `src/lib`, stay in English, and the website translates them when it shows them.
 
 ### The Android app: `apps/mobile`
 
@@ -237,6 +240,7 @@ The app reuses the website's lesson rules and server requests from `apps/web/src
 | Which exercises a lesson uses | `apps/web/src/components/learn-ui/lesson/exercise-plan.ts` |
 | The characters | `apps/web/src/lib/character-cast.ts` |
 | The website's front page | `apps/web/src/components/landing-ui` |
+| The website's Amharic | `apps/web/src/i18n/am.ts`. Each line has the English, then the Amharic. |
 | Website colors | `apps/web/src/styles.css` and the `.css` file beside each feature |
 | Phone colors and buttons | `apps/mobile/src/ui.tsx` |
 | The Android version on the download page | `apps/web/src/lib/android-release.ts` and `apps/web/public/android/latest.json` |

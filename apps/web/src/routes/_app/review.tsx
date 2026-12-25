@@ -21,6 +21,7 @@ import {
   startReview,
   type ReviewSession,
 } from "@/lib/api/reviews";
+import { errorText, t } from "@/i18n/translate";
 
 export const Route = createFileRoute("/_app/review")({
   validateSearch: (search: Record<string, unknown>): { start: boolean; mode?: "spaced"; view?: "deck" } => ({
@@ -41,13 +42,13 @@ function DeckPage() {
   const deck = useReviewDeck();
   const back = () => void navigate({ to: "/review", search: { start: false } });
   if (deck.preferences.isError) {
-    return <div className="fidel-review"><ReviewHeader /><PageState kind="error" title="Couldn't load your learning language" description={deck.preferences.error.message} actionLabel="Try again" onAction={() => void deck.preferences.refetch()} /></div>;
+    return <div className="fidel-review"><ReviewHeader /><PageState kind="error" title={t("Couldn't load your learning language")} description={errorText(deck.preferences.error, "Please try again.")} actionLabel={t("Try again")} onAction={() => void deck.preferences.refetch()} /></div>;
   }
   if (deck.isPending) {
-    return <div className="fidel-review"><ReviewHeader /><PageState kind="loading" title="Loading your flashcards" /></div>;
+    return <div className="fidel-review"><ReviewHeader /><PageState kind="loading" title={t("Loading your flashcards")} /></div>;
   }
   if (deck.isError && !deck.data) {
-    return <div className="fidel-review"><ReviewHeader /><PageState kind="error" title="Couldn't load your flashcards" description={deck.error.message} actionLabel="Try again" onAction={() => void deck.refetch()} /></div>;
+    return <div className="fidel-review"><ReviewHeader /><PageState kind="error" title={t("Couldn't load your flashcards")} description={errorText(deck.error, "Please try again.")} actionLabel={t("Try again")} onAction={() => void deck.refetch()} /></div>;
   }
   const pages = deck.data.pages;
   return <FlashcardDeck
@@ -55,7 +56,7 @@ function DeckPage() {
     words={pages.flatMap((page) => page.data)}
     total={pages[0]?.total ?? 0}
     isLoadingMore={deck.isFetchingNextPage}
-    loadMoreError={deck.isFetchNextPageError ? "Some of your flashcards didn't load." : null}
+    loadMoreError={deck.isFetchNextPageError ? t("Some of your flashcards didn't load.") : null}
     onRetryLoadMore={() => void deck.fetchNextPage()}
     onBack={back}
   />;
@@ -88,7 +89,7 @@ function QuizReviewPage() {
       setSession({ course, value: await startReview(getToken, selectedMode, course) });
       void queryClient.invalidateQueries({ queryKey: ["auth", "spaced-reviews", userId] });
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : "Unable to start review.");
+      setActionError(errorText(error, "Unable to start review."));
     } finally {
       setIsStarting(false);
     }
@@ -109,13 +110,13 @@ function QuizReviewPage() {
   }, [begin, overview.data, overview.isPending, start, preferences.isSuccess, mode, languageCode]);
 
   if (preferences.isError) {
-    return <div className="fidel-review"><ReviewHeader /><PageState kind="error" title="Couldn't load your learning language" description={preferences.error.message} actionLabel="Try again" onAction={() => void preferences.refetch()} /></div>;
+    return <div className="fidel-review"><ReviewHeader /><PageState kind="error" title={t("Couldn't load your learning language")} description={errorText(preferences.error, "Please try again.")} actionLabel={t("Try again")} onAction={() => void preferences.refetch()} /></div>;
   }
   if (overview.isPending) {
-    return <div className="fidel-review"><ReviewHeader /><PageState kind="loading" title="Loading your review words" /></div>;
+    return <div className="fidel-review"><ReviewHeader /><PageState kind="loading" title={t("Loading your review words")} /></div>;
   }
   if (overview.isError || !overview.data) {
-    return <div className="fidel-review"><ReviewHeader /><PageState kind="error" title="Couldn't load reviews" description={overview.error?.message ?? "No review data was returned."} actionLabel="Try again" onAction={() => void overview.refetch()} /></div>;
+    return <div className="fidel-review"><ReviewHeader /><PageState kind="error" title={t("Couldn't load reviews")} description={errorText(overview.error, "No review data was returned.")} actionLabel={t("Try again")} onAction={() => void overview.refetch()} /></div>;
   }
 
   const active = session && session.course === languageCode ? session.value : null;
@@ -137,7 +138,7 @@ function QuizReviewPage() {
       variant="quiz"
       languageCode={preferences.data?.learning_language === "am" || preferences.data?.learning_language === "ti" ? preferences.data.learning_language : "om"}
       choiceWords={active.choice_words.map((word) => ({ id: word.id, word: word.text, meaning: word.meaning, amharic: word.amharic, audioUrl: word.audio_url }))}
-      category="Vocabulary quiz"
+      category={t("Vocabulary quiz")}
       initialQuestionIndex={firstUnanswered}
       initialAnswers={answers}
       onBack={() => { setSession(null); void overview.refetch(); void navigate({ to: "/review", search: { start: false } }); }}

@@ -3,7 +3,6 @@ import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerE
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, Eye, EyeOff, LoaderCircle, Pause, RotateCcw, Shuffle, Volume2 } from "lucide-react";
 
-import { topicLabel } from "@/components/homepage-ui/labels";
 import { NoelAside } from "@/components/onboarding/NoelAside";
 import type { DeckWord } from "@/lib/api/reviews";
 import {
@@ -11,6 +10,9 @@ import {
 } from "@/lib/review-deck";
 import "./review.css";
 import "./flashcard-deck.css";
+import { t, tn } from "@/i18n/translate";
+import { amharicLeads, topicText } from "@/i18n/labels";
+import { MeaningOrder } from "@/i18n/parts";
 
 type Props = {
   words: DeckWord[];
@@ -35,22 +37,22 @@ function Listen({ word, playing, onToggle }: { word: DeckWord; playing: boolean;
   return <button
     type="button" className="deck-listen" disabled={!word.audio_url}
     onClick={(event) => { event.stopPropagation(); onToggle(); }}
-    aria-label={!word.audio_url ? "Audio unavailable" : (playing ? "Pause " : "Listen to ") + word.text}
-    title={word.audio_url ? "Listen to pronunciation" : "Audio unavailable"}
+    aria-label={!word.audio_url ? t("Audio unavailable") : playing ? t("Pause {word}", { word: word.text }) : t("Listen to {word}", { word: word.text })}
+    title={word.audio_url ? t("Listen to pronunciation") : t("Audio unavailable")}
   >{playing ? <Pause size={18} aria-hidden="true" /> : <Volume2 size={18} aria-hidden="true" />}</button>;
 }
 
 function Meanings({ word }: { word: DeckWord }) {
   return <dl className="deck-meanings">
-    <div><dt>English</dt><dd>{word.meaning}</dd></div>
-    <div><dt>Amharic</dt><dd lang="am">{word.amharic ?? "Translation unavailable"}</dd></div>
+    <MeaningOrder amharic={word.amharic}><div><dt>{t("English")}</dt><dd>{word.meaning}</dd></div>
+    <div><dt>{t("Amharic")}</dt><dd lang="am">{word.amharic ?? t("Translation unavailable")}</dd></div></MeaningOrder>
   </dl>;
 }
 
 function CardFaces({ word, recall, revealed, playing, onToggleAudio }: {
   word: DeckWord; recall: boolean; revealed: boolean; playing: boolean; onToggleAudio: () => void;
 }) {
-  const topic = <span className="deck-topic">{topicLabel(word.category)}</span>;
+  const topic = <span className="deck-topic">{topicText(word.category)}</span>;
   if (!recall) {
     return <div className="deck-card-inner">
       <div className="deck-face deck-front is-study">
@@ -64,13 +66,13 @@ function CardFaces({ word, recall, revealed, playing, onToggleAudio }: {
     <div className="deck-face deck-front" aria-hidden={revealed} inert={revealed}>
       <div className="deck-face-top">{topic}<Listen word={word} playing={playing} onToggle={onToggleAudio} /></div>
       <h2 className="deck-word">{word.text}</h2>
-      <p className="deck-hint"><RotateCcw size={14} aria-hidden="true" />Tap the card to see the meaning</p>
+      <p className="deck-hint"><RotateCcw size={14} aria-hidden="true" />{t("Tap the card to see the meaning")}</p>
     </div>
     <div className="deck-face deck-back" aria-hidden={!revealed} inert={!revealed}>
       <div className="deck-face-top">{topic}<Listen word={word} playing={playing} onToggle={onToggleAudio} /></div>
       <p className="deck-back-word">{word.text}</p>
-      <p className="deck-back-meaning">{word.meaning}</p>
-      <p className="deck-back-amharic" lang="am">{word.amharic ?? "Amharic translation unavailable"}</p>
+      {amharicLeads(word.amharic) ? <><p className="deck-back-meaning" lang="am">{word.amharic}</p><p className="deck-back-amharic" lang="en">{word.meaning}</p></> : <><p className="deck-back-meaning">{word.meaning}</p>
+      <p className="deck-back-amharic" lang="am">{word.amharic ?? t("Amharic translation unavailable")}</p></>}
     </div>
   </div>;
 }
@@ -138,7 +140,7 @@ export function FlashcardDeck({ words, total, isLoadingMore = false, loadMoreErr
     void player.play().catch(() => {
       if (audio.current !== player) return;
       setPlayingId(null);
-      setAudioError("Couldn’t play " + word.text + ". Try listening again.");
+      setAudioError(t("Couldn’t play {word}. Try listening again.", { word: word.text }));
     });
   }
 
@@ -338,11 +340,11 @@ export function FlashcardDeck({ words, total, isLoadingMore = false, loadMoreErr
   }
 
   if (total === 0 && count === 0) {
-    return <div className="fidel-review"><DeckHeader onBack={onBack} subtitle="No learned words yet" />
+    return <div className="fidel-review"><DeckHeader onBack={onBack} subtitle={t("No learned words yet")} />
       <section className="deck-empty">
-        <h2>Your flashcards will collect here</h2>
-        <NoelAside step={1}>Every word you get right in a lesson or a review becomes a flashcard you can come back to.</NoelAside>
-        <Link to="/Learn" className="review-primary">Start a lesson<ArrowRight size={18} aria-hidden="true" /></Link>
+        <h2>{t("Your flashcards will collect here")}</h2>
+        <NoelAside step={1}>{t("Every word you get right in a lesson or a review becomes a flashcard you can come back to.")}</NoelAside>
+        <Link to="/Learn" className="review-primary">{t("Start a lesson")}<ArrowRight size={18} aria-hidden="true" /></Link>
       </section>
     </div>;
   }
@@ -352,34 +354,34 @@ export function FlashcardDeck({ words, total, isLoadingMore = false, loadMoreErr
 
   return <div className="fidel-review">
     <DeckHeader onBack={onBack} subtitle={learnedWordsLabel(shownTotal)} />
-    <section className="deck" aria-label="Flashcards" onKeyDown={onKeyDown}>
+    <section className="deck" aria-label={t("Flashcards")} onKeyDown={onKeyDown}>
       <div className="deck-toolbar">
         <button
           type="button" role="switch" aria-checked={hideMeaning}
           className={"deck-switch" + (hideMeaning ? " is-on" : "")} onClick={toggleHideMeaning}
         >
           {hideMeaning ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
-          <span>Hide meaning</span>
+          <span>{t("Hide meaning")}</span>
           <span className="deck-switch-track" aria-hidden="true"><span /></span>
         </button>
         <button type="button" className="deck-tool" onClick={shuffle} disabled={count < 2 || shuffling}>
-          <Shuffle size={16} aria-hidden="true" className={shuffling ? "is-spinning" : undefined} />Shuffle
+          <Shuffle size={16} aria-hidden="true" className={shuffling ? "is-spinning" : undefined} />{t("Shuffle")}
         </button>
       </div>
       <div className="deck-progress" aria-hidden="true"><span style={{ transform: `scaleX(${progress})` }} /></div>
       <p className="deck-count" aria-live="polite">
-        {finished ? `All ${count} cards done` : `Card ${Math.min(state.index + 1, count)} of ${shownTotal}`}
-        {isLoadingMore && <span className="deck-count-loading"><LoaderCircle size={12} aria-hidden="true" className="review-spinner" />Loading more</span>}
+        {finished ? t("All {count} cards done", { count }) : t("Card {min} of {shownTotal}", { min: Math.min(state.index + 1, count), shownTotal })}
+        {isLoadingMore && <span className="deck-count-loading"><LoaderCircle size={12} aria-hidden="true" className="review-spinner" />{t("Loading more")}</span>}
       </p>
 
       <div className="deck-stage-clip">
         {finished ? <div className="deck-done" role="status">
           <span className="deck-done-stack" aria-hidden="true"><span /><span /><span /></span>
-          <h2>{isLoadingMore ? "Loading more of your words…" : "You went through every card"}</h2>
-          <p>{count} {count === 1 ? "word" : "words"} reviewed. Shuffle them for a fresh round, or start again from your newest words.</p>
+          <h2>{isLoadingMore ? t("Loading more of your words…") : t("You went through every card")}</h2>
+          <p>{tn(count, "{count} word reviewed. Shuffle them for a fresh round, or start again from your newest words.", "{count} words reviewed. Shuffle them for a fresh round, or start again from your newest words.")}</p>
           <div className="deck-done-actions">
-            <button type="button" className="review-primary" onClick={shuffle} disabled={count < 2}><Shuffle size={18} aria-hidden="true" />Shuffle and go again</button>
-            <button type="button" className="deck-tool" onClick={() => dispatch({ type: "restart" })}><RotateCcw size={16} aria-hidden="true" />Start over</button>
+            <button type="button" className="review-primary" onClick={shuffle} disabled={count < 2}><Shuffle size={18} aria-hidden="true" />{t("Shuffle and go again")}</button>
+            <button type="button" className="deck-tool" onClick={() => dispatch({ type: "restart" })}><RotateCcw size={16} aria-hidden="true" />{t("Start over")}</button>
           </div>
         </div> : <div className={"deck-stage" + (shuffling ? " is-shuffling" : "")}>
           {underCards >= 2 && <div ref={under2Ref} className="deck-under deck-under-2" aria-hidden="true"><span>ፊደል</span></div>}
@@ -393,8 +395,8 @@ export function FlashcardDeck({ words, total, isLoadingMore = false, loadMoreErr
           {current && <div
             key={current.id} ref={cardRef}
             className={"deck-card" + (dragging ? " is-dragging" : "") + (recall ? " is-recall" : "")}
-            tabIndex={0} role="group" aria-roledescription="flashcard"
-            aria-label={`${current.text}. Card ${state.index + 1} of ${shownTotal}.` + (recall ? (state.revealed ? " Meaning shown." : " Press Space to see the meaning.") : "")}
+            tabIndex={0} role="group" aria-roledescription={t("flashcard")}
+            aria-label={[`${current.text}.`, t("Card {index} of {total}.", { index: state.index + 1, total: shownTotal }), recall && (state.revealed ? t("Meaning shown.") : t("Press Space to see the meaning."))].filter(Boolean).join(" ")}
             style={{ transform: `translate3d(${dragX}px,0,0) rotate(${dragX / 18}deg)` }}
             onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={resetDrag}
           >
@@ -406,28 +408,28 @@ export function FlashcardDeck({ words, total, isLoadingMore = false, loadMoreErr
       </div>
 
       {audioError && <p className="review-error" role="alert">{audioError}</p>}
-      {loadMoreError && <p className="review-error" role="alert">{loadMoreError} {onRetryLoadMore && <button type="button" className="review-text-button" onClick={onRetryLoadMore}>Try again</button>}</p>}
+      {loadMoreError && <p className="review-error" role="alert">{loadMoreError} {onRetryLoadMore && <button type="button" className="review-text-button" onClick={onRetryLoadMore}>{t("Try again")}</button>}</p>}
 
       {!finished && <div className="deck-controls">
-        <button type="button" className="deck-nav" onClick={() => move("previous")} disabled={state.index === 0 || shuffling} aria-label="Previous card">
-          <ArrowLeft size={18} aria-hidden="true" /><span>Previous</span>
+        <button type="button" className="deck-nav" onClick={() => move("previous")} disabled={state.index === 0 || shuffling} aria-label={t("Previous card")}>
+          <ArrowLeft size={18} aria-hidden="true" /><span>{t("Previous")}</span>
         </button>
         {recall && <button type="button" className="deck-flip" onClick={flip} disabled={shuffling} aria-expanded={state.revealed}>
-          <RotateCcw size={16} aria-hidden="true" />{state.revealed ? "Flip back" : "Show meaning"}
+          <RotateCcw size={16} aria-hidden="true" />{state.revealed ? t("Flip back") : t("Show meaning")}
         </button>}
-        <button type="button" className="deck-nav is-next" onClick={() => move("next")} disabled={shuffling} aria-label={state.index === count - 1 ? "Finish deck" : "Next card"}>
-          <span>{state.index === count - 1 ? "Finish" : "Next"}</span><ArrowRight size={18} aria-hidden="true" />
+        <button type="button" className="deck-nav is-next" onClick={() => move("next")} disabled={shuffling} aria-label={state.index === count - 1 ? t("Finish deck") : t("Next card")}>
+          <span>{state.index === count - 1 ? t("Finish") : t("Next")}</span><ArrowRight size={18} aria-hidden="true" />
         </button>
       </div>}
-      {!finished && <p className="deck-hint-keys">Swipe or use the arrow keys. {recall ? "Tap or press Space to flip." : "Turn on Hide meaning to test yourself."}</p>}
+      {!finished && <p className="deck-hint-keys">{t("Swipe or use the arrow keys.")} {recall ? t("Tap or press Space to flip.") : t("Turn on Hide meaning to test yourself.")}</p>}
     </section>
   </div>;
 }
 
 function DeckHeader({ onBack, subtitle }: { onBack: () => void; subtitle: string }) {
   return <header className="deck-header">
-    <button type="button" className="deck-return" onClick={onBack}><ArrowLeft size={16} aria-hidden="true" />Review</button>
-    <h1>Your flashcards</h1>
+    <button type="button" className="deck-return" onClick={onBack}><ArrowLeft size={16} aria-hidden="true" />{t("Review")}</button>
+    <h1>{t("Your flashcards")}</h1>
     <p>{subtitle}</p>
   </header>;
 }

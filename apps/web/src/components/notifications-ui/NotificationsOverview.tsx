@@ -12,6 +12,7 @@ import type { UserPreferences } from "@/lib/api/preferences";
 import { buildNotices, noticeKey, type Notice, type NoticeKind } from "@/lib/notification-inbox";
 import "@/components/common-ui/app-ui.css";
 import "./notifications.css";
+import { errorText, t } from "@/i18n/translate";
 
 const icons: Record<NoticeKind, typeof BookOpen> = { goal: BookOpen, streak: Flame, quiz: Library, done: Check };
 
@@ -20,10 +21,10 @@ function NoticeRow({ notice }: { notice: Notice }) {
   const content = <>
     <span className="notice-icon" data-kind={notice.kind}><Icon size={18} aria-hidden="true" /></span>
     <span className="notice-text">
-      <strong>{notice.unread && <span className="sr-only">New. </span>}{notice.title}{notice.unread && <span className="notice-dot" aria-hidden="true" />}</strong>
+      <strong>{notice.unread && <span className="sr-only">{t("New.")} </span>}{notice.title}{notice.unread && <span className="notice-dot" aria-hidden="true" />}</strong>
     </span>
     {notice.action && <span className="notice-action">{notice.action}<ArrowRight size={15} aria-hidden="true" /></span>}
-    {notice.when !== "Today" && <time dateTime={notice.date}>{notice.when}</time>}
+    {notice.when !== t("Today") && <time dateTime={notice.date}>{notice.when}</time>}
   </>;
   return <li data-unread={notice.unread || undefined}>
     {notice.kind === "quiz"
@@ -32,8 +33,7 @@ function NoticeRow({ notice }: { notice: Notice }) {
   </li>;
 }
 
-function NoticeSection({ title, notices }: { title: string; notices: Notice[] }) {
-  const id = `notices-${title.toLowerCase()}`;
+function NoticeSection({ id, title, notices }: { id: string; title: string; notices: Notice[] }) {
   return <section className="settings-section" aria-labelledby={id}>
     <div className="settings-section-title"><h2 id={id}>{title}</h2></div>
     <ul className="notice-list">{notices.map((notice) => <NoticeRow key={notice.key} notice={notice} />)}</ul>
@@ -47,17 +47,17 @@ function ReminderSection({ prefs }: { prefs: Reminders }) {
   const device = usePushDevice();
   const on = remindersOn(prefs);
   return <section className="settings-section" aria-labelledby="notices-reminders">
-    <div className="settings-section-title"><h2 id="notices-reminders">Reminders</h2></div>
+    <div className="settings-section-title"><h2 id="notices-reminders">{t("Reminders")}</h2></div>
     <div className="settings-panel">
       <div className="settings-row">
-        <span>{on ? `Daily reminder at ${prefs.reminder_time}` : "Reminders are off"}</span>
-        <Link to="/settings" className="app-secondary">{on ? "Change" : "Turn on"}</Link>
+        <span>{on ? t("Daily reminder at {reminderTime}", { reminderTime: prefs.reminder_time }) : t("Reminders are off")}</span>
+        <Link to="/settings" className="app-secondary">{on ? t("Change") : t("Turn on")}</Link>
       </div>
       {on && device.checked && !device.enabled && <div className="settings-row">
-        <span>Notifications are off in this browser{!(device.available && device.configured) && <span>{!device.available
-          ? "Push needs a supported browser. On iPhone, open Fidel from your Home Screen."
-          : "They are unavailable right now. Please try again later."}</span>}</span>
-        {device.available && device.configured && <button type="button" className="app-primary" disabled={device.busy} onClick={() => void device.toggle()}>{device.busy ? "Turning on…" : "Turn on"}</button>}
+        <span>{t("Notifications are off in this browser")}{!(device.available && device.configured) && <span>{!device.available
+          ? t("Push needs a supported browser. On iPhone, open Fidel from your Home Screen.")
+          : t("They are unavailable right now. Please try again later.")}</span>}</span>
+        {device.available && device.configured && <button type="button" className="app-primary" disabled={device.busy} onClick={() => void device.toggle()}>{device.busy ? t("Turning on…") : t("Turn on")}</button>}
       </div>}
       {device.error && <p className="app-error" role="alert">{device.error}</p>}
     </div>
@@ -78,15 +78,15 @@ function NoticeFeed({ items }: { items: NotificationInboxItem[] }) {
 
   return <>
     <header className="app-page-title notices-title">
-      <h1>Notifications</h1>
-      {[...today, ...earlier].some((notice) => notice.unread) && <button type="button" className="app-text-link notices-read" onClick={() => setSeenAtOpen(items.map(noticeKey))}><Check size={16} aria-hidden="true" />Mark all read</button>}
+      <h1>{t("Notifications")}</h1>
+      {[...today, ...earlier].some((notice) => notice.unread) && <button type="button" className="app-text-link notices-read" onClick={() => setSeenAtOpen(items.map(noticeKey))}><Check size={16} aria-hidden="true" />{t("Mark all read")}</button>}
     </header>
-    {today.length > 0 && <NoticeSection title="Today" notices={today} />}
-    {earlier.length > 0 && <NoticeSection title="Earlier" notices={earlier} />}
+    {today.length > 0 && <NoticeSection id="notices-today" title={t("Today")} notices={today} />}
+    {earlier.length > 0 && <NoticeSection id="notices-earlier" title={t("Earlier")} notices={earlier} />}
     {!today.length && !earlier.length && <div className="notices-empty">
-      <PageState kind="empty" title="No reminders yet" description={prefs && remindersOn(prefs)
-        ? `Fidel checks in once a day at ${prefs.reminder_time} if you still have words to learn. Your reminders will show up here.`
-        : "Turn on a reminder and Fidel will check in once a day."} />
+      <PageState kind="empty" title={t("No reminders yet")} description={prefs && remindersOn(prefs)
+        ? t("Fidel checks in once a day at {reminderTime} if you still have words to learn. Your reminders will show up here.", { reminderTime: prefs.reminder_time })
+        : t("Turn on a reminder and Fidel will check in once a day.")} />
     </div>}
     {prefs && <ReminderSection prefs={prefs} />}
   </>;
@@ -96,9 +96,9 @@ export default function NotificationsOverview() {
   const inbox = useNotificationInbox();
   if (inbox.data) return <div className="fidel-notifications"><NoticeFeed items={inbox.data.items} /></div>;
   return <div className="fidel-notifications">
-    <header className="app-page-title"><h1>Notifications</h1></header>
+    <header className="app-page-title"><h1>{t("Notifications")}</h1></header>
     {inbox.isError
-      ? <PageState kind="error" title="Couldn’t load your notifications" description={inbox.error.message} actionLabel="Try again" onAction={() => void inbox.refetch()} />
-      : <PageState kind="loading" title="Loading your notifications" />}
+      ? <PageState kind="error" title={t("Couldn’t load your notifications")} description={errorText(inbox.error, "Please try again.")} actionLabel={t("Try again")} onAction={() => void inbox.refetch()} />
+      : <PageState kind="loading" title={t("Loading your notifications")} />}
   </div>;
 }

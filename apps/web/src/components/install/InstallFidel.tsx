@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Download } from "lucide-react";
 import "./install.css";
+import { t } from "@/i18n/translate";
 
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -61,10 +62,10 @@ export function InstallFidelProvider({ children }: { children: ReactNode }) {
 }
 
 function manualInstructions() {
-  if (typeof navigator === "undefined") return "Use your browser’s menu to add Fidel to your device.";
-  if (/iPad|iPhone|iPod/.test(navigator.userAgent)) return "In Safari, tap Share, then Add to Home Screen.";
-  if (/Android/.test(navigator.userAgent)) return "Open your browser menu, then choose Install app or Add to Home screen.";
-  return "Use the install icon in your browser’s address bar, or choose Install Fidel from its menu.";
+  if (typeof navigator === "undefined") return t("Use your browser’s menu to add Fidel to your device.");
+  if (/iPad|iPhone|iPod/.test(navigator.userAgent)) return t("In Safari, tap Share, then Add to Home Screen.");
+  if (/Android/.test(navigator.userAgent)) return t("Open your browser menu, then choose Install app or Add to Home screen.");
+  return t("Use the install icon in your browser’s address bar, or choose Install Fidel from its menu.");
 }
 
 export function InstallFidel({ className = "", buttonClassName = "app-secondary" }: { className?: string; buttonClassName?: string }) {
@@ -78,7 +79,7 @@ export function InstallFidel({ className = "", buttonClassName = "app-secondary"
       if (prompt) void requestInstall();
       else setShowHelp((current) => !current);
     }} aria-expanded={prompt ? undefined : showHelp}>
-      <Download size={17} aria-hidden="true" />Install Fidel
+      <Download size={17} aria-hidden="true" />{t("Install Fidel")}
     </button>
     {showHelp && !prompt && <p role="status" className="install-fidel-help">{manualInstructions()}</p>}
   </div>;

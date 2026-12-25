@@ -6,6 +6,8 @@ import { NoelGuide } from "@/components/onboarding/NoelGuide";
 import { studyWeek } from "@/lib/weekly-streak";
 import { celebrationKey, celebrationMilestone, milestoneCopy, milestoneTrack, shareText, type StreakMilestone } from "@/lib/streak-celebration";
 import "./streak-celebration.css";
+import { t } from "@/i18n/translate";
+import { studyDayLabel } from "@/i18n/labels";
 
 type Props = {
   userId: string | null | undefined;
@@ -83,9 +85,9 @@ export function StreakCelebrationDialog({ milestone, activity, language, onClose
     try {
       if (navigator.share) { await navigator.share({ title: "Fidel", text, url: window.location.origin }); return; }
       await navigator.clipboard.writeText(`${text} ${window.location.origin}`);
-      setShareNote("Copied. Paste it anywhere to share.");
+      setShareNote(t("Copied. Paste it anywhere to share."));
     } catch (error) {
-      if ((error as DOMException)?.name !== "AbortError") setShareNote("Couldn’t share from this browser.");
+      if ((error as DOMException)?.name !== "AbortError") setShareNote(t("Couldn’t share from this browser."));
     }
   };
 
@@ -99,7 +101,7 @@ export function StreakCelebrationDialog({ milestone, activity, language, onClose
   >
     <div className="streak-card">
       <span className="streak-weave" aria-hidden="true" />
-      <button type="button" className="streak-close" onClick={() => dialog.current?.close()} aria-label="Close"><X size={22} aria-hidden="true" /></button>
+      <button type="button" className="streak-close" onClick={() => dialog.current?.close()} aria-label={t("Close")}><X size={22} aria-hidden="true" /></button>
 
       <div className="streak-hero" aria-hidden="true">
         <span className="streak-ring" />
@@ -108,25 +110,25 @@ export function StreakCelebrationDialog({ milestone, activity, language, onClose
         <span className="streak-noel"><NoelGuide step={copy.noelStep} /></span>
       </div>
 
-      <p className="streak-tag">{copy.tag}</p>
-      <h2 id="streak-celebration-title" className="streak-title">{milestone} day streak!</h2>
-      <p id="streak-celebration-line" className="streak-quote"><strong>Noel</strong>{copy.line(language)}</p>
+      <p className="streak-tag">{t(copy.tag)}</p>
+      <h2 id="streak-celebration-title" className="streak-title">{t("{milestone} day streak!", { milestone })}</h2>
+      <p id="streak-celebration-line" className="streak-quote"><strong>{t("Noel")}</strong>{copy.line(language)}</p>
 
-      {week.length > 0 && <ol className="streak-week" aria-label="This week’s study">
-        {week.map((day, index) => <li key={day.date} className={`streak-day streak-day--${day.state}${day.isToday ? " streak-day--today" : ""}`} style={{ "--i": index } as CSSProperties} aria-label={`${day.fullLabel}: ${day.state === "studied" ? "studied" : "not studied"}`}>
-          <span className="streak-day-mark" aria-hidden="true" /><span aria-hidden="true">{day.label.charAt(0)}</span>
+      {week.length > 0 && <ol className="streak-week" aria-label={t("This week’s study")}>
+        {week.map((day, index) => <li key={day.date} className={`streak-day streak-day--${day.state}${day.isToday ? " streak-day--today" : ""}`} style={{ "--i": index } as CSSProperties} aria-label={studyDayLabel(day, day.state === "studied" ? t("studied") : t("not studied"))}>
+          <span className="streak-day-mark" aria-hidden="true" /><span aria-hidden="true">{t(day.label).charAt(0)}</span>
         </li>)}
       </ol>}
 
-      <div className="streak-track" role="img" aria-label={track.next ? `Milestones: next is ${track.next} days` : "Every milestone reached"}>
+      <div className="streak-track" role="img" aria-label={track.next ? t("Milestones: next is {next} days", { next: track.next }) : t("Every milestone reached")}>
         <div className="streak-track-line" aria-hidden="true"><span style={{ "--progress": track.progress } as CSSProperties} /></div>
         <ol aria-hidden="true">{track.stops.map((stop) => <li key={stop.days} className={`streak-stop streak-stop--${stop.state}`}><span />{stop.days}</li>)}</ol>
-        <p aria-hidden="true">{track.next ? `Next stop: ${track.next} days` : "Every milestone reached"}</p>
+        <p aria-hidden="true">{track.next ? t("Next stop: {next} days", { next: track.next }) : t("Every milestone reached")}</p>
       </div>
 
       <div className="streak-actions">
-        <button ref={primary} type="button" className="streak-primary" onClick={() => dialog.current?.close()}>Keep going</button>
-        <button type="button" className="streak-secondary" onClick={() => void share()}>Share my streak</button>
+        <button ref={primary} type="button" className="streak-primary" onClick={() => dialog.current?.close()}>{t("Keep going")}</button>
+        <button type="button" className="streak-secondary" onClick={() => void share()}>{t("Share my streak")}</button>
         <p className="streak-share-note" role="status">{shareNote}</p>
       </div>
     </div>

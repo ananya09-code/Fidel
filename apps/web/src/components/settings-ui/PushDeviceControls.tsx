@@ -1,5 +1,6 @@
 import { LoaderCircle } from "lucide-react";
 import { usePushDevice } from "@/hooks/use-push-device";
+import { t } from "@/i18n/translate";
 
 export function PushDeviceControls({
   variant = "settings",
@@ -12,25 +13,22 @@ export function PushDeviceControls({
   if (variant === "onboarding")
     return (
       <div className="onboarding-reminders">
-        <h2>Keep your words close.</h2>
+        <h2>{t("Keep your words close.")}</h2>
         <p>
-          Get a nudge for your daily word goal, due quizzes and your learning
-          streak. You can choose which reminders to receive in Settings.
+          {t("Get a nudge for your daily word goal, due quizzes and your learning streak. You can choose which reminders to receive in Settings.")}
         </p>
         {checked &&
           (enabled ? (
             <p className="onboarding-reminders-on" role="status">
-              Reminders are on for this device.
+              {t("Reminders are on for this device.")}
             </p>
           ) : !available ? (
             <p className="onboarding-reminders-note">
-              Push needs a supported browser. On iPhone, add Fidel to your Home
-              Screen first.
+              {t("Push needs a supported browser. On iPhone, add Fidel to your Home Screen first.")}
             </p>
           ) : !configured ? (
             <p className="onboarding-reminders-note">
-              Reminders are unavailable right now. You can try again in
-              Settings.
+              {t("Reminders are unavailable right now. You can try again in Settings.")}
             </p>
           ) : null)}
         {!enabled && (
@@ -47,10 +45,10 @@ export function PushDeviceControls({
                   className="app-spinner"
                   aria-hidden="true"
                 />
-                Enabling…
+                {t("Enabling…")}
               </>
             ) : (
-              "Enable reminders"
+              t("Enable reminders")
             )}
           </button>
         )}
@@ -60,7 +58,7 @@ export function PushDeviceControls({
           </p>
         )}
         <p className="onboarding-reminders-note">
-          You can start learning without enabling reminders.
+          {t("You can start learning without enabling reminders.")}
         </p>
       </div>
     );
@@ -68,20 +66,20 @@ export function PushDeviceControls({
   return (
     <section className="settings-section">
       <div className="settings-section-title">
-        <h2>Notifications</h2>
+        <h2>{t("Notifications")}</h2>
       </div>
       <div className="settings-panel">
         <div className="settings-row">
           <span>
-            This device
+            {t("This device")}
             <span>
               {!available
-                ? "Push needs a supported browser. On iPhone, open Fidel from your Home Screen."
+                ? t("Push needs a supported browser. On iPhone, open Fidel from your Home Screen.")
                 : !configured
-                  ? "Notifications are not configured on the server yet."
+                  ? t("Notifications are not configured on the server yet.")
                   : enabled
-                    ? "Fidel can remind you on this device."
-                    : "Choose which reminders you want above, then enable them here."}
+                    ? t("Fidel can remind you on this device.")
+                    : t("Choose which reminders you want above, then enable them here.")}
             </span>
           </span>
           <button
@@ -90,7 +88,7 @@ export function PushDeviceControls({
             disabled={!available || !configured || busy}
             onClick={() => void toggle()}
           >
-            {busy ? "Updating…" : enabled ? "Turn off" : "Enable notifications"}
+            {busy ? t("Updating…") : enabled ? t("Turn off") : t("Enable notifications")}
           </button>
         </div>
         {error && (

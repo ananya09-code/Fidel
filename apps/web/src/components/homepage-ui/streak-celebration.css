@@ -1,5 +1,7 @@
 @font-face { font-family: "Fidel Streak Serif"; src: url("/landing/merriweather-1.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 @font-face { font-family: "Fidel Streak Ethiopic"; src: url("/landing/noto-serif-ethiopic.woff2") format("woff2"); font-display: swap; }
+/* The same family in Ethiopic letters, for headings in Amharic. */
+@font-face { font-family: "Fidel Streak Serif"; src: url("/landing/noto-serif-ethiopic.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+1200-139F, U+2D80-2DDF, U+AB00-AB2F; }
 
 /* Streak milestone: a centred card on desktop, the whole screen on phones. */
 .streak-celebration {

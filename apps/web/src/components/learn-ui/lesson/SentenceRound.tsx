@@ -7,6 +7,8 @@ import { bankOrder } from "./sentence-plan";
 import { sentenceQueryKey, submitSentenceAnswer, type SentenceAnswerResult, type SentenceExercise } from "@/lib/api/sentences";
 import "./lesson.css";
 import "./sentence-round.css";
+import { errorText, t } from "@/i18n/translate";
+import { amharicLeads } from "@/i18n/labels";
 
 type Rects = Map<string, DOMRect>;
 
@@ -19,7 +21,7 @@ const reducedMotion = () => typeof window !== "undefined" && window.matchMedia?.
  * Build a sentence from word tiles. Tiles glide between the word bank and the
  * answer line so the learner sees each word take its place.
  */
-export function SentenceRound({ exercise, character, onContinue, onBuilt, kicker = "Practice · Use your words", progress = "Sentence", continueLabel = "Continue practice" }: {
+export function SentenceRound({ exercise, character, onContinue, onBuilt, kicker = t("Practice · Use your words"), progress = t("Sentence"), continueLabel = t("Continue practice") }: {
   exercise: SentenceExercise;
   character: CastMember;
   onContinue: () => void;
@@ -92,7 +94,7 @@ export function SentenceRound({ exercise, character, onContinue, onBuilt, kicker
       setPlaying(true);
     } catch {
       setPlaying(false);
-      setError("Audio couldn't play. You can still build the sentence.");
+      setError(t("Audio couldn't play. You can still build the sentence."));
     }
   }
 
@@ -114,7 +116,7 @@ export function SentenceRound({ exercise, character, onContinue, onBuilt, kicker
         );
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Couldn't save this sentence. Try again.");
+      setError(errorText(cause, "Couldn't save this sentence. Try again."));
     } finally {
       setSaving(false);
     }
@@ -122,26 +124,28 @@ export function SentenceRound({ exercise, character, onContinue, onBuilt, kicker
 
   return <div className="fidel-study study-sentence-round">
     <header className="study-header"><span>{kicker}</span><span>{progress}</span></header>
-    <h1>Build a sentence</h1>
+    <h1>{t("Build a sentence")}</h1>
     <div className="study-sentence-scene">
       <img src={character.image} alt="" width={116} height={140} />
       <div className="study-sentence-speech">
-        <span>{character.name} says</span>
-        <strong>{exercise.meaning ?? "Listen and put the words in order."}</strong>
-        {exercise.meaning_amharic && exercise.language_code !== "am" && <span lang="am">{exercise.meaning_amharic}</span>}
-        {exercise.audio_url && <button type="button" onClick={() => void play()} disabled={playing}><Volume2 size={18} aria-hidden="true" />{playing ? "Playing…" : "Listen to the sentence"}</button>}
+        <span>{t("{name} says", { name: character.name })}</span>
+        {exercise.language_code !== "am" && exercise.meaning && amharicLeads(exercise.meaning_amharic)
+          ? <><strong lang="am">{exercise.meaning_amharic}</strong><span lang="en">{exercise.meaning}</span></>
+          : <><strong>{exercise.meaning ?? t("Listen and put the words in order.")}</strong>
+            {exercise.meaning_amharic && exercise.language_code !== "am" && <span lang="am">{exercise.meaning_amharic}</span>}</>}
+        {exercise.audio_url && <button type="button" onClick={() => void play()} disabled={playing}><Volume2 size={18} aria-hidden="true" />{playing ? t("Playing…") : t("Listen to the sentence")}</button>}
       </div>
     </div>
-    <p className="study-sentence-instruction" id={`${exercise.id}-instruction`}>Tap the words in the order you would say them.</p>
-    <div ref={answerLine} className={`study-sentence-answer${built ? " is-built" : ""}`} role="group" aria-label="Your sentence" aria-describedby={`${exercise.id}-instruction`}>
-      {selected.length === 0 && <span className="study-sentence-placeholder">Your sentence will appear here</span>}
+    <p className="study-sentence-instruction" id={`${exercise.id}-instruction`}>{t("Tap the words in the order you would say them.")}</p>
+    <div ref={answerLine} className={`study-sentence-answer${built ? " is-built" : ""}`} role="group" aria-label={t("Your sentence")} aria-describedby={`${exercise.id}-instruction`}>
+      {selected.length === 0 && <span className="study-sentence-placeholder">{t("Your sentence will appear here")}</span>}
       {selected.map((id, index) => {
         const tile = tiles.find((item) => item.id === id)!;
         return <button type="button" key={id} ref={register(`answer:${id}`)} lang={exercise.language_code} style={{ "--tile-index": index } as CSSProperties}
-          disabled={saving || built} onClick={() => arrange(selected.filter((item) => item !== id))} aria-label={`Remove ${tile.text}`}>{tile.text}</button>;
+          disabled={saving || built} onClick={() => arrange(selected.filter((item) => item !== id))} aria-label={t("Remove {text}", { text: tile.text })}>{tile.text}</button>;
       })}
     </div>
-    <div className="study-sentence-bank" role="group" aria-label="Word bank">
+    <div className="study-sentence-bank" role="group" aria-label={t("Word bank")}>
       {bank.map((tile) => {
         const used = selected.includes(tile.id);
         return <button type="button" key={tile.id} ref={register(`bank:${tile.id}`)} lang={exercise.language_code} className={used ? "is-used" : undefined}
@@ -151,8 +155,8 @@ export function SentenceRound({ exercise, character, onContinue, onBuilt, kicker
     </div>
     <div aria-live="polite">
       {result && <div className={`study-sentence-feedback ${result.is_correct ? "is-correct" : "is-try-again"}`} role="status">
-        <strong>{result.is_correct ? "You built it." : "Almost. Try another order."}</strong>
-        {result.is_correct ? <span lang={exercise.language_code}>{result.sentence}</span> : result.hint && <span>{result.hint}</span>}
+        <strong>{result.is_correct ? t("You built it.") : t("Almost. Try another order.")}</strong>
+        {result.is_correct ? <span lang={exercise.language_code}>{result.sentence}</span> : result.hint && <span>{t(result.hint)}</span>}
       </div>}
     </div>
     {error && <p className="study-error" role="alert">{error}</p>}
@@ -161,10 +165,10 @@ export function SentenceRound({ exercise, character, onContinue, onBuilt, kicker
         <span />
         <button type="button" className="study-primary" onClick={onContinue} autoFocus>{continueLabel}<ArrowRight size={18} aria-hidden="true" /></button>
       </> : <>
-        <button type="button" className="study-text-button" disabled={saving} onClick={onContinue}>Skip for now</button>
-        <button type="button" className="study-primary" disabled={saving || selected.length !== tiles.length} onClick={() => void check()}>{saving ? "Saving…" : "Check"}<ArrowRight size={18} aria-hidden="true" /></button>
+        <button type="button" className="study-text-button" disabled={saving} onClick={onContinue}>{t("Skip for now")}</button>
+        <button type="button" className="study-primary" disabled={saving || selected.length !== tiles.length} onClick={() => void check()}>{saving ? t("Saving…") : t("Check")}<ArrowRight size={18} aria-hidden="true" /></button>
       </>}
     </div>
-    {exercise.audio_url && <audio ref={audio} src={exercise.audio_url} preload="none" onEnded={() => setPlaying(false)} onError={() => { setPlaying(false); setError("Audio couldn't play. You can still build the sentence."); }} />}
+    {exercise.audio_url && <audio ref={audio} src={exercise.audio_url} preload="none" onEnded={() => setPlaying(false)} onError={() => { setPlaying(false); setError(t("Audio couldn't play. You can still build the sentence.")); }} />}
   </div>;
 }

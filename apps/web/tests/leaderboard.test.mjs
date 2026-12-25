@@ -2,21 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
-  initials, isLeaderboardPeriod, leaderboardEnabled, myRowMessage, noelLine,
-  podiumOrder, resetLabel, shouldPinMe, streakLabel, wordsLabel,
+  initials, isLeaderboardPeriod, leaderboardEnabled, podiumOrder, shouldPinMe,
 } from "../src/lib/leaderboard.ts";
+import { myRowMessage, noelLine, resetLabel } from "../src/lib/leaderboard-copy.ts";
 
 test("initials work for Latin and Ethiopic names", () => {
   assert.equal(initials("Selam T."), "ST");
   assert.equal(initials("ሰላም ተ."), "ሰተ");
   assert.equal(initials("  "), "F");
-});
-
-test("word and streak labels", () => {
-  assert.equal(wordsLabel(1), "1 word");
-  assert.equal(wordsLabel(12), "12 words");
-  assert.equal(streakLabel(0), "");
-  assert.equal(streakLabel(4), "4-day streak");
 });
 
 test("only known periods are accepted from the URL", () => {
@@ -50,7 +43,7 @@ test("own-row messages stay encouraging", () => {
     myRowMessage({ rank: null, words_learned: 0, in_entries: false, visibility: "everyone" }, "week"),
     myRowMessage({ rank: 300, words_learned: 1, in_entries: false, visibility: "everyone" }, "all_time"),
   ];
-  assert.equal(messages[0], "You're hidden. 4 words learned this week.");
+  assert.equal(messages[0], "You’re hidden. 4 words learned this week.");
   assert.equal(messages[1], "Learn your first word this week to join the board.");
   assert.equal(messages[2], "1 word learned. Keep going!");
   for (const message of [...messages, noelLine(0, "week"), noelLine(5, "week"), noelLine(5, "all_time")]) {

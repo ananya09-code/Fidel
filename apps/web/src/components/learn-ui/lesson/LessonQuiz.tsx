@@ -5,7 +5,6 @@ import { useQuery } from "@tanstack/react-query";
 import type { FlashcardWord } from "./Flashcard";
 import { ArrowLeft, ArrowRight, Check, LoaderCircle, RotateCcw, X } from "lucide-react";
 import { NoelAside } from "@/components/onboarding/NoelAside";
-import { topicLabel } from "@/components/homepage-ui/labels";
 import { NoelGuide } from "@/components/onboarding/NoelGuide";
 import { lessonCompleteLine } from "@/lib/noel";
 import { MatchingRound } from "./MatchingRound";
@@ -20,10 +19,13 @@ import { playFeedbackHaptic } from "@/lib/feedback-haptics";
 import { getSentenceExercises, sentenceQueryKey, type SentenceExercise } from "@/lib/api/sentences";
 import { SentenceRound } from "./SentenceRound";
 import { RetryRound } from "./RetryRound";
-import { hasPassed, roundResultCopy } from "@/lib/pass-mark";
+import { hasPassed } from "@/lib/pass-mark";
 import { sentenceUnlockedBy } from "./sentence-plan";
 import { createAnswerSaveQueue, type SaveQueueState } from "./answer-save-queue";
 import "./lesson.css";
+import { errorText, t, tn } from "@/i18n/translate";
+import { amharicLeads, resultCopy, topicText } from "@/i18n/labels";
+import { MeaningOrder } from "@/i18n/parts";
 
 type LessonQuizProps = {
   words: FlashcardWord[];
@@ -63,7 +65,7 @@ export function LessonQuiz({
   words,
   choiceWords,
   variant = "practice",
-  category = "Practice",
+  category = t("Practice"),
   languageCode = "om",
   initialQuestionIndex = 0,
   initialAnswers = {},
@@ -230,7 +232,7 @@ export function LessonQuiz({
         playFeedbackSound("complete", soundEnabled, soundVolume);
         playFeedbackHaptic("complete", hapticsEnabled);
       } catch (error) {
-        setSaveError(error instanceof Error ? error.message : "Unable to complete this lesson.");
+        setSaveError(errorText(error, "Unable to complete this lesson."));
       } finally {
         setIsSaving(false);
       }
@@ -255,7 +257,7 @@ export function LessonQuiz({
 
 
   if (!questions.length) {
-    return <div className="fidel-study"><section className="study-milestone"><NoelAside step={1}>Your first practice will be here once you have words to learn.</NoelAside><h1>Nothing to practise yet</h1><p>Explore some words before starting your practice.</p><button type="button" className="study-primary" onClick={onBack}>Back to learning</button></section></div>;
+    return <div className="fidel-study"><section className="study-milestone"><NoelAside step={1}>{t("Your first practice will be here once you have words to learn.")}</NoelAside><h1>{t("Nothing to practise yet")}</h1><p>{t("Explore some words before starting your practice.")}</p><button type="button" className="study-primary" onClick={onBack}>{t("Back to learning")}</button></section></div>;
   }
 
   // Saved lessons have a pass mark; the quiz and preview flows do not.
@@ -268,19 +270,18 @@ export function LessonQuiz({
     }
     const passed = hasPassed(score, questions.length);
     const mayContinue = passed || retryCleared;
-    const copy = roundResultCopy(score, questions.length, retryCleared);
-    const missedCount = missedWords.length === 1 ? "1 word" : `${missedWords.length} words`;
-    return <div className="fidel-study"><section className="study-milestone">
-      {lessonCompleted && mayContinue && <div className="study-lesson-noel"><span className="study-lesson-noel-figure" aria-hidden="true"><NoelGuide step={5} /></span><p><strong>Noel</strong>{lessonCompleteLine(topicLabel(category), lessonWordCount)}</p></div>}
+    const copy = resultCopy(score, questions.length, retryCleared);
+        return <div className="fidel-study"><section className="study-milestone">
+      {lessonCompleted && mayContinue && <div className="study-lesson-noel"><span className="study-lesson-noel-figure" aria-hidden="true"><NoelGuide step={5} /></span><p><strong>{t("Noel")}</strong>{lessonCompleteLine(topicText(category), lessonWordCount)}</p></div>}
       <h1>{copy.title}</h1>
       {copy.detail && <p>{copy.detail}</p>}
-      {!retryCleared && <dl className="study-results"><div><dt>Correct</dt><dd>{score}/{questions.length}</dd></div><div><dt>Accuracy</dt><dd>{accuracy}%</dd></div><div><dt>To revisit</dt><dd>{missedWords.length}</dd></div></dl>}
-      {missedWords.length > 0 && !retryCleared && <section className="study-missed"><h2>{passed ? "Words to revisit" : "Right answers"}</h2><ul>{missedWords.map((word) => <li key={word.id}><strong>{word.word}</strong><span>{word.meaning}<span lang="am">{word.amharic ?? "Amharic translation unavailable"}</span></span></li>)}</ul></section>}
+      {!retryCleared && <dl className="study-results"><div><dt>{t("Correct")}</dt><dd>{score}/{questions.length}</dd></div><div><dt>{t("Accuracy")}</dt><dd>{accuracy}%</dd></div><div><dt>{t("To revisit")}</dt><dd>{missedWords.length}</dd></div></dl>}
+      {missedWords.length > 0 && !retryCleared && <section className="study-missed"><h2>{passed ? t("Words to revisit") : t("Right answers")}</h2><ul>{missedWords.map((word) => <li key={word.id}><strong>{word.word}</strong><span>{word.meaning}<span lang="am">{word.amharic ?? t("Amharic translation unavailable")}</span></span></li>)}</ul></section>}
       <div className="study-milestone-actions">
-        {!mayContinue && <button type="button" className="study-primary" onClick={() => setRetrying(true)}><RotateCcw size={16} aria-hidden="true" />Retry {missedCount}</button>}
-        {mayContinue && remainingWordCount > 0 && onContinue && <button type="button" className="study-primary" onClick={onContinue}>Continue lesson ({remainingWordCount} left)<ArrowRight size={18} aria-hidden="true" /></button>}
-        {passed && !retryCleared && missedWords.length > 0 && <button type="button" className="study-secondary" onClick={() => setRetrying(true)}><RotateCcw size={16} aria-hidden="true" />Retry {missedCount}</button>}
-        <button type="button" className={mayContinue && remainingWordCount === 0 ? "study-primary" : "study-text-button"} onClick={onBack}>Back to learning</button>
+        {!mayContinue && <button type="button" className="study-primary" onClick={() => setRetrying(true)}><RotateCcw size={16} aria-hidden="true" />{tn(missedWords.length, "Retry {count} word", "Retry {count} words")}</button>}
+        {mayContinue && remainingWordCount > 0 && onContinue && <button type="button" className="study-primary" onClick={onContinue}>{t("Continue lesson ({remainingWordCount} left)", { remainingWordCount })}<ArrowRight size={18} aria-hidden="true" /></button>}
+        {passed && !retryCleared && missedWords.length > 0 && <button type="button" className="study-secondary" onClick={() => setRetrying(true)}><RotateCcw size={16} aria-hidden="true" />{tn(missedWords.length, "Retry {count} word", "Retry {count} words")}</button>}
+        <button type="button" className={mayContinue && remainingWordCount === 0 ? "study-primary" : "study-text-button"} onClick={onBack}>{t("Back to learning")}</button>
       </div>
     </section></div>;
   }
@@ -288,17 +289,17 @@ export function LessonQuiz({
   if (finished) {
     return <div className={"fidel-study" + (variant === "quiz" ? " is-quiz" : "")}><section className="study-milestone">
       {variant !== "quiz" && lessonCompleted
-        ? <div className="study-lesson-noel"><span className="study-lesson-noel-figure" aria-hidden="true"><NoelGuide step={5} /></span><p><strong>Noel</strong>{lessonCompleteLine(topicLabel(category), lessonWordCount)}</p></div>
-        : <NoelAside step={5} className="study-result-noel">{variant === "quiz" ? resultSaved ? "Your quiz is saved. Come back when more words are ready." : "You finished this quiz." : resultSaved ? "This practice is saved. Keep going when you’re ready." : "Practice finished. Keep going when you’re ready."}</NoelAside>}
-      <h1>{variant === "quiz" ? "Quiz complete." : lessonCompleted ? "Lesson complete." : score === questions.length ? "Every word remembered." : "A little more familiar."}</h1>
-      <p>{variant === "quiz" ? score === questions.length ? "A perfect score. You remembered every word." : resultSaved ? "Your score is saved. Words you missed will return for another quiz." : "Words you missed are listed below." : score === questions.length ? "You recalled every word in this practice." : "Keep coming back. Familiarity grows with practice."}</p>
-      <dl className="study-results"><div><dt>Correct</dt><dd>{score}/{questions.length}</dd></div><div><dt>Accuracy</dt><dd>{accuracy}%</dd></div><div><dt>To revisit</dt><dd>{missedWords.length}</dd></div></dl>
-      {missedWords.length > 0 && <section className="study-missed"><h2>Words to revisit</h2><ul>{missedWords.map((word) => <li key={word.id}><strong>{word.word}</strong><span>{word.meaning}<span lang="am">{word.amharic ?? "Amharic translation unavailable"}</span></span></li>)}</ul></section>}
+        ? <div className="study-lesson-noel"><span className="study-lesson-noel-figure" aria-hidden="true"><NoelGuide step={5} /></span><p><strong>{t("Noel")}</strong>{lessonCompleteLine(topicText(category), lessonWordCount)}</p></div>
+        : <NoelAside step={5} className="study-result-noel">{variant === "quiz" ? resultSaved ? t("Your quiz is saved. Come back when more words are ready.") : t("You finished this quiz.") : resultSaved ? t("This practice is saved. Keep going when you’re ready.") : t("Practice finished. Keep going when you’re ready.")}</NoelAside>}
+      <h1>{variant === "quiz" ? t("Quiz complete.") : lessonCompleted ? t("Lesson complete.") : score === questions.length ? t("Every word remembered.") : t("A little more familiar.")}</h1>
+      <p>{variant === "quiz" ? score === questions.length ? t("A perfect score. You remembered every word.") : resultSaved ? t("Your score is saved. Words you missed will return for another quiz.") : t("Words you missed are listed below.") : score === questions.length ? t("You recalled every word in this practice.") : t("Keep coming back. Familiarity grows with practice.")}</p>
+      <dl className="study-results"><div><dt>{t("Correct")}</dt><dd>{score}/{questions.length}</dd></div><div><dt>{t("Accuracy")}</dt><dd>{accuracy}%</dd></div><div><dt>{t("To revisit")}</dt><dd>{missedWords.length}</dd></div></dl>
+      {missedWords.length > 0 && <section className="study-missed"><h2>{t("Words to revisit")}</h2><ul>{missedWords.map((word) => <li key={word.id}><strong>{word.word}</strong><span>{word.meaning}<span lang="am">{word.amharic ?? t("Amharic translation unavailable")}</span></span></li>)}</ul></section>}
       <div className="study-milestone-actions">
-        {remainingWordCount > 0 && onContinue && <button type="button" className="study-primary" onClick={onContinue}>Continue lesson ({remainingWordCount} left)<ArrowRight size={18} aria-hidden="true" /></button>}
-        {missedWords.length > 0 && onRetryMissed && <button type="button" className="study-secondary" onClick={() => onRetryMissed(missedWords)}><RotateCcw size={16} aria-hidden="true" />Practise missed words</button>}
-        {!onAnswer && <button type="button" className="study-secondary" onClick={restartQuiz}>Try again</button>}
-        <button type="button" className="study-secondary" onClick={onBack}>{variant === "quiz" ? "Back to review" : "Back to learning"}</button>
+        {remainingWordCount > 0 && onContinue && <button type="button" className="study-primary" onClick={onContinue}>{t("Continue lesson ({remainingWordCount} left)", { remainingWordCount })}<ArrowRight size={18} aria-hidden="true" /></button>}
+        {missedWords.length > 0 && onRetryMissed && <button type="button" className="study-secondary" onClick={() => onRetryMissed(missedWords)}><RotateCcw size={16} aria-hidden="true" />{t("Practise missed words")}</button>}
+        {!onAnswer && <button type="button" className="study-secondary" onClick={restartQuiz}>{t("Try again")}</button>}
+        <button type="button" className="study-secondary" onClick={onBack}>{variant === "quiz" ? t("Back to review") : t("Back to learning")}</button>
       </div>
     </section></div>;
   }
@@ -307,8 +308,8 @@ export function LessonQuiz({
 
   const saveNotice = <>
     {saveState.failed > 0 && !saveError && <p className="study-error" role="alert">
-      {saveState.failed === 1 ? "An answer hasn't been saved yet." : `${saveState.failed} answers haven't been saved yet.`} {saveState.error}{" "}
-      <button type="button" className="study-text-button" onClick={() => saveQueue.current!.retryFailed()}>Try again</button>
+      {tn(saveState.failed, "An answer hasn't been saved yet.", "{count} answers haven't been saved yet.")} {saveState.error && errorText(new Error(saveState.error), "Please try again.")}{" "}
+      <button type="button" className="study-text-button" onClick={() => saveQueue.current!.retryFailed()}>{t("Try again")}</button>
     </p>}
     {saveError && <p className="study-error" role="alert">{saveError}</p>}
   </>;
@@ -322,11 +323,11 @@ export function LessonQuiz({
     const roundWords = matching.map(index => questions[index].word);
     const nextIndex = matching[matching.length - 1] + 1;
     return <div className={"fidel-study" + (variant === "quiz" ? " is-quiz" : "")}>
-      <header className="study-header"><button type="button" className="study-text-button" onClick={onBack}><ArrowLeft size={18} aria-hidden="true" />{variant === "quiz" ? "Save & exit quiz" : "Exit practice"}</button><span>{topicLabel(category)}</span></header>
-      <div className="study-progress-label"><h1>Match the pairs</h1><span>{Object.keys(answers).length} / {questions.length} answered</span></div>
-      <progress className="study-progress" value={Object.keys(answers).length} max={questions.length} aria-label={variant === "quiz" ? "Saved quiz answers" : "Saved practice answers"} />
+      <header className="study-header"><button type="button" className="study-text-button" onClick={onBack}><ArrowLeft size={18} aria-hidden="true" />{variant === "quiz" ? t("Save & exit quiz") : t("Exit practice")}</button><span>{topicText(category)}</span></header>
+      <div className="study-progress-label"><h1>{t("Match the pairs")}</h1><span>{t("{count} / {count2} answered", { count: Object.keys(answers).length, count2: questions.length })}</span></div>
+      <progress className="study-progress" value={Object.keys(answers).length} max={questions.length} aria-label={variant === "quiz" ? t("Saved quiz answers") : t("Saved practice answers")} />
       <MatchingRound words={roundWords} soundEnabled={soundEnabled} soundVolume={soundVolume} hapticsEnabled={hapticsEnabled} initialAnswers={Object.fromEntries(roundWords.filter(word => word.id in answers).map(word => [word.id, answers[word.id] === word.id]))}
-        isCompleting={isSaving} continueLabel={nextIndex >= questions.length ? variant === "quiz" ? "Finish quiz" : "See my results" : variant === "quiz" ? "Continue quiz" : "Continue practice"}
+        isCompleting={isSaving} continueLabel={nextIndex >= questions.length ? variant === "quiz" ? t("Finish quiz") : t("See my results") : variant === "quiz" ? t("Continue quiz") : t("Continue practice")}
         onAnswer={async (wordId, selectedWordId) => {
           const questionIndex = questions.findIndex(question => question.word.id === wordId);
           if (questionIndex < 0) throw new Error("This word is no longer in the practice session.");
@@ -340,46 +341,46 @@ export function LessonQuiz({
 
   if (variant === "practice" && currentQuestion.options.length < 2) {
     return <div className="fidel-study">
-      <header className="study-header"><button type="button" className="study-text-button" onClick={onBack}><ArrowLeft size={18} aria-hidden="true" />Exit practice</button><span>{topicLabel(category)}</span></header>
-      <div className="study-progress-label"><h1>Recall this word</h1><span>{currentIndex + 1} of {questions.length}</span></div>
-      <progress className="study-progress" value={currentIndex + 1} max={questions.length} aria-label="Practice progress" />
+      <header className="study-header"><button type="button" className="study-text-button" onClick={onBack}><ArrowLeft size={18} aria-hidden="true" />{t("Exit practice")}</button><span>{topicText(category)}</span></header>
+      <div className="study-progress-label"><h1>{t("Recall this word")}</h1><span>{t("{value} of {count}", { value: currentIndex + 1, count: questions.length })}</span></div>
+      <progress className="study-progress" value={currentIndex + 1} max={questions.length} aria-label={t("Practice progress")} />
       <div className="study-feedback-space" aria-live="polite">{answered && <TeacherFeedback event={reaction ?? { id: currentQuestion.word.id, outcome: correct ? "correct" : "incorrect", turn: 0 }} animate={reaction !== null}><p>{currentQuestion.word.meaning} — <strong>{currentQuestion.word.word}</strong></p></TeacherFeedback>}</div>
-      <section className="study-question"><p>Think of the word for this meaning before you reveal it.</p><dl className="study-translations"><div><dt>English</dt><dd>{currentQuestion.word.meaning}</dd></div><div><dt>Amharic</dt><dd lang="am">{currentQuestion.word.amharic ?? "Translation unavailable"}</dd></div></dl></section>
-      {!revealed && !answered ? <button type="button" className="study-primary" onClick={() => setRevealed(true)}>Reveal word</button> : <section className="study-question"><strong>{currentQuestion.word.word}</strong>{currentQuestion.word.transliteration && <p>{currentQuestion.word.transliteration}</p>}</section>}
-      {revealed && !answered && <div className="study-practice-actions"><button type="button" className="study-secondary" disabled={isSaving} onClick={() => void selectAnswer(currentQuestion.word.id, false)}>Need another look</button><button type="button" className="study-primary" disabled={isSaving} onClick={() => void selectAnswer(currentQuestion.word.id, true)}>I remembered</button></div>}
-      {answered && <div className="study-practice-actions"><button type="button" className="study-primary" disabled={isSaving} onClick={() => void nextQuestion()}>{currentIndex === questions.length - 1 ? "See my results" : "Continue"}<ArrowRight size={18} aria-hidden="true" /></button></div>}
+      <section className="study-question"><p>{t("Think of the word for this meaning before you reveal it.")}</p><dl className="study-translations"><MeaningOrder amharic={currentQuestion.word.amharic}><div><dt>{t("English")}</dt><dd>{currentQuestion.word.meaning}</dd></div><div><dt>{t("Amharic")}</dt><dd lang="am">{currentQuestion.word.amharic ?? t("Translation unavailable")}</dd></div></MeaningOrder></dl></section>
+      {!revealed && !answered ? <button type="button" className="study-primary" onClick={() => setRevealed(true)}>{t("Reveal word")}</button> : <section className="study-question"><strong>{currentQuestion.word.word}</strong>{currentQuestion.word.transliteration && <p>{currentQuestion.word.transliteration}</p>}</section>}
+      {revealed && !answered && <div className="study-practice-actions"><button type="button" className="study-secondary" disabled={isSaving} onClick={() => void selectAnswer(currentQuestion.word.id, false)}>{t("Need another look")}</button><button type="button" className="study-primary" disabled={isSaving} onClick={() => void selectAnswer(currentQuestion.word.id, true)}>{t("I remembered")}</button></div>}
+      {answered && <div className="study-practice-actions"><button type="button" className="study-primary" disabled={isSaving} onClick={() => void nextQuestion()}>{currentIndex === questions.length - 1 ? t("See my results") : t("Continue")}<ArrowRight size={18} aria-hidden="true" /></button></div>}
       {saveNotice}
     </div>;
   }
 
   return <div className={"fidel-study" + (variant === "quiz" ? " is-quiz" : "")}>
-    <header className="study-header"><button type="button" className="study-text-button" onClick={onBack}><ArrowLeft size={18} aria-hidden="true" />{variant === "quiz" ? "Save & exit quiz" : "Exit practice"}</button><span>{topicLabel(category)}</span></header>
-    <div className="study-progress-label"><h1>{listening ? "Listening challenge" : variant === "quiz" ? "Choose the right word" : "Find the matching word"}</h1><span>{variant === "quiz" ? "Question " : ""}{currentIndex + 1} of {questions.length}</span></div>
-    <progress className="study-progress" value={variant === "quiz" ? Object.keys(answers).length : currentIndex + 1} max={questions.length} aria-label={variant === "quiz" ? "Quiz progress" : "Practice progress"} />
+    <header className="study-header"><button type="button" className="study-text-button" onClick={onBack}><ArrowLeft size={18} aria-hidden="true" />{variant === "quiz" ? t("Save & exit quiz") : t("Exit practice")}</button><span>{topicText(category)}</span></header>
+    <div className="study-progress-label"><h1>{listening ? t("Listening challenge") : variant === "quiz" ? t("Choose the right word") : t("Find the matching word")}</h1><span>{variant === "quiz" ? t("Question {value} of {count}", { value: currentIndex + 1, count: questions.length }) : t("{value} of {count}", { value: currentIndex + 1, count: questions.length })}</span></div>
+    <progress className="study-progress" value={variant === "quiz" ? Object.keys(answers).length : currentIndex + 1} max={questions.length} aria-label={variant === "quiz" ? t("Quiz progress") : t("Practice progress")} />
     <div className="study-feedback-space" aria-live="polite" aria-atomic="true">
       {answered && <TeacherFeedback event={reaction ?? { id: currentQuestion.word.id, outcome: correct ? "correct" : "incorrect", turn: 0 }} animate={reaction !== null} character={listening ? companion : undefined}>
         <p>{currentQuestion.word.meaning} — <strong>{currentQuestion.word.word}</strong></p>
-        <p lang="am">{currentQuestion.word.amharic ?? "Amharic translation unavailable"}</p>
+        <p lang="am">{currentQuestion.word.amharic ?? t("Amharic translation unavailable")}</p>
       </TeacherFeedback>}
     </div>
-    {listening ? !answered && <ListeningPrompt key={currentQuestion.word.id} word={currentQuestion.word} character={companion} onAudioUnavailable={() => setReadInstead(currentQuestion.word.id)} /> : <section className="study-question" aria-label="Word to translate">
-      <dl className="study-translations"><div><dt>English</dt><dd>{currentQuestion.word.meaning}</dd></div><div><dt>Amharic</dt><dd lang="am">{currentQuestion.word.amharic ?? "Translation unavailable"}</dd></div></dl>
+    {listening ? !answered && <ListeningPrompt key={currentQuestion.word.id} word={currentQuestion.word} character={companion} onAudioUnavailable={() => setReadInstead(currentQuestion.word.id)} /> : <section className="study-question" aria-label={t("Word to translate")}>
+      <dl className="study-translations"><MeaningOrder amharic={currentQuestion.word.amharic}><div><dt>{t("English")}</dt><dd>{currentQuestion.word.meaning}</dd></div><div><dt>{t("Amharic")}</dt><dd lang="am">{currentQuestion.word.amharic ?? t("Translation unavailable")}</dd></div></MeaningOrder></dl>
     </section>}
-    <div className="study-options" role="group" aria-label={listening ? "Choose the meaning you heard" : "Choose the matching word"}>
+    <div className="study-options" role="group" aria-label={listening ? t("Choose the meaning you heard") : t("Choose the matching word")}>
       {currentQuestion.options.map((option, index) => {
         const isCorrect = option.id === currentQuestion.word.id;
         const isSelected = selectedId === option.id;
         const status = answered && isCorrect ? " is-correct" : answered && isSelected ? " is-incorrect" : "";
         return <button type="button" key={option.id} disabled={answered || isSaving} onClick={() => void selectAnswer(option.id)} className={"study-option" + status}>
-          <span className="study-option-letter">{String.fromCharCode(65 + index)}</span><span>{listening ? <><strong>{option.meaning}</strong><small lang="am">{option.amharic ?? "Amharic translation unavailable"}</small></> : option.word}</span>
-          {answered && isCorrect && <Check size={20} aria-label="Correct answer" />}
-          {answered && isSelected && !isCorrect && <X size={20} aria-label="Incorrect answer" />}
+          <span className="study-option-letter">{String.fromCharCode(65 + index)}</span><span>{listening ? <>{amharicLeads(option.amharic) ? <><strong lang="am">{option.amharic}</strong><small lang="en">{option.meaning}</small></> : <><strong>{option.meaning}</strong><small lang="am">{option.amharic ?? t("Amharic translation unavailable")}</small></>}</> : option.word}</span>
+          {answered && isCorrect && <Check size={20} aria-label={t("Correct answer")} />}
+          {answered && isSelected && !isCorrect && <X size={20} aria-label={t("Incorrect answer")} />}
         </button>;
       })}
     </div>
     <div className="study-practice-actions">
-      <span className="study-save-status" role="status">{isSaving ? <><LoaderCircle size={18} className="study-spinner" aria-hidden="true" /><span className="sr-only">Saving your results</span></> : variant === "quiz" && answered && !saveState.failed ? saveState.pending ? "Saving…" : "Answer saved" : null}</span>
-      <button type="button" className="study-primary" disabled={!answered || isSaving} onClick={() => void nextQuestion()}>{currentIndex === questions.length - 1 ? variant === "quiz" ? "Finish quiz" : "See my results" : variant === "quiz" ? "Next question" : "Continue"}<ArrowRight size={18} aria-hidden="true" /></button>
+      <span className="study-save-status" role="status">{isSaving ? <><LoaderCircle size={18} className="study-spinner" aria-hidden="true" /><span className="sr-only">{t("Saving your results")}</span></> : variant === "quiz" && answered && !saveState.failed ? saveState.pending ? t("Saving…") : t("Answer saved") : null}</span>
+      <button type="button" className="study-primary" disabled={!answered || isSaving} onClick={() => void nextQuestion()}>{currentIndex === questions.length - 1 ? variant === "quiz" ? t("Finish quiz") : t("See my results") : variant === "quiz" ? t("Next question") : t("Continue")}<ArrowRight size={18} aria-hidden="true" /></button>
     </div>
     {saveNotice}
 
