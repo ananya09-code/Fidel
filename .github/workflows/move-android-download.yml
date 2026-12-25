@@ -1,0 +1,66 @@
+name: Move the Android download to GitHub
+
+# One-off. Merging this file publishes the current Fidel 13 APK as a GitHub release,
+# then points fidelapp.et/download at it. The page changes only after the new link works.
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/move-android-download.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+jobs:
+  move:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: android-1.0.0-13
+      FILE: fidel-1.0.0-13.apk
+      # The commit Fidel 13 was built from.
+      BUILT_FROM: 5175b744c6732b741eacff17b3e4dc55061c9c89
+      SHA256: 5248a38ffc540f63b3d51b9eb48666c820cb6e0f10428ab9240b3cd810c86b67
+      OLD_URL: https://br-floral-rain-b5mr73of.storage.c-7.us-east-2.aws.neon.tech/fidel-downloads/android/fidel-1.0.0-13.apk
+    steps:
+      - uses: actions/checkout@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          ref: main
+
+      - name: Publish the file people already download
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            curl -fsSL --retry 3 -o "$RUNNER_TEMP/$FILE" "$OLD_URL"
+            echo "$SHA256  $RUNNER_TEMP/$FILE" | sha256sum --check
+            gh release create "$TAG" "$RUNNER_TEMP/$FILE" \
+              --target "$BUILT_FROM" \
+              --title "Fidel 1.0.0 (13) for Android" \
+              --notes "Fixes Google sign-in. Install it over the version you have; your progress stays with your account. Download: https://fidelapp.et/download"
+          fi
+
+      - name: Check the new public link
+        run: |
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$FILE"
+          curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/check.apk" "$url"
+          echo "$SHA256  $RUNNER_TEMP/check.apk" | sha256sum --check
+          echo "NEW_URL=$url" >> "$GITHUB_ENV"
+
+      - name: Point the download page at it
+        run: |
+          page=apps/web/src/lib/android-release.ts
+          if grep -qF "$NEW_URL" "$page"; then echo "Already moved."; exit 0; fi
+          grep -qF "$OLD_URL" "$page" || { echo "::error::The download page no longer offers Fidel 13 from Neon. Nothing was changed."; exit 1; }
+          sed -i "s|$OLD_URL|$NEW_URL|; s|in the public fidel-downloads bucket|on this repository's GitHub releases|" "$page"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Serve the Fidel 13 download from GitHub releases" -- "$page"
+          git pull --rebase origin main
+          git push origin HEAD:main
