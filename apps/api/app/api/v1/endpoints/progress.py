@@ -17,6 +17,8 @@ from app.schemas.progress import (
     AnswerRequest,
     LessonAttempt,
     LessonCheckpointRequest,
+    LessonResult,
+    LessonResultRequest,
     ProgressSummary,
     SavedAnswer,
     StartLessonRequest,
@@ -521,6 +523,77 @@ def complete_lesson(
             status_code=409,
             detail="Answer every practice question before completing the lesson.",
         )
+    return _finish_attempt(db, row, user_id, answers)
+
+
+@router.post("/attempts/{attempt_id}/results", response_model=LessonResult)
+def lesson_results(
+    attempt_id: UUID,
+    payload: LessonResultRequest,
+    current_user: Annotated[ClerkUser, Depends(get_current_user)],
+    db: Session = Depends(get_db),
+) -> LessonResult:
+    """Resolve a scored round without changing any original answers."""
+    user_id = _user_id(db, current_user.user_id)
+    if user_id is None:
+        raise HTTPException(status_code=404, detail="Lesson attempt not found.")
+    row = _require_attempt(db, attempt_id, user_id, lock=True)
+    answers = _answers(db, attempt_id, user_id)
+    if row["status"] != "completed" and len(answers) < row["question_count"]:
+        raise HTTPException(status_code=409, detail="Answer every practice question first.")
+
+    # Reopening can replace a withdrawn word. Keep every stored answer, but
+    # score and retry only the targets still available to the learner.
+    targets: list[UUID] = []
+    for answer in answers:
+        try:
+            targets.append(UUID(answer.question_id))
+        except ValueError:
+            continue  # Legacy question keys are not word IDs.
+    available = {str(word_id) for word_id in db.execute(text("""
+        SELECT id FROM words
+        WHERE id IN :targets AND status = 'approved' AND content_type <> 'sentence'
+    """).bindparams(bindparam("targets", expanding=True)), {"targets": targets}).scalars()}
+    active = [answer for answer in answers if answer.question_id in available]
+
+    def report(result: LessonAttempt, pending: list[str]) -> LessonResult:
+        return LessonResult(
+            **result.model_dump(exclude={"answers", "correct_count", "question_count"}),
+            answers=active, correct_count=sum(answer.is_correct for answer in active),
+            question_count=len(active), pending_retry_ids=pending,
+        )
+
+    if row["status"] == "completed":
+        return report(_serialize(db, row, user_id, answers=answers), [])
+
+    missed = [answer.question_id for answer in active if not answer.is_correct]
+    if 10 * (len(active) - len(missed)) < 7 * len(active):
+        if payload.retry_word_id is not None:
+            question = str(payload.retry_word_id)
+            if not any(answer.question_id == question and not answer.is_correct for answer in answers):
+                raise HTTPException(status_code=422, detail="This word does not need a retry.")
+            # A word can also be withdrawn while its retry screen is open.
+            if question in available:
+                db.execute(text("""
+                    INSERT INTO lesson_retry_successes (attempt_id, question_id)
+                    VALUES (:attempt, :question) ON CONFLICT DO NOTHING
+                """), {"attempt": attempt_id, "question": question})
+        cleared = set(db.execute(text("""
+            SELECT question_id FROM lesson_retry_successes WHERE attempt_id = :attempt
+        """), {"attempt": attempt_id}).scalars())
+        pending = [question for question in missed if question not in cleared]
+        if pending:
+            result = _serialize(db, row, user_id, answers=answers)
+            db.commit()
+            return report(result, pending)
+
+    result = _finish_attempt(db, row, user_id, answers)
+    return report(result, [])
+
+
+def _finish_attempt(db: Session, row: Mapping[str, Any], user_id: UUID,
+                    answers: list[SavedAnswer]) -> LessonAttempt:
+    attempt_id = row["id"]
     now = datetime.now(timezone.utc)
     updated = db.execute(
         text(

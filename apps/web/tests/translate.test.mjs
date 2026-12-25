@@ -5,7 +5,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
 import { am } from "../src/i18n/am.ts";
-import { amharicLeads, topicText } from "../src/i18n/labels.ts";
+import { amharicLeads, topicText, resultCopy } from "../src/i18n/labels.ts";
 import { errorText, setLanguageSource, supportedLanguage, t, tn } from "../src/i18n/translate.ts";
 import { i18nModules } from "./i18n-modules.mjs";
 
@@ -95,4 +95,12 @@ test("the Amharic meaning comes first only on the Amharic website, and only when
   assert.equal(show("ውሃ"), "<i>ውሃ</i><b>Water</b>");
   assert.equal(show(null), "<b>Water</b><i>none</i>");
   assert.equal(amharicLeads(""), false);
+});
+
+test("lesson results localize retry counts and keep mastery distinct", () => {
+  setLanguageSource(() => "am");
+  assert.match(resultCopy(6, 10, 4, false, false).detail, /ከ10 ጥያቄዎች 7.*4 ቃላት/);
+  assert.match(resultCopy(6, 10, 1, false, false).detail, /አንድ ቃል/);
+  assert.equal(resultCopy(7, 10, 0, false, false).title, "ይህን ዙር አልፈዋል!");
+  assert.match(resultCopy(6, 10, 0, true, true).detail, /አይቀየርም.*መከለስ/);
 });

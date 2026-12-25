@@ -3,6 +3,25 @@
  * Entries are grouped by the file that uses them last; a test checks that none is missing.
  */
 export const am: Record<string, string> = {
+  // Lesson results and retry progress
+  "Session finished": "የዚህ ዙር ልምምድ አልቋል",
+  "Session passed!": "ይህን ዙር አልፈዋል!",
+  "Retry complete!": "ድጋሚ ልምምዱ አልቋል!",
+  "Lesson complete!": "ትምህርቱን አጠናቀዋል!",
+  "You got every missed word right. Your first score stays the same.": "የተሳሳቱባቸውን ቃላት በሙሉ በትክክል መልሰዋል። የመጀመሪያ ውጤትዎ አይቀየርም።",
+  "You got every word right on your first try.": "በመጀመሪያው ሙከራ ሁሉንም ቃላት በትክክል መልሰዋል።",
+  "You passed. You can practise the missed words now or keep going.": "አልፈዋል። የተሳሳቱባቸውን ቃላት አሁን መለማመድ ወይም ወደፊት መቀጠል ይችላሉ።",
+  "You needed {needed} of {total} to pass. Get the last word right to continue.": "ለማለፍ ከ{total} ጥያቄዎች {needed} በትክክል መመለስ ያስፈልግ ነበር። ለመቀጠል የቀረውን አንድ ቃል በትክክል ይመልሱ።",
+  "You needed {needed} of {total} to pass. Get these {count} words right to continue.": "ለማለፍ ከ{total} ጥያቄዎች {needed} በትክክል መመለስ ያስፈልግ ነበር። ለመቀጠል እነዚህን {count} ቃላት በትክክል ይመልሱ።",
+  "Keep reviewing to build mastery.": "ቃላቱን በደንብ ለማወቅ መከለስዎን ይቀጥሉ።",
+  "First score": "የመጀመሪያ ውጤት",
+  "Fixed": "የታረሙ",
+  "Lesson progress": "የትምህርቱ ሂደት",
+  "{covered} of {total} words": "ከ{total} ቃላት {covered}",
+  "This session counts after you finish the retry.": "ድጋሚ ልምምዱን ሲጨርሱ የዚህ ዙር ቃላት ይቆጠራሉ።",
+  "Save and exit": "አስቀምጠው ይውጡ",
+  "Practise these words": "እነዚህን ቃላት ይለማመዱ",
+  "Couldn’t save. Try again.": "ማስቀመጥ አልተቻለም። እንደገና ይሞክሩ።",
   // components/auth/AuthLayout.tsx
   "Back to Fidel": "ወደ ፊደል ይመለሱ",
   "Languages, faces and stories of Ethiopia": "የኢትዮጵያ ቋንቋዎች፣ ገጽታዎች እና ታሪኮች",
@@ -570,7 +589,6 @@ export const am: Record<string, string> = {
   "Explore some words before starting your practice.": "ልምምድዎን ከመጀመርዎ በፊት ጥቂት ቃላትን ያስሱ።",
   "Accuracy": "ትክክለኛነት",
   "To revisit": "የሚከለሱ",
-  "Right answers": "ትክክለኛ መልሶች",
   "Retry {count} word": "{count} ቃል እንደገና ይሞክሩ",
   "Retry {count} words": "{count} ቃላት እንደገና ይሞክሩ",
   "Continue lesson ({remainingWordCount} left)": "ትምህርቱን ይቀጥሉ ({remainingWordCount} ይቀራል)",
@@ -1022,8 +1040,6 @@ export const am: Record<string, string> = {
   "Collect the required words in Learn or the dictionary.": "የሚያስፈልጉትን ቃላት ከትምህርት ወይም ከመዝገበ ቃላት ይሰብስቡ።",
   "Some required words are waiting for approved audio.": "አንዳንድ የሚያስፈልጉ ቃላት የጸደቀ ድምፅ እየጠበቁ ነው።",
   "This saved quest uses an older version. Please contact support.": "ይህ የተቀመጠ ጉዞ የቆየ ስሪት ይጠቀማል። እባክዎ ድጋፍ ይጠይቁ።",
-  "All fixed.": "ሁሉም ተስተካክሏል።",
-  "You passed.": "አልፈዋል።",
   "Let’s make some connections.": "ቃላትን እናዛምድ።",
   "Pick a word, then find its meaning. You can start on either side.": "አንድ ቃል ይምረጡና ትርጉሙን ያግኙ። ከየትኛውም ጎን መጀመር ይችላሉ።",
   "Not this pair. Try another.": "ይህ ጥንድ አይደለም። ሌላ ይሞክሩ።",
@@ -1060,9 +1076,6 @@ export const am: Record<string, string> = {
   "Allow notifications in your browser to use this feature.": "ይህን ለመጠቀም በአሳሽዎ ውስጥ ማሳወቂያዎችን ይፍቀዱ።",
   "Notifications are not available yet.": "ማሳወቂያዎች እስካሁን አልተዘጋጁም።",
   "House and home": "ቤት",
-  "Let’s fix this word.": "ይህን ቃል እናስተካክል።",
-  "Let’s fix these {count}.": "እነዚህን {count} እናስተካክል።",
-  "You need {needed} of {total} to pass.": "ለማለፍ ከ{total} ውስጥ {needed} ያስፈልጋል።",
   // lib/leaderboard-copy.ts
   "New week starts Monday": "አዲሱ ሳምንት ሰኞ ይጀምራል",
   "New week starts tonight at midnight": "አዲሱ ሳምንት ዛሬ እኩለ ሌሊት ይጀምራል",

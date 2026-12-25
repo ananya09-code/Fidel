@@ -109,3 +109,15 @@ test("older API falls back to paged vocabulary", async () => {
   const result = await client.getLessonWindow("lesson", "om", ["done"], 10);
   assert.equal(result.words[0].id, "legacy");
 });
+
+test("only a completed result sends lesson completion analytics", async () => {
+  const events = [];
+  const client = clientWith(async (path, schema, options) => {
+    assert.equal(path, "/api/v1/progress/attempts/attempt-1/results");
+    return { id: "attempt-1", status: JSON.parse(options.body).retry_word_id ? "completed" : "in_progress" };
+  }, (...args) => events.push(args));
+  await client.resolveLesson("token", "attempt-1");
+  assert.equal(events.length, 0);
+  await client.resolveLesson("token", "attempt-1", "missed");
+  assert.equal(events.length, 1);
+});

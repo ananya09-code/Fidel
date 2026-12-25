@@ -1,7 +1,7 @@
 // Isolated visual fixture: node tests/pass-mark-preview.mjs
-// Open http://127.0.0.1:4176/?score=5 (or ?score=8, add &dark).
+// Open http://127.0.0.1:4176/?score=5 (or ?score=8, add &dark or &am).
 // SAMPLE DATA ONLY: renders the real lesson practice and results screens without
-// Clerk, backend requests or saved data. The first nine answers are preset so the
+// Clerk, backend requests or saved data. The first ten answers are preset so the
 // last question leads straight to the results screen.
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
@@ -31,8 +31,11 @@ const server = await createServer({
         import { createRoot } from 'react-dom/client';
         import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
         import { LessonQuiz } from '/src/components/learn-ui/lesson/LessonQuiz.tsx';
+        import { setLanguageSource } from '/src/i18n/translate.ts';
         import '/src/styles.css';
         const params = new URLSearchParams(location.search);
+        setLanguageSource(() => params.has('am') ? 'am' : 'en');
+        document.documentElement.lang = params.has('am') ? 'am' : 'en';
         if (params.has('dark')) document.documentElement.classList.add('dark');
         const score = Number(params.get('score') ?? 5);
         const sample = [
@@ -43,19 +46,31 @@ const server = await createServer({
         const words = sample.map(([word, meaning, amharic], index) => ({
           id: 'sample-' + index, word, meaning, amharic, transliteration: null, example: null, audioUrl: null,
         }));
-        // Nine preset answers; the last question is answered in the preview.
-        const wrong = new Set(score >= 8 ? [1, 2] : [1, 2, 3, 4]);
-        const initialAnswers = Object.fromEntries(words.slice(0, 9).map((word, index) => [word.id, !wrong.has(index)]));
+        // Sample results cover passing, resuming, clearing retries and finishing the lesson.
+        const wrong = new Set(words.slice(0, 10-score).map((_, index) => index));
+        const pending = score >= 7 ? new Set() : new Set(words.slice(Number(params.get('cleared') ?? 0), 10-score).map(w => w.id));
+        const complete = params.has('complete');
+        let fail = params.has('error');
+        const initialAnswers = Object.fromEntries(words.map((word, index) => [word.id, !wrong.has(index)]));
         const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
         createRoot(document.getElementById('root')).render(
           React.createElement(QueryClientProvider, { client },
             React.createElement('main', { style: { minHeight: '100vh', padding: '24px 16px', maxWidth: 760, margin: '0 auto' } },
-              React.createElement(LessonQuiz, {
-                words, category: 'body_parts', languageCode: 'om', initialAnswers, initialQuestionIndex: 9,
-                remainingWordCount: 6, lessonWordCount: 16,
+              React.createElement(SampleResults))));
+        function SampleResults() {
+          const [remaining, setRemaining] = React.useState(complete ? 10 : 16);
+          return React.createElement(LessonQuiz, {
+                words, category: 'body', languageCode: 'om', initialAnswers, initialQuestionIndex: 9,
+                remainingWordCount: remaining, lessonWordCount: complete ? 10 : 16,
                 onAnswer: () => {}, onBack: () => {}, onContinue: () => alert('Continue lesson'),
-                onFinish: () => ({ saved: true, lessonCompleted: false }),
-              }))));
+                onFinish: ({ retryWordId }) => {
+                  if (fail && retryWordId) { fail = false; throw Error("Sample connection interruption"); }
+                  if (retryWordId) pending.delete(retryWordId);
+                  if (!pending.size) setRemaining(complete ? 0 : 6);
+                  return { saved: true, lessonCompleted: complete && !pending.size, pending: score >= 7 ? undefined : [...pending] };
+                },
+          });
+        }
       `;
     },
     configureServer(vite) {

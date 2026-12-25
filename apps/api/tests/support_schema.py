@@ -16,6 +16,7 @@ from typing import Any
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
+    ForeignKeyConstraint,
     Column,
     Date,
     DateTime,
@@ -241,6 +242,15 @@ answer_attempts = Table(
     Index("answer_attempts_attempt_idx", "attempt_id"),
     Index("answer_attempts_user_correct_idx", "user_id", "is_correct"),
     Index("answer_attempts_user_recent_idx", "user_id", "answered_at"),
+)
+
+lesson_retry_successes = Table(
+    "lesson_retry_successes",
+    metadata,
+    Column("attempt_id", Uuid, primary_key=True),
+    Column("question_id", String, primary_key=True),
+    ForeignKeyConstraint(["attempt_id", "question_id"],
+                         ["answer_attempts.attempt_id", "answer_attempts.question_id"], ondelete="CASCADE"),
 )
 
 user_words = Table(

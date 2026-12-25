@@ -1,4 +1,4 @@
-import { hasPassed, passMarkFor, roundResultCopy } from "../lib/pass-mark.ts";
+import { passMarkFor, lessonFeedback } from "../lib/pass-mark.ts";
 import { learningLanguages, type LearningLanguage } from "../lib/languages.ts";
 import { currentLanguage, dateLocale, msg, t, tn } from "./translate.ts";
 
@@ -13,8 +13,11 @@ export const sharedLabels = [
   // Why a Fidel Quest conversation is locked
   msg("Finish the previous conversation first."), msg("Collect the required words in Learn or the dictionary."),
   msg("Some required words are waiting for approved audio."), msg("This saved quest uses an older version. Please contact support."),
-  // roundResultCopy
-  msg("All fixed."), msg("Every word remembered."), msg("You passed."),
+  // lessonFeedback
+  msg("Session finished"), msg("Session passed!"), msg("Retry complete!"), msg("Lesson complete!"),
+  msg("You got every missed word right. Your first score stays the same."),
+  msg("You got every word right on your first try."),
+  msg("You passed. You can practise the missed words now or keep going."),
   // encouragementFor
   msg("Let’s make some connections."), msg("Pick a word, then find its meaning. You can start on either side."),
   msg("Not this pair. Try another."), msg("You’re still learning the connection. Give it another look."),
@@ -67,13 +70,19 @@ export function studyDayLabel(day: { date: string; label: string }, state: strin
   return `${t(day.label)}, ${date}: ${state}`;
 }
 
-/** The results heading, worded like `roundResultCopy`, which the phone app shares. */
-export function resultCopy(correct: number, total: number, retried: boolean): { title: string; detail: string | null } {
-  if (retried || hasPassed(correct, total)) return { title: t(roundResultCopy(correct, total, retried).title), detail: null };
-  return {
-    title: tn(total - correct, "Let’s fix this word.", "Let’s fix these {count}."),
-    detail: t("You need {needed} of {total} to pass.", { needed: passMarkFor(total), total }),
-  };
+/** Localize the shared outcome, including the number of outstanding retries. */
+export function resultCopy(correct: number, total: number, pending: number, retried: boolean, complete: boolean) {
+  const copy = lessonFeedback(correct, total, pending, retried, complete);
+  const title = t(copy.title);
+  if (copy.detail === null) {
+    const detail = tn(pending,
+      "You needed {needed} of {total} to pass. Get the last word right to continue.",
+      "You needed {needed} of {total} to pass. Get these {count} words right to continue.",
+      { needed: passMarkFor(total), total });
+    return { title, detail };
+  }
+  const detail = t(copy.detail);
+  return { title, detail: complete ? [detail, t("Keep reviewing to build mastery.")].join(" ") : detail };
 }
 
 /** True when the Amharic meaning should be read before the English one. */

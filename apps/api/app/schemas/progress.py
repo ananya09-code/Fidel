@@ -65,3 +65,12 @@ class ProgressSummary(BaseModel):
     practiced_word_ids_by_lesson: dict[str, list[str]] = Field(default_factory=dict)
     in_progress: list[LessonAttempt]
 
+
+
+class LessonResultRequest(BaseModel):
+    # Absent on first submission and when reopening a pending session.
+    retry_word_id: UUID | None = None
+
+
+class LessonResult(LessonAttempt):
+    pending_retry_ids: list[str]

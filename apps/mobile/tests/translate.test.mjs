@@ -86,10 +86,15 @@ test('topic names keep the wording the API sent in English',()=>{
   assert.equal(labels.topicText('Something New'),'Something New');
 });
 
-test('the results heading matches the website',()=>{
-  assert.deepEqual(labels.resultCopy(5,10,false),{title:'Let’s fix these 5.',detail:'You need 7 of 10 to pass.'});
-  assert.deepEqual(labels.resultCopy(1,2,false),{title:'Let’s fix this word.',detail:'You need 2 of 2 to pass.'});
-  assert.deepEqual(labels.resultCopy(10,10,false),{title:'Every word remembered.',detail:null});
+test('results distinguish retry counts, passing and completion in both languages',()=>{
+  assert.match(labels.resultCopy(5,10,5,false,false).detail,/these 5 words/);
+  assert.match(labels.resultCopy(1,2,1,false,false).detail,/last word/);
+  assert.equal(labels.resultCopy(10,10,0,false,false).title,'Session passed!');
+  i18n.setCurrentLanguage('am');
+  assert.match(labels.resultCopy(5,10,5,false,false).detail,/ከ10 ጥያቄዎች 7.*5 ቃላት/);
+  assert.match(labels.resultCopy(1,2,1,false,false).detail,/አንድ ቃል/);
+  assert.equal(labels.resultCopy(10,10,0,false,true).title,'ትምህርቱን አጠናቀዋል!');
+  assert.match(labels.resultCopy(1,2,0,true,false).detail,/አይቀየርም/);
 });
 
 test('reminders are planned in the app language',()=>{

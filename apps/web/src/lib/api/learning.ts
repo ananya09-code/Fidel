@@ -167,3 +167,15 @@ export async function completeLesson(token: ApiToken, attemptId: string) {
   }
   return result;
 }
+
+const lessonResultSchema = lessonAttemptSchema.extend({ pending_retry_ids: z.array(z.string()) });
+
+export async function resolveLesson(token: ApiToken, attemptId: string, retryWordId?: string) {
+  const result = await apiFetch(`/api/v1/progress/attempts/${attemptId}/results`, lessonResultSchema, {
+    method: "POST", ...authenticatedRequest(token), body: JSON.stringify({ retry_word_id: retryWordId }),
+  });
+  if (result.status === "completed") {
+    trackLearning("lesson_completed", { lesson_key: result.lesson_key, word_count: result.question_count, correct_count: result.correct_count }, result.id);
+  }
+  return result;
+}
