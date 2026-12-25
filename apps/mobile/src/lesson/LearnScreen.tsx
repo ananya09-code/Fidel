@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import type { LearningPathResponse, ProgressSummary } from "@/lib/api/learning";
+import { lessonPathState } from "@/lib/lesson-path";
 import type { QuestItem } from "@/lib/api/quests";
 import { Character } from "../shared/Character";
 import { Rise } from "../home/HomeScreen";
@@ -31,11 +32,8 @@ const levelDetail = (level: { total_words: number; subtitle: string }) => curren
 export function LearnScreen({ path, progress, openLesson, goReview, leaderboard, quest, goQuest }: Props) {
   const color = usePalette();
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const lessons = path.levels.flatMap((level) => level.lessons);
-  const completed = new Set(progress.completed_lesson_keys);
+  const { lessons, completed, attempt, next, stateOf } = lessonPathState(path, progress);
   const finished = lessons.filter((lesson) => completed.has(lesson.id)).length;
-  const attempt = progress.in_progress.find((item) => lessons.some((lesson) => lesson.id === item.lesson_key) && !completed.has(item.lesson_key));
-  const next = lessons.find((lesson) => lesson.id === attempt?.lesson_key) ?? lessons.find((lesson) => !completed.has(lesson.id));
   const currentLevel = next ? path.levels.find((level) => level.lessons.some((lesson) => lesson.id === next.id)) : undefined;
   const levelPosition = next && currentLevel ? currentLevel.lessons.findIndex((lesson) => lesson.id === next.id) + 1 : 0;
   const gold = color.gold;
@@ -62,12 +60,12 @@ export function LearnScreen({ path, progress, openLesson, goReview, leaderboard,
         <View style={[styles.hero, { backgroundColor: color.tint, borderColor: color.line }]}>
           {currentLevel && <View accessible accessibilityLabel={t("{title}: lesson {levelPosition} of {count}", { title: topicText(currentLevel.title), levelPosition, count: currentLevel.lessons.length })} style={[row, styles.beads]}>
             {currentLevel.lessons.map((lesson, at) => {
-              const state = completed.has(lesson.id) ? "done" : lesson.id === next?.id ? "active" : "locked";
+              const state = stateOf(lesson.id);
               return <View key={lesson.id} style={[row, { flex: at ? 1 : 0, gap: 0 }]}>
-                {at > 0 && <View style={[styles.beadLine, { backgroundColor: state === "locked" ? color.line : state === "done" ? color.success : gold }]} />}
+                {at > 0 && <View style={[styles.beadLine, { backgroundColor: state === "done" ? color.success : state === "active" ? gold : color.line }]} />}
                 <View style={[styles.bead, state === "active" && styles.beadActive, {
                   backgroundColor: state === "done" ? color.success : state === "active" ? gold : color.panel,
-                  borderColor: state === "locked" ? color.line : state === "done" ? color.success : color.panel,
+                  borderColor: state === "done" ? color.success : state === "active" ? color.panel : color.line,
                 }]}>{state === "done" && <Icon name="check" size={10} tint={color.paper} />}</View>
               </View>;
             })}
@@ -121,13 +119,13 @@ export function LearnScreen({ path, progress, openLesson, goReview, leaderboard,
             </Press>
             {open && <View style={{ paddingHorizontal: 12, paddingTop: 4, paddingBottom: 14 }}>
               {level.lessons.map((lesson, index) => {
-                const state = completed.has(lesson.id) ? "done" : lesson.id === next?.id ? "active" : "locked";
+                const state = stateOf(lesson.id);
                 const shifted = index % 2 === 1;
                 const body = <>
                   <View style={[styles.nodeHalo, state === "active" && { backgroundColor: color.dark ? "rgba(233,160,51,0.2)" : "rgba(233,160,51,0.22)" }]}>
                     <View style={[styles.node, { backgroundColor: state === "active" ? gold : state === "done" ? color.success : color.tint,
-                      borderColor: state === "locked" ? color.line : "transparent" }]}>
-                      <Icon name={state === "done" ? "check" : state === "active" ? "play" : "lock"} size={19}
+                      borderColor: state === "locked" || state === "open" ? color.line : "transparent" }]}>
+                      <Icon name={state === "done" ? "check" : state === "locked" ? "lock" : "play"} size={19}
                         tint={state === "done" ? color.paper : state === "active" ? color.goldInk : color.muted} />
                     </View>
                   </View>
@@ -137,7 +135,7 @@ export function LearnScreen({ path, progress, openLesson, goReview, leaderboard,
                       {state === "active" && <View style={[styles.pill, { backgroundColor: gold }]}><Text style={[styles.pillText, { color: color.goldInk }]}>{t("UP NEXT")}</Text></View>}
                     </View>
                     <Label muted size={13}>{lessonDetail(lesson)}</Label>
-                    <Label muted size={12}>{wordCount(lesson.word_count)} · {state === "done" ? t("Tap to practise") : state === "active" ? t("Ready") : t("Locked")}</Label>
+                    <Label muted size={12}>{wordCount(lesson.word_count)} · {state === "done" ? t("Tap to practise") : state === "locked" ? t("Locked") : t("Ready")}</Label>
                   </View>
                   {state !== "locked" && <Icon name="arrow" size={18} tint={state === "active" ? color.ink : color.muted} />}
                 </>;

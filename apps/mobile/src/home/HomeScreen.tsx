@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View } from "react-native";
 import type { DashboardSummary } from "@/lib/api/dashboard";
+import type { NextLesson } from "@/lib/lesson-path";
 import type { QuestItem } from "@/lib/api/quests";
 import type { DictionaryWord } from "@/lib/api/words";
 import { learningLanguages, type LearningLanguage } from "@/lib/languages";
@@ -8,7 +9,7 @@ import { studyWeek } from "@/lib/weekly-streak";
 import { Character } from "../shared/Character";
 import { QuestCard } from "../quest/QuestCard";
 import { Audio, Button, Icon, Label, Loading, Press, Problem, ProgressRing, row, usePalette, WordText } from "../ui";
-import { courseName, dayStreak, studyDayLabel, topicText } from "../i18n/labels";
+import { courseName, dayStreak, studyDayLabel, topicText, wordCount } from "../i18n/labels";
 import { currentLanguage, dateLocale, t, tn } from "../i18n/translate";
 
 type Loadable<T> = { data?: T; pending?: boolean; error?: unknown; retry?: () => void };
@@ -16,6 +17,8 @@ type Props = {
   data: DashboardSummary;
   language: LearningLanguage;
   name?: string;
+  /** Suggested between lessons, once the learner has started the path. */
+  nextLesson?: NextLesson;
   word: Loadable<DictionaryWord | null>;
   quiz: Loadable<{ due_count: number; active_session?: unknown }>;
   /** Leaderboard card, shown when the leaderboard is switched on. */
@@ -61,9 +64,19 @@ export function DiamondBand() {
   </View>;
 }
 
-export function HomeScreen({ data, language, name, word, quiz, leaderboard, quest, goQuest, openLesson, goLearn, goReview, goProfile, onPreviewStreak }: Props) {
+export function HomeScreen({ data, language, name, nextLesson, word, quiz, leaderboard, quest, goQuest, openLesson, goLearn, goReview, goProfile, onPreviewStreak }: Props) {
   const color = usePalette();
   const current = data.current_lesson;
+  const upNext = nextLesson?.kind === "lesson" ? nextLesson : undefined;
+  const isNew = !nextLesson && !data.lessons_completed && !data.learned_words && !data.needs_review_words;
+  const lead = current ? {
+    eyebrow: current.stage === "practice" ? t("PRACTICE") : t("NEW WORDS"), title: topicText(topicName(current.title)),
+    detail: t("{question_index} of {question_count} completed", { question_index: current.question_index, question_count: current.question_count }),
+    button: t("Continue lesson"), open: () => openLesson(current.lesson_key),
+  } : upNext ? { eyebrow: t("UP NEXT"), title: topicText(upNext.title), detail: wordCount(upNext.word_count), button: t("Start lesson"), open: () => openLesson(upNext.id) }
+    : nextLesson ? { eyebrow: t("PATH COMPLETE"), title: t("Look how far you’ve come."), detail: t("Keep familiar words fresh with a review."), button: t("Review words"), open: goReview }
+    : isNew ? { eyebrow: t("START HERE"), title: t("Your first words"), detail: t("Choose a topic and start learning."), button: t("Start learning"), open: goLearn }
+    : { eyebrow: t("UP NEXT"), title: t("Keep learning"), detail: undefined, button: t("Start learning"), open: goLearn };
   const goal = Math.max(1, data.daily_word_goal);
   const week = studyWeek(data.weekly_activity);
   const hello = language === "om" ? "Akkam" : "ሰላም";
@@ -92,20 +105,18 @@ export function HomeScreen({ data, language, name, word, quiz, leaderboard, ques
         <DiamondBand />
         <View style={[row, { gap: 12 }]}>
           <View style={{ flex: 1, gap: 4 }}>
-            <Text style={styles.eyebrow}>{current ? current.stage === "practice" ? t("PRACTICE") : t("NEW WORDS") : t("START HERE")}</Text>
-            <Text accessibilityRole="header" style={[styles.heroTitle, { color: heroInk }]}>{current ? topicText(topicName(current.title)) : t("Your first words")}</Text>
-            <Label size={13} style={{ color: heroMuted }}>
-              {current ? t("{question_index} of {question_count} completed", { question_index: current.question_index, question_count: current.question_count }) : t("Choose a topic and start learning.")}
-            </Label>
+            <Text style={styles.eyebrow}>{lead.eyebrow}</Text>
+            <Text accessibilityRole="header" style={[styles.heroTitle, { color: heroInk }]}>{lead.title}</Text>
+            {!!lead.detail && <Label size={13} style={{ color: heroMuted }}>{lead.detail}</Label>}
           </View>
-          <View style={styles.heroPortrait}><Character language={language} topic={current?.title ?? "greetings"} width={70} /></View>
+          <View style={styles.heroPortrait}><Character language={language} topic={current?.title ?? upNext?.title ?? "greetings"} width={70} /></View>
         </View>
         {current && <View accessibilityRole="progressbar" accessibilityLabel={t("Lesson progress")}
           accessibilityValue={{ min: 0, max: Math.max(1, current.question_count), now: Math.min(current.question_index, current.question_count) }}
           style={styles.heroTrack}>
           <View style={[styles.heroFill, { width: `${sessionFraction * 100}%` }]} />
         </View>}
-        <Button kind="gold" title={current ? t("Continue lesson") : t("Start learning")} icon="arrow" onPress={() => current ? openLesson(current.lesson_key) : goLearn()}
+        <Button kind="gold" title={lead.button} icon="arrow" onPress={lead.open}
           style={styles.heroButton} />
       </View>
     </Rise>
