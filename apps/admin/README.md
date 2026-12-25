@@ -6,12 +6,15 @@ It uses the same API endpoints as `/admin/audio-review` and `/admin/feedback`, s
 
 ## Screens
 
-- **Review**: recordings by status (to review, approved, rejected, failed) or by batch. Play, approve, reject with a reason, regenerate, retry failed, and trim approved clips.
-- **Generate**: pick a language and voice (for example `om-hawi`), choose words, phrases or sentences, start a batch, follow its progress or stop it, and open recent batches.
+- **Review**: recordings by status (to review, approved, rejected, failed) or by batch. Tap one to open a full-screen review: play, approve, reject in one tap, make a new take, or trim. Approve and reject move straight on to the next recording.
+- **Voices**: pick a language and voice (for example `om-hawi`), choose words, phrases or sentences, start a batch, follow its progress or stop it, and open recent batches.
 - **Sentences**: choose a CSV file (or paste its text), check every row against approved words, then import the ready rows as drafts.
-- **Feedback**: the private learner feedback inbox.
+- **Inbox**: the private learner feedback inbox.
+- **Settings** (gear icon): System, Light or Dark appearance, and lock.
 
-Trimming is touch-first: play the clip, tap **Start here** and **End here** at the right moments, nudge each edge by 0.05 s, and preview before saving.
+Trimming works on pending and approved recordings. Drag the gold edges of the timeline, or nudge each edge by 0.05 s or set it to the playhead. A pending trim is saved as a new take that stays in review (or use **Save trim and approve**); an approved trim is published right away. Either way the original stays in history.
+
+Type is Geist with Noto Sans Ethiopic for Ge'ez script; both are bundled under the SIL Open Font License (see `assets/fonts/LICENSE.txt`).
 
 ## Run it in development
 
@@ -46,3 +49,7 @@ Install the APK from the link EAS gives you. Raise `version` and `android.versio
 pnpm --filter @fidel/admin typecheck
 pnpm --filter @fidel/admin test
 ```
+
+## Over-the-air updates
+
+Builds from 1.1.1 on check for updates on the `production` channel when the app opens. A change that only touches JavaScript can ship with `npx eas-cli update --channel production --environment production --message "..."` from this folder. A change to native code or app.json changes the runtime fingerprint and needs a new APK.
