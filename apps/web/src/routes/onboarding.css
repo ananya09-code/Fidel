@@ -1,5 +1,7 @@
 @font-face { font-family: "Fidel Onboarding Serif"; src: url("/landing/merriweather-1.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 @font-face { font-family: "Fidel Onboarding Ethiopic"; src: url("/landing/noto-serif-ethiopic.woff2") format("woff2"); font-display: swap; }
+/* The same family in Ethiopic letters, for headings in Amharic. */
+@font-face { font-family: "Fidel Onboarding Serif"; src: url("/landing/noto-serif-ethiopic.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+1200-139F, U+2D80-2DDF, U+AB00-AB2F; }
 .onboarding-welcome { --ui-ink:#173b30; position:relative; display:grid; grid-template-rows:auto 1fr auto; min-height:100svh; padding:28px clamp(20px,5vw,70px) 32px; background:#a8d1a0; color:#173b30; overflow:hidden; }
 .onboarding-welcome-motion { position:absolute; top:28px; right:clamp(20px,5vw,70px); z-index:2; display:grid; place-items:center; width:38px; height:38px; border:1px solid currentColor; border-radius:50%; background:transparent; color:inherit; cursor:pointer; }
 .onboarding-welcome-motion:hover { background:rgb(255 255 255 / .22); }
@@ -17,6 +19,7 @@
 .onboarding-welcome p { max-width:390px; margin:16px 0 26px; font-size:16px; line-height:1.5; }
 .onboarding-welcome .app-primary { min-width:195px; min-height:52px; border-radius:9px; background:#173b30; color:#fff8e7; }
 .onboarding-welcome .app-primary:hover { background:#245642; }
+.onboarding-welcome .language-switch { justify-content:center; }
 .onboarding-welcome-foot { text-align:center; font-size:13px; font-weight:600; }
 .onboarding-welcome :is(a,button):focus-visible { outline:3px solid #173b30; outline-offset:4px; }
 .fidel-onboarding { --ui-ground:#f5f4ec; --ui-paper:#fffefa; --ui-surface:#eef2e9; --ui-ink:#183b30; --ui-muted:#526b5d; --ui-line:#cfdbce; --ui-gold:#e7a038; --onboarding-selected:#e6efe3; --onboarding-action:#183b30; --onboarding-action-ink:#fff9e9; display:grid; grid-template-columns:minmax(360px,44%) minmax(0,1fr); min-height:100svh; background:var(--ui-ground); color:var(--ui-ink); }

@@ -16,13 +16,14 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
+import { msg, t } from "@/i18n/translate";
 
 const mainLinks = [
-  { title: "Home", url: "/Home", icon: House },
-  { title: "Learn", url: "/Learn", icon: BookOpen },
-  { title: "Review", url: "/review", icon: Library },
-  { title: "Dictionary", url: "/dictionary", icon: Search },
-  { title: "Leaderboard", url: "/leaderboard", icon: Trophy },
+  { title: msg("Home"), url: "/Home", icon: House },
+  { title: msg("Learn"), url: "/Learn", icon: BookOpen },
+  { title: msg("Review"), url: "/review", icon: Library },
+  { title: msg("Dictionary"), url: "/dictionary", icon: Search },
+  { title: msg("Leaderboard"), url: "/leaderboard", icon: Trophy },
 ] as const;
 
 const showLeaderboard = leaderboardEnabled(import.meta.env.VITE_LEADERBOARD_ENABLED);
@@ -42,7 +43,7 @@ export function AppSidebar() {
         <Link
           to="/Home"
           className="flex min-w-0 items-center gap-3"
-          aria-label="Fidel home"
+          aria-label={t("Fidel home")}
         >
           <FidelTeacherMark className="h-11 w-10 shrink-0 text-[var(--sea-ink)]" />
 
@@ -67,12 +68,12 @@ export function AppSidebar() {
                     <SidebarMenuButton
                       asChild
                       isActive={isActive}
-                      tooltip={item.title}
+                      tooltip={t(item.title)}
                       className="text-[var(--sea-ink)] data-[active=true]:bg-[var(--sand)] data-[active=true]:font-semibold"
                     >
                       <Link to={item.url} aria-current={isActive ? "page" : undefined}>
                         <item.icon />
-                        <span>{item.title}</span>
+                        <span>{t(item.title)}</span>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -85,17 +86,17 @@ export function AppSidebar() {
 
       <SidebarFooter className="border-t border-[var(--sea-ink)]/10 p-3">
         <SidebarMenu>
-          <SidebarMenuItem><SidebarMenuButton asChild tooltip="Profile" isActive={pathname === "/profile"}><Link to="/profile" aria-current={pathname === "/profile" ? "page" : undefined}><UserRound /><span>Profile</span></Link></SidebarMenuButton></SidebarMenuItem>
+          <SidebarMenuItem><SidebarMenuButton asChild tooltip={t("Profile")} isActive={pathname === "/profile"}><Link to="/profile" aria-current={pathname === "/profile" ? "page" : undefined}><UserRound /><span>{t("Profile")}</span></Link></SidebarMenuButton></SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton
               asChild
-              tooltip="Settings"
+              tooltip={t("Settings")}
               isActive={pathname === "/settings"}
               className="text-[var(--sea-ink)]"
             >
               <Link to="/settings" aria-current={pathname === "/settings" ? "page" : undefined}>
                 <Settings />
-                <span>Settings</span>
+                <span>{t("Settings")}</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>

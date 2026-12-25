@@ -1,4 +1,5 @@
 import "./noel-guide.css";
+import { t } from "@/i18n/translate";
 
 /** A small living book, drawn for the first-run story. The teacher mark remains the Fidel logo. */
 export function NoelGuide({ step }: { step: number }) {
@@ -11,7 +12,7 @@ export function NoelGuide({ step }: { step: number }) {
     "M125 146c6 17 24 17 31 0",
   ][step] ?? "M126 151c7 8 21 8 28 0";
   const gaze = step === 1 ? -4 : step === 4 ? 3 : 0;
-  return <svg className={`noel-guide noel-guide--${step}`} viewBox="0 0 280 278" role="img" aria-label="Noel, your friendly book guide" fill="none">
+  return <svg className={`noel-guide noel-guide--${step}`} viewBox="0 0 280 278" role="img" aria-label={t("Noel, your friendly book guide")} fill="none">
     <ellipse className="guide-shadow" cx="140" cy="253" rx="69" ry="9" fill="currentColor" opacity=".13" />
     <g className="guide-figure">
       <path className="guide-leg guide-leg--left" d="M111 219v20m-15 0h21" stroke="#163a30" strokeWidth="10" strokeLinecap="round" />

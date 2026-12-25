@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { ParticlePortrait } from "@/components/landing-ui/ParticlePortrait";
 import { photoCredits, portraits } from "@/components/landing-ui/content";
+import { msg, t } from "@/i18n/translate";
+import { Rich } from "@/i18n/parts";
 
 export function AuthPortrait({ initialIndex }: { initialIndex: number }) {
   const [index, setIndex] = useState(initialIndex);
@@ -15,23 +17,23 @@ export function AuthPortrait({ initialIndex }: { initialIndex: number }) {
           <span>{portrait.pronunciation} · {portrait.meaning}</span>
           <span>{portrait.language}</span>
         </div>
-        <div className="auth-gallery-dots" role="group" aria-label="Choose a portrait">
+        <div className="auth-gallery-dots" role="group" aria-label={t("Choose a portrait")}>
           {portraits.map((item, i) => (
             <button
               key={item.src}
               type="button"
               onClick={() => setIndex(i)}
-              aria-label={`Show portrait ${i + 1}: ${item.word}, ${item.language}`}
+              aria-label={t("Show portrait {value}: {word}, {language}", { value: i + 1, word: item.word, language: t(item.language) })}
               aria-pressed={i === index}
             />
           ))}
         </div>
       </div>
       <details className="auth-art-credit">
-        <summary>About the portrait</summary>
-        <p><a href={credit.url} target="_blank" rel="noreferrer">{credit.title}</a> by {credit.author} · <a href={credit.licenseUrl} target="_blank" rel="noreferrer">{credit.license}</a>. Engraved interpretation for Fidel.</p>
+        <summary>{t("About the portrait")}</summary>
+        <p><Rich text={msg("{title} by {author} · {license}. Engraved interpretation for Fidel.")} values={{ title: <a href={credit.url} target="_blank" rel="noreferrer">{credit.title}</a>, author: credit.author, license: <a href={credit.licenseUrl} target="_blank" rel="noreferrer">{credit.license}</a> }} /></p>
       </details>
-      <div className="auth-mobile-credit"><a href={credit.url} target="_blank" rel="noreferrer" aria-label={`${credit.title} by ${credit.author}`}>{credit.author}</a> · <a href={credit.licenseUrl} target="_blank" rel="noreferrer">{credit.license}</a></div>
+      <div className="auth-mobile-credit"><a href={credit.url} target="_blank" rel="noreferrer" aria-label={t("{title} by {author}", { title: credit.title, author: credit.author })}>{credit.author}</a> · <a href={credit.licenseUrl} target="_blank" rel="noreferrer">{credit.license}</a></div>
     </div>
   );
 }

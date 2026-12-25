@@ -9,6 +9,7 @@ import { PageState } from "@/components/common-ui/PageState";
 import { StudyActivitySection } from "./StudyActivitySection";
 import type { DashboardSummary } from "@/lib/api/dashboard";
 import "@/components/common-ui/app-ui.css";
+import { dateLocale, errorText, t } from "@/i18n/translate";
 
 type ProfileViewProps = {
   name: string;
@@ -40,31 +41,31 @@ export function ProfileView({
       .join("")
       .toUpperCase() || "F";
   const stats = [
-    { label: "Words learned", value: dashboard.learned_words },
-    { label: "Lessons completed", value: dashboard.lessons_completed },
+    { label: t("Words learned"), value: dashboard.learned_words },
+    { label: t("Lessons completed"), value: dashboard.lessons_completed },
     {
-      label: "Current streak",
+      label: t("Current streak"),
       value: dashboard.streak_days,
-      unit: dashboard.streak_days === 1 ? " day" : " days",
+      unit: dashboard.streak_days === 1 ? ` ${t("day")}` : ` ${t("days")}`,
     },
-    { label: "Reviews completed", value: dashboard.reviews_completed },
-    { label: "Correct answers", value: dashboard.correct_answers },
-    { label: "Words to review", value: dashboard.needs_review_words },
+    { label: t("Reviews completed"), value: dashboard.reviews_completed },
+    { label: t("Correct answers"), value: dashboard.correct_answers },
+    { label: t("Words to review"), value: dashboard.needs_review_words },
   ];
   return (
     <div className="fidel-profile">
       <header className="app-page-title">
         <div>
-          <h1>Your profile</h1>
+          <h1>{t("Your profile")}</h1>
         </div>
         <div className="profile-title-links">
           <Link to="/settings" className="app-text-link">
-            Your settings
+            {t("Your settings")}
             <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </div>
       </header>
-      <section className="profile-identity" aria-label="Your account">
+      <section className="profile-identity" aria-label={t("Your account")}>
         <div className="profile-avatar">
           {imageUrl ? <img src={imageUrl} alt="" /> : <span>{initials}</span>}
         </div>
@@ -75,7 +76,7 @@ export function ProfileView({
           <p className="profile-member">{joinedLabel}</p>
         </div>
         <div className="profile-language">
-          <span>Learning</span>
+          <span>{t("Learning")}</span>
           <strong>{language}</strong>
         </div>
       </section>
@@ -84,7 +85,7 @@ export function ProfileView({
           className="profile-progress"
           aria-labelledby="profile-progress-title"
         >
-          <h2 id="profile-progress-title">Your progress</h2>
+          <h2 id="profile-progress-title">{t("Your progress")}</h2>
           <dl>
             {stats.map((stat) => (
               <div key={stat.label}>
@@ -98,10 +99,10 @@ export function ProfileView({
           </dl>
         </section>
         <section className="profile-goal" aria-labelledby="profile-goal-title">
-          <h2 id="profile-goal-title">Today’s word goal</h2>
+          <h2 id="profile-goal-title">{t("Today’s word goal")}</h2>
           <p>
             <strong>{dashboard.words_learned_today}</strong>
-            <span> / {dashboard.daily_word_goal} words</span>
+            <span> {t("/ {dailyWordGoal} words", { dailyWordGoal: dashboard.daily_word_goal })}</span>
           </p>
           <progress
             value={Math.min(
@@ -109,10 +110,10 @@ export function ProfileView({
               dashboard.daily_word_goal,
             )}
             max={dashboard.daily_word_goal}
-            aria-label="Today's learned words toward daily goal"
+            aria-label={t("Today's learned words toward daily goal")}
           />
           <Link to="/Learn" className="app-text-link">
-            Keep learning
+            {t("Keep learning")}
             <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </section>
@@ -131,9 +132,9 @@ export default function ProfileOverview() {
     return (
       <div className="fidel-profile">
         <header className="app-page-title">
-          <h1>Your profile</h1>
+          <h1>{t("Your profile")}</h1>
         </header>
-        <PageState kind="loading" title="Loading your profile" />
+        <PageState kind="loading" title={t("Loading your profile")} />
       </div>
     );
   if (
@@ -145,15 +146,13 @@ export default function ProfileOverview() {
     return (
       <div className="fidel-profile">
         <header className="app-page-title">
-          <h1>Your profile</h1>
+          <h1>{t("Your profile")}</h1>
         </header>
         <PageState
           kind="error"
-          title="Couldn't load your profile"
-          description={
-            (profile.error ?? dashboard.error ?? preferences.error)?.message
-          }
-          actionLabel="Try again"
+          title={t("Couldn't load your profile")}
+          description={errorText(profile.error ?? dashboard.error ?? preferences.error, "Please try again.")}
+          actionLabel={t("Try again")}
           onAction={() => {
             void profile.refetch();
             void dashboard.refetch();
@@ -164,17 +163,16 @@ export default function ProfileOverview() {
     );
   const local = profile.data;
   const name =
-    user?.fullName || local?.display_name || user?.username || "Fidel learner";
+    user?.fullName || local?.display_name || user?.username || t("Fidel learner");
   const created = local?.created_at ? new Date(local.created_at) : null;
   const joinedLabel =
     created && !Number.isNaN(created.getTime())
-      ? "Joined " +
-        new Intl.DateTimeFormat("en", {
+      ? t("Joined {date}", { date: new Intl.DateTimeFormat(dateLocale(), {
           month: "long",
           year: "numeric",
           timeZone: "UTC",
-        }).format(created)
-      : "Fidel learner";
+        }).format(created) })
+      : t("Fidel learner");
   return (
     <ProfileView
       name={name}
@@ -182,7 +180,7 @@ export default function ProfileOverview() {
       email={user?.primaryEmailAddress?.emailAddress ?? local?.email ?? ""}
       imageUrl={user?.imageUrl ?? local?.image_url}
       joinedLabel={joinedLabel}
-      language={languageLabel(preferences.data?.learning_language ?? "om")}
+      language={t(languageLabel(preferences.data?.learning_language ?? "om"))}
       dashboard={dashboard.data}
       activity={<StudyActivitySection />}
     />

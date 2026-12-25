@@ -3,14 +3,15 @@ import type { StudyActivity, StudyActivityDay } from "@/lib/api/dashboard";
 import { activityDateLabel, activityKeyboardDate, activityLevel, activityRangeStart, activityWeeks } from "@/lib/study-activity";
 import type { ActivityRange } from "@/lib/study-activity";
 import "./study-activity.css";
+import { dateLocale, msg, t, tn } from "@/i18n/translate";
 
-const levels = ["No answers", "1–4 answers", "5–9 answers", "10–19 answers", "20+ answers"];
+const levels = [msg("No answers"), msg("1–4 answers"), msg("5–9 answers"), msg("10–19 answers"), msg("20+ answers")];
 const ranges: { value: ActivityRange; label: string; shortLabel: string }[] = [
-  { value: "7d", label: "7 days", shortLabel: "7d" },
-  { value: "30d", label: "30 days", shortLabel: "30d" },
-  { value: "3m", label: "3 months", shortLabel: "3mo" },
-  { value: "6m", label: "6 months", shortLabel: "6mo" },
-  { value: "1y", label: "1 year", shortLabel: "1yr" },
+  { value: "7d", label: msg("7 days"), shortLabel: msg("7d") },
+  { value: "30d", label: msg("30 days"), shortLabel: msg("30d") },
+  { value: "3m", label: msg("3 months"), shortLabel: msg("3mo") },
+  { value: "6m", label: msg("6 months"), shortLabel: msg("6mo") },
+  { value: "1y", label: msg("1 year"), shortLabel: msg("1yr") },
 ];
 
 export function StudyActivityCalendar({ activity }: { activity: StudyActivity }) {
@@ -21,7 +22,7 @@ export function StudyActivityCalendar({ activity }: { activity: StudyActivity })
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const startDate = activityRangeStart(activity.end_date, range, activity.start_date);
   const visibleDays = activity.days.filter(day => day.date >= startDate && day.date <= activity.end_date);
-  const weeks = activityWeeks(visibleDays);
+  const weeks = activityWeeks(visibleDays, dateLocale());
   const total = visibleDays.reduce((sum, day) => sum + day.answers, 0);
   const activeDays = visibleDays.filter(day => day.answers > 0).length;
   const selected = visibleDays.find(day => day.date === selectedDate);
@@ -37,7 +38,7 @@ export function StudyActivityCalendar({ activity }: { activity: StudyActivity })
   }
 
   function detail(date: string, answers: number) {
-    return `${activityDateLabel(date)}: ${answers} practice ${answers === 1 ? "answer" : "answers"}`;
+    return `${activityDateLabel(date, dateLocale())}: ${tn(answers, "{count} practice answer", "{count} practice answers")}`;
   }
 
   function renderDay(day: StudyActivityDay | null, row: number) {
@@ -55,27 +56,27 @@ export function StudyActivityCalendar({ activity }: { activity: StudyActivity })
 
   return <section aria-labelledby="study-activity-title" className="profile-activity study-weave">
     <div className="study-weave-intro">
-      <h2 id="study-activity-title">Your practice pattern.</h2>
-      <div className="study-weave-totals" aria-label="Your activity in the selected period">
-        <p><strong>{activeDays}</strong><span>active {activeDays === 1 ? "day" : "days"}</span></p>
-        <p><strong>{total.toLocaleString("en-US")}</strong><span>practice {total === 1 ? "answer" : "answers"}</span></p>
+      <h2 id="study-activity-title">{t("Your practice pattern.")}</h2>
+      <div className="study-weave-totals" aria-label={t("Your activity in the selected period")}>
+        <p><strong>{activeDays}</strong><span>{tn(activeDays, "active day", "active days")}</span></p>
+        <p><strong>{total.toLocaleString("en-US")}</strong><span>{tn(total, "practice answer", "practice answers")}</span></p>
       </div>
     </div>
     <div className="study-weave-range-row">
-      <div className="study-weave-ranges" role="group" aria-label="Activity period">
-        {ranges.map(option => <button key={option.value} type="button" aria-label={option.label}
+      <div className="study-weave-ranges" role="group" aria-label={t("Activity period")}>
+        {ranges.map(option => <button key={option.value} type="button" aria-label={t(option.label)}
           aria-pressed={range === option.value} onClick={() => chooseRange(option.value)}>
-          <span className="study-weave-range-full">{option.label}</span><span className="study-weave-range-short">{option.shortLabel}</span>
+          <span className="study-weave-range-full">{t(option.label)}</span><span className="study-weave-range-short">{t(option.shortLabel)}</span>
         </button>)}
       </div>
     </div>
     {range === "7d" || range === "30d" ?
-      <div className="study-weave-short" role="group" aria-label="Daily practice activity. Use arrow keys to explore days.">
-        <div aria-hidden="true" className="study-weave-short-weekdays">{["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(name => <span key={name}>{name}</span>)}</div>
+      <div className="study-weave-short" role="group" aria-label={t("Daily practice activity. Use arrow keys to explore days.")}>
+        <div aria-hidden="true" className="study-weave-short-weekdays">{["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(name => <span key={name}>{t(name)}</span>)}</div>
         {weeks.map((week, index) => <div key={index} className="study-weave-short-week">{week.days.map(renderDay)}</div>)}
       </div> :
-      <div className="study-weave-chart-shell" role="group" aria-label="Daily practice activity. Use arrow keys to explore days.">
-        <div aria-hidden="true" className="study-weave-weekdays"><span /><span /><span>Mon</span><span /><span>Wed</span><span /><span>Fri</span><span /></div>
+      <div className="study-weave-chart-shell" role="group" aria-label={t("Daily practice activity. Use arrow keys to explore days.")}>
+        <div aria-hidden="true" className="study-weave-weekdays"><span /><span /><span>{t("Mon")}</span><span /><span>{t("Wed")}</span><span /><span>{t("Fri")}</span><span /></div>
         <div ref={scrollRef} className="study-weave-chart">
           <div className="study-weave-grid"><div className="study-weave-weeks">
             {weeks.map((week, index) => <div key={index} className="study-weave-week">
@@ -85,11 +86,11 @@ export function StudyActivityCalendar({ activity }: { activity: StudyActivity })
           </div></div>
         </div>
       </div>}
-    <p className="study-weave-date-span">{activityDateLabel(startDate)} – {activityDateLabel(activity.end_date)}</p>
+    <p className="study-weave-date-span">{activityDateLabel(startDate, dateLocale())} – {activityDateLabel(activity.end_date, dateLocale())}</p>
     <div className="study-weave-foot">
-      <p className="study-weave-selected" aria-live="polite">{selected && <><strong>{activityDateLabel(selected.date)}</strong><span>{selected.answers} practice {selected.answers === 1 ? "answer" : "answers"}</span></>}</p>
-      <div className="study-weave-legend" aria-label="A fuller mark means more practice answers"><span>Fewer answers</span><div>{levels.map((label, level) => <span key={label} className="study-weave-swatch" data-level={level} title={label} aria-label={label} />)}</div><span>More answers</span></div>
+      <p className="study-weave-selected" aria-live="polite">{selected && <><strong>{activityDateLabel(selected.date, dateLocale())}</strong><span>{tn(selected.answers, "{count} practice answer", "{count} practice answers")}</span></>}</p>
+      <div className="study-weave-legend" aria-label={t("A fuller mark means more practice answers")}><span>{t("Fewer answers")}</span><div>{levels.map((label, level) => <span key={label} className="study-weave-swatch" data-level={level} title={t(label)} aria-label={t(label)} />)}</div><span>{t("More answers")}</span></div>
     </div>
-    {total === 0 && <p className="study-weave-note">Your first saved answer will start the pattern.</p>}
+    {total === 0 && <p className="study-weave-note">{t("Your first saved answer will start the pattern.")}</p>}
   </section>;
 }

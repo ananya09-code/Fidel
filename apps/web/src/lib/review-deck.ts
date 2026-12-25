@@ -1,3 +1,4 @@
+import { tn } from "../i18n/translate.ts";
 /** Pure state for the Review page flashcard deck (no React, no network). */
 
 export type DeckState = {
@@ -96,5 +97,5 @@ export function writeHideMeaning(storage: MinimalStorage | undefined | null, val
 }
 
 export function learnedWordsLabel(count: number) {
-  return count === 1 ? "1 word learned" : `${count.toLocaleString("en")} words learned`;
+  return tn(count, "{count} word learned", "{count} words learned", { count: count.toLocaleString("en") });
 }

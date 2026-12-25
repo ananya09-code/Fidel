@@ -17,6 +17,7 @@ import {
   SidebarInset,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
+import { errorText, t } from "@/i18n/translate";
 
 export const Route = createFileRoute("/_app")({
   component: AppLayout,
@@ -42,7 +43,7 @@ function AppLayout() {
   }, [entry]);
 
   if (entry === "error") {
-    return <main className="app-standalone"><PageState kind="error" title="We couldn’t load your setup" description={preferences.error instanceof Error ? preferences.error.message : "Please try again."} actionLabel="Try again" onAction={() => void preferences.refetch()} /></main>;
+    return <main className="app-standalone"><PageState kind="error" title={t("We couldn’t load your setup")} description={errorText(preferences.error, "Please try again.")} actionLabel={t("Try again")} onAction={() => void preferences.refetch()} /></main>;
   }
 
   if (entry !== "ready") {

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
+import { t } from "@/i18n/translate";
 
 /** A quiet textile, with a golden thread revealed by touch. */
 export function WovenGrid() {
@@ -125,8 +126,8 @@ export function WovenGrid() {
         <path d="m0-22 22 22L0 22-22 0Zm0-9L9 0 0 9-9 0Z" />
       </g></g>
     </svg>
-    <button type="button" className="editorial-weave-motion" onClick={() => setPaused(value => !value)} aria-label={paused ? "Play woven background motion" : "Pause woven background motion"} aria-pressed={paused} title={paused ? "Play background motion" : "Pause background motion"}>
-      {paused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}<span>Background motion</span>
+    <button type="button" className="editorial-weave-motion" onClick={() => setPaused(value => !value)} aria-label={paused ? t("Play woven background motion") : t("Pause woven background motion")} aria-pressed={paused} title={paused ? t("Play background motion") : t("Pause background motion")}>
+      {paused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}<span>{t("Background motion")}</span>
     </button>
     </>
   );

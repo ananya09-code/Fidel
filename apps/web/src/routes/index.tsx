@@ -8,6 +8,7 @@ import { PageState } from "@/components/common-ui/PageState";
 import { usePreferences } from "@/hooks/use-preferences";
 import { appEntryState } from "@/lib/first-run";
 import { landingHead } from "@/lib/seo";
+import { errorText, t } from "@/i18n/translate";
 
 export const Route = createFileRoute("/")({
   head: landingHead,
@@ -39,6 +40,6 @@ function LandingPage() {
   if (!isLoaded || entry === "sign-in") {
     return <><EditorialLanding /><div className="landing-session-wait"><AuthLoading /></div></>;
   }
-  if (entry === "error") return <main className="app-standalone"><PageState kind="error" title="We couldn’t load your setup" description={preferences.error instanceof Error ? preferences.error.message : "Please try again."} actionLabel="Try again" onAction={() => void preferences.refetch()} /></main>;
+  if (entry === "error") return <main className="app-standalone"><PageState kind="error" title={t("We couldn’t load your setup")} description={errorText(preferences.error, "Please try again.")} actionLabel={t("Try again")} onAction={() => void preferences.refetch()} /></main>;
   return <AuthLoading />;
 }

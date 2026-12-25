@@ -13,6 +13,7 @@ import { NotificationBell } from "./NotificationBell";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import "./app-ui.css";
+import { t } from "@/i18n/translate";
 
 type HeaderViewProps = {
   displayName: string;
@@ -29,21 +30,21 @@ type HeaderViewProps = {
 export function HeaderView({ displayName, email, imageUrl, language, area, sidebarOpen, onSignOut, notificationControl, feedbackControl }: HeaderViewProps) {
   const initials = displayName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "F";
   return <div className="app-header-content">
-    <Link to="/Home" className={"app-wordmark" + (sidebarOpen ? " is-sidebar-open" : "")} aria-label="Fidel home"><FidelTeacherMark className="app-header-mark" /><span>Fidel<span className="app-wordmark-dot">.</span></span></Link>
+    <Link to="/Home" className={"app-wordmark" + (sidebarOpen ? " is-sidebar-open" : "")} aria-label={t("Fidel home")}><FidelTeacherMark className="app-header-mark" /><span>Fidel<span className="app-wordmark-dot">.</span></span></Link>
     <span className="app-context">{area}</span>
     <div className="app-header-actions">
-      {language && <Link to="/settings" className="app-header-language" aria-label={"Learning " + language + ". Change in Settings."}>{language}</Link>}
+      {language && <Link to="/settings" className="app-header-language" aria-label={t("Learning {language}. Change in Settings.", { language })}>{language}</Link>}
       {feedbackControl}
       {notificationControl}
-      <DropdownMenu><DropdownMenuTrigger asChild><button type="button" className="app-account-trigger" aria-label="Open profile menu"><Avatar className="app-avatar"><AvatarImage src={imageUrl} alt="" /><AvatarFallback>{initials}</AvatarFallback></Avatar><span>{displayName}</span><ChevronDown size={15} aria-hidden="true" /></button></DropdownMenuTrigger>
+      <DropdownMenu><DropdownMenuTrigger asChild><button type="button" className="app-account-trigger" aria-label={t("Open profile menu")}><Avatar className="app-avatar"><AvatarImage src={imageUrl} alt="" /><AvatarFallback>{initials}</AvatarFallback></Avatar><span>{displayName}</span><ChevronDown size={15} aria-hidden="true" /></button></DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="fidel-account-menu">
           <DropdownMenuLabel><p>{displayName}</p>{email && <span>{email}</span>}</DropdownMenuLabel><DropdownMenuSeparator />
-          <DropdownMenuItem asChild><Link to="/profile"><UserRound size={16} />My profile</Link></DropdownMenuItem>
-          <DropdownMenuItem asChild><Link to="/settings"><Settings size={16} />Settings</Link></DropdownMenuItem>
+          <DropdownMenuItem asChild><Link to="/profile"><UserRound size={16} />{t("My profile")}</Link></DropdownMenuItem>
+          <DropdownMenuItem asChild><Link to="/settings"><Settings size={16} />{t("Settings")}</Link></DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => openGuide("tour")}><CircleHelp size={16} />Take the tour</DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => openGuide("updates")}><CircleHelp size={16} />What’s new</DropdownMenuItem>
-          <DropdownMenuSeparator /><DropdownMenuItem onSelect={onSignOut}><LogOut size={16} />Sign out</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => openGuide("tour")}><CircleHelp size={16} />{t("Take the tour")}</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => openGuide("updates")}><CircleHelp size={16} />{t("What’s new")}</DropdownMenuItem>
+          <DropdownMenuSeparator /><DropdownMenuItem onSelect={onSignOut}><LogOut size={16} />{t("Sign out")}</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
@@ -57,6 +58,6 @@ export function Header() {
   const { getToken } = useAuth();
   const preferences = usePreferences();
   const pathname = useRouterState({ select: (router) => router.location.pathname }).toLowerCase();
-  const area = pathname.startsWith("/learn/") ? "Lesson" : pathname.startsWith("/learn") ? "Learn" : pathname.startsWith("/dictionary") ? "Dictionary" : pathname.startsWith("/review") ? "Review" : pathname.startsWith("/settings") ? "Settings" : pathname.startsWith("/profile") ? "Profile" : pathname.startsWith("/notifications") ? "Notifications" : "Home";
-  return <HeaderView displayName={user?.fullName || user?.username || "Fidel learner"} email={user?.primaryEmailAddress?.emailAddress} imageUrl={user?.imageUrl} language={preferences.data ? languageLabel(preferences.data.learning_language) : undefined} area={area} sidebarOpen={state === "expanded"} feedbackControl={<FeedbackPanel />} notificationControl={<NotificationBell />} onSignOut={() => { void disablePushOnThisDevice(getToken).catch(() => undefined).then(() => signOut({ redirectUrl: "/" })); }} />;
+  const area = pathname.startsWith("/learn/") ? t("Lesson") : pathname.startsWith("/learn") ? t("Learn") : pathname.startsWith("/dictionary") ? t("Dictionary") : pathname.startsWith("/review") ? t("Review") : pathname.startsWith("/settings") ? t("Settings") : pathname.startsWith("/profile") ? t("Profile") : pathname.startsWith("/notifications") ? t("Notifications") : t("Home");
+  return <HeaderView displayName={user?.fullName || user?.username || t("Fidel learner")} email={user?.primaryEmailAddress?.emailAddress} imageUrl={user?.imageUrl} language={preferences.data ? t(languageLabel(preferences.data.learning_language)) : undefined} area={area} sidebarOpen={state === "expanded"} feedbackControl={<FeedbackPanel />} notificationControl={<NotificationBell />} onSignOut={() => { void disablePushOnThisDevice(getToken).catch(() => undefined).then(() => signOut({ redirectUrl: "/" })); }} />;
 }

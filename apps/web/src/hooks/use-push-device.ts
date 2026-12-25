@@ -7,6 +7,7 @@ import {
   type DeviceSubscription,
 } from "@/lib/api/notifications";
 import { disablePushOnThisDevice } from "@/lib/push-device";
+import { errorText, t } from "@/i18n/translate";
 
 function decodeKey(value: string): Uint8Array<ArrayBuffer> {
   const base64 = value.replace(/-/g, "+").replace(/_/g, "/");
@@ -29,11 +30,11 @@ function usesKey(
 
 function pushError(cause: unknown): string {
   const message =
-    cause instanceof Error ? cause.message : "Couldn't update notifications.";
+    errorText(cause, "");
   if (/registration failed.*push service error/i.test(message)) {
-    return "Your browser couldn't connect to its push service. If you use Brave, turn on ‘Use Google services for push messaging’ in Privacy and security, then try again. Otherwise, check your connection or try another browser.";
+    return t("Your browser couldn't connect to its push service. If you use Brave, turn on ‘Use Google services for push messaging’ in Privacy and security, then try again. Otherwise, check your connection or try another browser.");
   }
-  return message;
+  return errorText(cause, "Couldn't update notifications.");
 }
 
 function payload(subscription: PushSubscription): DeviceSubscription {
@@ -88,9 +89,7 @@ export function usePushDevice() {
       } catch (cause) {
         if (live)
           setError(
-            cause instanceof Error
-              ? cause.message
-              : "Couldn't check notifications.",
+            errorText(cause, "Couldn't check notifications."),
           );
       } finally {
         if (live) setChecked(true);

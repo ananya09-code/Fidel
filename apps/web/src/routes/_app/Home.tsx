@@ -1,4 +1,3 @@
-import { learningLanguages } from "@/lib/languages";
 import { createFileRoute } from "@tanstack/react-router";
 import { useAuth } from "@clerk/tanstack-react-start";
 import { useQuery } from "@tanstack/react-query";
@@ -13,6 +12,8 @@ import { usePreferences } from "@/hooks/use-preferences";
 import { useDailyWord } from "@/hooks/use-words";
 import { MemoryCheck } from "@/components/learn-ui/review/MemoryCheck";
 import { getQuests } from "@/lib/api/quests";
+import { errorText, t } from "@/i18n/translate";
+import { courseName } from "@/i18n/labels";
 
 export const Route = createFileRoute("/_app/Home")({ component: HomePage });
 
@@ -32,30 +33,30 @@ function HomePage() {
   const nextQuest = quests.data?.quests.find((quest) => !quest.state?.completed);
 
   if (dashboard.isPending || preferences.isPending) {
-    return <div className="fidel-home"><h1 className="text-2xl font-medium">Your learning, today.</h1><PageState kind="loading" title="Loading your dashboard" /></div>;
+    return <div className="fidel-home"><h1 className="text-2xl font-medium">{t("Your learning, today.")}</h1><PageState kind="loading" title={t("Loading your dashboard")} /></div>;
   }
   if (dashboard.isError || preferences.isError || !dashboard.data) {
     const error = dashboard.error ?? preferences.error;
-    return <div className="fidel-home"><header className="home-title"><h1>Your learning, today.</h1></header><PageState kind="error" title="Couldn't load your dashboard" description={error?.message ?? "No dashboard data was returned."} actionLabel="Try again" onAction={() => { void dashboard.refetch(); void preferences.refetch(); }} /></div>;
+    return <div className="fidel-home"><header className="home-title"><h1>{t("Your learning, today.")}</h1></header><PageState kind="error" title={t("Couldn't load your dashboard")} description={errorText(error, "No dashboard data was returned.")} actionLabel={t("Try again")} onAction={() => { void dashboard.refetch(); void preferences.refetch(); }} /></div>;
   }
 
   return (<>
-    <StreakCelebration userId={userId} streakDays={dashboard.data.streak_days} activity={dashboard.data.weekly_activity} language={learningLanguages[languageCode].name} />
+    <StreakCelebration userId={userId} streakDays={dashboard.data.streak_days} activity={dashboard.data.weekly_activity} language={courseName(languageCode)} />
     <HomeDashboard data={dashboard.data} languageCode={languageCode} nextQuest={nextQuest} memoryCheck={<MemoryCheck />} topics={<ExploreTopics />} dailyWord={
       dailyWord.isPending ? (
-        <PageState kind="loading" title="Loading the word of the day" compact />
+        <PageState kind="loading" title={t("Loading the word of the day")} compact />
       ) : dailyWord.isError ? (
-        <PageState kind="error" title="Couldn't load the word of the day" description={dailyWord.error.message} actionLabel="Try again" onAction={() => void dailyWord.refetch()} compact />
+        <PageState kind="error" title={t("Couldn't load the word of the day")} description={errorText(dailyWord.error, "Please try again.")} actionLabel={t("Try again")} onAction={() => void dailyWord.refetch()} compact />
       ) : dailyWord.data ? (
         <WordOfTheDay
           word={dailyWord.data.text}
           pronunciation={dailyWord.data.transliteration ?? undefined}
-          meaning={dailyWord.data.translations.find((item) => item.language_code === "en")?.meaning ?? dailyWord.data.meaning ?? "Translation unavailable"}
+          meaning={dailyWord.data.translations.find((item) => item.language_code === "en")?.meaning ?? dailyWord.data.meaning ?? t("Translation unavailable")}
           amharicMeaning={dailyWord.data.translations.find((item) => item.language_code === "am")?.meaning}
           audioSrc={dailyWord.data.audio.url ?? undefined}
         />
       ) : (
-        <PageState kind="empty" title="No daily word available" description="Approved vocabulary will appear here when it is ready." compact />
+        <PageState kind="empty" title={t("No daily word available")} description={t("Approved vocabulary will appear here when it is ready.")} compact />
       )
     } />
   </>);

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Pause, Volume2 } from "lucide-react";
 import "./lesson.css";
+import { t } from "@/i18n/translate";
 
 export type FlashcardWord = {
   id: string;
@@ -32,8 +33,8 @@ function WordFace({ word }: { word: FlashcardWord }) {
       {word.transliteration && <p>{word.transliteration}</p>}
     </div>
     <dl className="study-translations">
-      <div><dt>Amharic</dt><dd lang="am">{word.amharic ?? "Translation unavailable"}</dd></div>
-      <div><dt>English</dt><dd>{word.meaning}</dd></div>
+      <div><dt>{t("Amharic")}</dt><dd lang="am">{word.amharic ?? t("Translation unavailable")}</dd></div>
+      <div><dt>{t("English")}</dt><dd>{word.meaning}</dd></div>
     </dl>
     {word.example && <p className="study-example">{word.example}</p>}
   </>;
@@ -146,18 +147,18 @@ export function Flashcard({
     });
   }
 
-  return <section className="study-flashcards" aria-label="Vocabulary flashcards">
-    <div className="study-progress-label"><span>Your vocabulary</span><span aria-live="polite">{currentIndex + 1} of {total}</span></div>
-    <progress className="study-progress" value={currentIndex + 1} max={total} aria-label="Flashcard progress" />
+  return <section className="study-flashcards" aria-label={t("Vocabulary flashcards")}>
+    <div className="study-progress-label"><span>{t("Your vocabulary")}</span><span aria-live="polite">{t("{value} of {total}", { value: currentIndex + 1, total })}</span></div>
+    <progress className="study-progress" value={currentIndex + 1} max={total} aria-label={t("Flashcard progress")} />
     <div className="study-deck">
       {outgoing && <div ref={ghost} className="study-card study-card-ghost" aria-hidden="true">
         <WordFace word={outgoing} />
-        <div className="study-audio"><span className="study-secondary"><Volume2 size={18} />{outgoing.audioUrl ? "Listen" : "Audio unavailable"}</span></div>
+        <div className="study-audio"><span className="study-secondary"><Volume2 size={18} />{outgoing.audioUrl ? t("Listen") : t("Audio unavailable")}</span></div>
       </div>}
       <div
         ref={surface} className={`study-card${dragging ? " is-dragging" : ""}`}
-        tabIndex={0} role="group" aria-roledescription="flashcard"
-        aria-label={`${word.word}. Use left and right arrows to change words.`}
+        tabIndex={0} role="group" aria-roledescription={t("flashcard")}
+        aria-label={t("{word}. Use left and right arrows to change words.", { word: word.word })}
         style={{ transform: `translate3d(${dragX}px,0,0) rotate(${dragX / 100}deg)` }}
         onKeyDown={(event) => {
           if (event.target !== event.currentTarget || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
@@ -196,16 +197,16 @@ export function Flashcard({
         <div className="study-audio">
           <button type="button" className="study-secondary" disabled={!word.audioUrl} onClick={toggleAudio}>
             {audioState === "playing" ? <Pause size={18} aria-hidden="true" /> : <Volume2 size={18} aria-hidden="true" />}
-            {!word.audioUrl ? "Audio unavailable" : audioState === "playing" ? "Pause" : audioState === "paused" ? "Resume" : "Listen"}
+            {!word.audioUrl ? t("Audio unavailable") : audioState === "playing" ? t("Pause") : audioState === "paused" ? t("Resume") : t("Listen")}
           </button>
-          {audioError === word.id && <p role="alert">Audio couldn’t play. Try again.</p>}
+          {audioError === word.id && <p role="alert">{t("Audio couldn’t play. Try again.")}</p>}
         </div>
       </div>
     </div>
     <div className="study-card-controls">
-      <button type="button" className="study-secondary" onClick={() => navigate("previous")} disabled={currentIndex === 0}><ArrowLeft size={18} aria-hidden="true" />Previous</button>
-      <button type="button" className="study-primary" onClick={() => navigate("next")}>{currentIndex === total - 1 ? "Finish cards" : "Next word"}<ArrowRight size={18} aria-hidden="true" /></button>
+      <button type="button" className="study-secondary" onClick={() => navigate("previous")} disabled={currentIndex === 0}><ArrowLeft size={18} aria-hidden="true" />{t("Previous")}</button>
+      <button type="button" className="study-primary" onClick={() => navigate("next")}>{currentIndex === total - 1 ? t("Finish cards") : t("Next word")}<ArrowRight size={18} aria-hidden="true" /></button>
     </div>
-    <p className="study-swipe-hint">Swipe a card, or use the arrow keys.</p>
+    <p className="study-swipe-hint">{t("Swipe a card, or use the arrow keys.")}</p>
   </section>;
 }

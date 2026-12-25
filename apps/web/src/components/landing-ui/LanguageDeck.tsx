@@ -1,25 +1,26 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Pause, Play } from "lucide-react";
+import { currentLanguage, msg, t } from "@/i18n/translate";
 
 const languages = [
   {
-    name: "Amharic", native: "አማርኛ", code: "am", greeting: "ሰላም", pronunciation: "Selam",
-    meaning: "Hello · Peace", amharic: "ሰላም", colour: "paper",
-    story: "A greeting can open a whole conversation. Meet Amharic in its own script, with meanings you can follow and words you can return to.",
-    note: "A familiar beginning, in its own script.",
+    name: msg("Amharic"), native: "አማርኛ", code: "am", greeting: "ሰላም", pronunciation: "Selam",
+    meaning: msg("Hello · Peace"), amharic: "ሰላም", colour: "paper",
+    story: msg("A greeting can open a whole conversation. Meet Amharic in its own script, with meanings you can follow and words you can return to."),
+    note: msg("A familiar beginning, in its own script."),
   },
   {
-    name: "Afaan Oromoo", native: "Afaan Oromoo", code: "om", greeting: "Akkam", pronunciation: "Ak-kam",
-    meaning: "Hello · How are you?", amharic: "ሰላም · እንዴት ነህ?", colour: "orange",
-    story: "Start with Akkam. Build a collection of everyday words, with English and Amharic meanings beside them. A small lesson can become a real connection.",
-    note: "One word. The start of a connection.",
+    name: msg("Afaan Oromoo"), native: "Afaan Oromoo", code: "om", greeting: "Akkam", pronunciation: "Ak-kam",
+    meaning: msg("Hello · How are you?"), amharic: "ሰላም · እንዴት ነህ?", colour: "orange",
+    story: msg("Start with Akkam. Build a collection of everyday words, with English and Amharic meanings beside them. A small lesson can become a real connection."),
+    note: msg("One word. The start of a connection."),
   },
   {
-    name: "Tigrinya", native: "ትግርኛ", code: "ti", greeting: "ሰላም", pronunciation: "Selam",
-    meaning: "Hello · Peace", amharic: "ሰላም", colour: "sage",
-    story: "The same greeting, another living language. Explore Tigrinya’s place in Ethiopia on the map. The Tigrinya course is growing as new words and recordings are reviewed.",
-    note: "A small beginning, with room to grow.",
+    name: msg("Tigrinya"), native: "ትግርኛ", code: "ti", greeting: "ሰላም", pronunciation: "Selam",
+    meaning: msg("Hello · Peace"), amharic: "ሰላም", colour: "sage",
+    story: msg("The same greeting, another living language. Explore Tigrinya’s place in Ethiopia on the map. The Tigrinya course is growing as new words and recordings are reviewed."),
+    note: msg("A small beginning, with room to grow."),
   },
 ] as const;
 
@@ -75,34 +76,34 @@ export function LanguageDeck({ start }: { start: "/Home" | "/sign-up" }) {
   const selected = languages[active];
 
   return <section id="languages" className="editorial-languages editorial-section" aria-labelledby="languages-heading">
-    <div className="editorial-section-intro"><h2 id="languages-heading">Every language,<br />on its own terms.</h2><p>A greeting is a small beginning.<br />See where it takes you.</p></div>
-    <div ref={stage} className="language-deck-layout" role="region" aria-roledescription="carousel" aria-label="Language greeting cards"
+    <div className="editorial-section-intro"><h2 id="languages-heading">{t("Every language,")}<br />{t("on its own terms.")}</h2><p>{t("A greeting is a small beginning.")}<br />{t("See where it takes you.")}</p></div>
+    <div ref={stage} className="language-deck-layout" role="region" aria-roledescription={t("carousel")} aria-label={t("Language greeting cards")}
       onMouseEnter={() => { hovered.current = true; }} onMouseLeave={() => { hovered.current = false; }}
       onFocusCapture={() => { engaged.current = true; }} onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) engaged.current = false; }}
       onKeyDown={event => { if (event.key === "ArrowRight" || event.key === "ArrowLeft") { event.preventDefault(); choose(active + (event.key === "ArrowRight" ? 1 : -1)); } }}>
       <div className="language-deck-story">
-        <div className="language-deck-choices" role="group" aria-label="Choose a language">
-          {languages.map((language,index) => <button type="button" key={language.code} aria-pressed={active === index} onClick={() => choose(index)}>{language.name}</button>)}
+        <div className="language-deck-choices" role="group" aria-label={t("Choose a language")}>
+          {languages.map((language,index) => <button type="button" key={language.code} aria-pressed={active === index} onClick={() => choose(index)}>{t(language.name)}</button>)}
         </div>
-        <p className="language-deck-narrative">{selected.story}</p>
-        <Link className="language-deck-link" to={start}>Start learning <ArrowUpRight size={20} aria-hidden="true" /></Link>
+        <p className="language-deck-narrative">{t(selected.story)}</p>
+        <Link className="language-deck-link" to={start}>{t("Start learning")} <ArrowUpRight size={20} aria-hidden="true" /></Link>
       </div>
       <div className="language-deck-interaction">
         <div className="language-deck-stage" data-ui="Interactive language cards" onPointerDown={startSwipe} onPointerUp={finishSwipe} onPointerCancel={() => { gesture.current = null; }} onLostPointerCapture={() => { gesture.current = null; }}>
           {languages.map((language,index) => {
             const position = index === active ? "front" : index === (active + 1) % languages.length ? "right" : "left";
-            return <article key={language.code} className={`language-postcard postcard-${language.colour} deck-${position}`} aria-hidden={index !== active} inert={index !== active} aria-roledescription="slide" aria-label={`${language.name} greeting`}>
+            return <article key={language.code} className={`language-postcard postcard-${language.colour} deck-${position}`} aria-hidden={index !== active} inert={index !== active} aria-roledescription={t("slide")} aria-label={t("{name} greeting", { name: t(language.name) })}>
               {index === active && <>
-              <div className="language-postcard-top"><span>{language.name}</span>{language.code !== "om" && <span lang={language.code}>{language.native}</span>}</div>
+              <div className="language-postcard-top"><span>{t(language.name)}</span>{language.code !== "om" && <span lang={language.code}>{language.native}</span>}</div>
               <div className="language-postcard-word"><h3 lang={language.code}>{language.greeting}</h3><p>{language.pronunciation}</p></div>
-              <div className="language-postcard-meaning"><p>{language.meaning}</p><p lang="am">{language.amharic}</p></div>
-              <p className="language-postcard-note">{language.note}</p>
+              <div className="language-postcard-meaning">{currentLanguage() !== "am" && <p>{t(language.meaning)}</p>}<p lang="am">{language.amharic}</p></div>
+              <p className="language-postcard-note">{t(language.note)}</p>
               </>}
               <svg className="postcard-weave" viewBox="0 0 240 18" fill="none" aria-hidden="true"><path d="m0 9 9-9 9 9-9 9Zm24 0 9-9 9 9-9 9Zm24 0 9-9 9 9-9 9Zm24 0 9-9 9 9-9 9Zm24 0 9-9 9 9-9 9Zm24 0 9-9 9 9-9 9Zm24 0 9-9 9 9-9 9Zm24 0 9-9 9 9-9 9Zm24 0 9-9 9 9-9 9Zm24 0 9-9 9 9-9 9Z" stroke="currentColor" strokeWidth="2" /></svg>
             </article>;
           })}
         </div>
-        <div className="language-deck-controls"><button type="button" aria-label="Previous language" onClick={() => choose(active - 1)}><ArrowLeft size={21} aria-hidden="true" /></button><span>Swipe to say hello</span><button type="button" aria-label="Next language" onClick={() => choose(active + 1)}><ArrowRight size={21} aria-hidden="true" /></button><button type="button" aria-label={paused ? "Play language cards" : "Pause language cards"} aria-pressed={paused} onClick={() => setPaused(value => !value)}>{paused ? <Play size={17} aria-hidden="true" /> : <Pause size={17} aria-hidden="true" />}</button></div>
+        <div className="language-deck-controls"><button type="button" aria-label={t("Previous language")} onClick={() => choose(active - 1)}><ArrowLeft size={21} aria-hidden="true" /></button><span>{t("Swipe to say hello")}</span><button type="button" aria-label={t("Next language")} onClick={() => choose(active + 1)}><ArrowRight size={21} aria-hidden="true" /></button><button type="button" aria-label={paused ? t("Play language cards") : t("Pause language cards")} aria-pressed={paused} onClick={() => setPaused(value => !value)}>{paused ? <Play size={17} aria-hidden="true" /> : <Pause size={17} aria-hidden="true" />}</button></div>
       </div>
       <p className="sr-only" aria-live="polite" aria-atomic="true">{announcement}</p>
     </div>

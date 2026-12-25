@@ -3,6 +3,7 @@ import { LearningPath } from "@/components/learn-ui/LearningPath";
 import { ArrowUpRight } from "lucide-react";
 import { LeaderboardLearnCard } from "@/components/leaderboard-ui/LeaderboardLearnCard";
 import { leaderboardEnabled } from "@/lib/leaderboard";
+import { t } from "@/i18n/translate";
 
 const showLeaderboard = leaderboardEnabled(import.meta.env.VITE_LEADERBOARD_ENABLED);
 
@@ -11,11 +12,11 @@ export const Route = createFileRoute("/_app/Learn/")({ component: LearnPage });
 function LearnPage() {
   return <div className="fidel-learn">
     <div className={showLeaderboard ? "learn-features" : undefined}>
-    <Link to="/quest" className="learn-quest-feature" aria-label="Explore Fidel Quest village conversations">
+    <Link to="/quest" className="learn-quest-feature" aria-label={t("Explore Fidel Quest village conversations")}>
       <span className="learn-quest-feature-copy">
-        <span className="learn-quest-kicker">Fidel Quest</span>
-        <strong>The village is waiting.</strong>
-        <span className="learn-quest-direction">Explore the village <ArrowUpRight size={18} aria-hidden="true" /></span>
+        <span className="learn-quest-kicker">{t("Fidel Quest")}</span>
+        <strong>{t("The village is waiting.")}</strong>
+        <span className="learn-quest-direction">{t("Explore the village")} <ArrowUpRight size={18} aria-hidden="true" /></span>
       </span>
       <svg className="learn-quest-landscape" viewBox="0 0 360 190" fill="none" aria-hidden="true">
         <path className="learn-quest-horizon" d="M0 143c50-35 85-38 134-10 44 25 81 16 119-11 43-31 76-24 107-1" />
