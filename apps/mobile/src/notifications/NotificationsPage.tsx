@@ -3,14 +3,13 @@ import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { getDashboard } from "@/lib/api/dashboard";
 import type { UserPreferences } from "@/lib/api/preferences";
-import { getSpacedReviews } from "@/lib/api/reviews";
 import type { LearningLanguage } from "@/lib/languages";
 import type { ApiToken } from "../api";
 import { requestNotifications } from "../alarms/alarms";
 import { buildFeed, type FeedItem, type FeedKind } from "./notificationFeed";
 import type { ReminderDestination } from "./reminderPlan";
 import { notificationsAllowed, remindersSupported, saveLastSeen } from "./reminders";
-import { Icon, Label, Press, ProgressRing, row, grow, usePalette, type IconName } from "../ui";
+import { Icon, Label, Press, row, grow, usePalette, type IconName } from "../ui";
 import { useNotificationFeed } from "./useNotificationFeed";
 
 const softGold = { light: "#fbeacd", dark: "#3e321b", ink: { light: "#a2650f", dark: "#edb45d" } };
@@ -24,9 +23,9 @@ const look: Record<FeedKind, { tone: typeof softGold; icon: IconName | "diamond"
 };
 
 /**
- * The page behind the header bell: today's numbers at a glance, then the reminders that went off on this
- * phone (and any sent to a web browser), newest first. Opening it clears the bell's dot; rows that were new
- * stay marked until "Mark all read" or the next visit.
+ * The page behind the header bell: the reminders that went off on this phone (and any sent to a web
+ * browser), newest first. Opening it clears the bell's dot; rows that were new stay marked
+ * until "Mark all read" or the next visit.
  */
 export function NotificationsPage({ token, userId, language, prefs, onOpen, onSettings }: {
   token: ApiToken; userId: string | null | undefined; language: LearningLanguage; prefs: UserPreferences;
@@ -35,7 +34,6 @@ export function NotificationsPage({ token, userId, language, prefs, onOpen, onSe
   const color = usePalette();
   const feed = useNotificationFeed(token, userId);
   const dashboard = useQuery({ queryKey: ["dashboard", language], queryFn: ({ signal }) => getDashboard(token, language, signal) });
-  const spaced = useQuery({ queryKey: ["spaced", language], queryFn: ({ signal }) => getSpacedReviews(token, language, signal) });
   const [allowed, setAllowed] = useState<boolean>();
   useEffect(() => { if (remindersSupported) void notificationsAllowed().then(setAllowed).catch(() => undefined); }, []);
 
@@ -61,29 +59,6 @@ export function NotificationsPage({ token, userId, language, prefs, onOpen, onSe
       {unread > 0 && <Press label="Mark all read" onPress={() => setReadAll(true)} style={styles.markAll}>
         <Label strong size={13} style={{ color: color.dark ? softGreen.ink.dark : softGreen.ink.light }}>Mark all read</Label>
       </Press>}
-    </View>
-
-    <View style={[styles.stats, { backgroundColor: color.panel, borderColor: color.line }]}>
-      <Press label={`${learned} of ${goal} words today. Open Learn`} onPress={() => onOpen("learn")} style={styles.stat}>
-        <ProgressRing value={learned} total={goal} label="Today’s words" tint={color.gold} size={30} stroke={4}><View /></ProgressRing>
-        <Text style={[styles.statValue, { color: color.ink }]}>{learned}/{goal}</Text>
-        <Label muted size={11}>words today</Label>
-      </Press>
-      <View style={[styles.statDivider, { backgroundColor: color.line }]} />
-      <Press label={`${dashboard.data?.streak_days ?? 0} day streak. Open Learn`} onPress={() => onOpen("learn")} style={styles.stat}>
-        <View style={[row, { gap: 5, height: 30 }]}>
-          {[0, 1, 2, 3].map((index) => <View key={index} style={[styles.diamond, index === 3 && (dashboard.data?.words_learned_today ?? 0) === 0
-            ? { borderWidth: 1.5, borderColor: color.gold } : { backgroundColor: color.gold }]} />)}
-        </View>
-        <Text style={[styles.statValue, { color: color.ink }]}>{dashboard.data?.streak_days ?? 0} {dashboard.data?.streak_days === 1 ? "day" : "days"}</Text>
-        <Label muted size={11}>streak</Label>
-      </Press>
-      <View style={[styles.statDivider, { backgroundColor: color.line }]} />
-      <Press label={`${spaced.data?.due_count ?? 0} words to review. Open Review`} onPress={() => onOpen("review")} style={styles.stat}>
-        <View style={{ height: 30, justifyContent: "center" }}><Icon name="cards" size={24} /></View>
-        <Text style={[styles.statValue, { color: color.ink }]}>{spaced.data?.due_count ?? 0}</Text>
-        <Label muted size={11}>to review</Label>
-      </Press>
     </View>
 
     {remindersSupported && allowed === false && remindersOn && <Press label="Notifications are off on this phone. Turn on"
@@ -151,11 +126,6 @@ const styles = StyleSheet.create({
   titleRow: { justifyContent: "space-between", marginTop: 4 },
   title: { fontFamily: "Merriweather", fontSize: 30, lineHeight: 38, letterSpacing: -1.2 },
   markAll: { minHeight: 44, justifyContent: "center", paddingHorizontal: 4 },
-  stats: { flexDirection: "row", marginTop: 14, borderRadius: 22, borderWidth: 1, paddingVertical: 14 },
-  stat: { flex: 1, alignItems: "center", gap: 5, minHeight: 44 },
-  statDivider: { width: 1, marginVertical: 8 },
-  statValue: { fontFamily: "Merriweather", fontSize: 18, lineHeight: 24, letterSpacing: -0.6 },
-  diamond: { width: 8, height: 8, borderRadius: 1.5, transform: [{ rotate: "45deg" }] },
   banner: { marginTop: 12, borderRadius: 16, paddingHorizontal: 14, minHeight: 48 },
   section: { fontFamily: "ManropeBold", fontSize: 12, letterSpacing: 1.4, marginTop: 24, marginBottom: 10, marginLeft: 6 },
   list: { borderRadius: 22, paddingVertical: 4, overflow: "hidden" },
