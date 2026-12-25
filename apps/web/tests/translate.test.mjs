@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
 import { am } from "../src/i18n/am.ts";
 import { amharicLeads, topicText, resultCopy } from "../src/i18n/labels.ts";
-import { errorText, setLanguageSource, supportedLanguage, t, tn } from "../src/i18n/translate.ts";
+import { errorText, setLanguageSource, shownLanguage, supportedLanguage, t, tn } from "../src/i18n/translate.ts";
 import { i18nModules } from "./i18n-modules.mjs";
 
 afterEach(() => setLanguageSource(() => "en"));
@@ -70,6 +70,16 @@ test("only languages with their own text are chosen", () => {
   assert.equal(supportedLanguage("en-GB"), "en");
   assert.equal(supportedLanguage("ti"), undefined);
   assert.equal(supportedLanguage(null), undefined);
+});
+
+test("Settings shows the language the page is in, even when the account has another", () => {
+  assert.equal(shownLanguage("en"), "en");
+  assert.equal(shownLanguage("am"), "en");
+  assert.equal(shownLanguage("ti"), "ti", "a language the website doesn't have yet is kept");
+  setLanguageSource(() => "am");
+  assert.equal(shownLanguage("am"), "am");
+  assert.equal(shownLanguage("en"), "am");
+  assert.equal(shownLanguage("ti"), "am");
 });
 
 test("unknown errors use the fallback outside English", () => {
