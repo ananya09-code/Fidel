@@ -1,4 +1,3 @@
-import { learningLanguages } from "@/lib/languages";
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
@@ -23,8 +22,6 @@ type Props = {
 
 /** Presentation only: all learner figures come from the authenticated dashboard. */
 export function HomeDashboard({ data, languageCode, topics, dailyWord, memoryCheck, nextQuest }: Props) {
-  const language = learningLanguages[languageCode].name;
-  const remaining = Math.max(0, data.daily_word_goal - data.words_learned_today);
   const current = data.current_lesson;
   const lessonTotal = current?.question_count ?? 0;
   const lessonDone = Math.min(lessonTotal, current?.question_index ?? 0);
@@ -35,8 +32,7 @@ export function HomeDashboard({ data, languageCode, topics, dailyWord, memoryChe
     <div className="fidel-home">
       <header className="home-title">
         <div>
-          <h1>{languageCode === "om" ? "Akkam" : "ሰላም"}. A little more, every day.</h1>
-          <p>{language} <span aria-hidden="true">·</span> {remaining > 0 ? `${remaining} more ${remaining === 1 ? "word" : "words"} to reach today’s goal.` : "Today’s word goal is complete."}</p>
+          <h1>{languageCode === "om" ? "Akkam" : "ሰላም"}</h1>
         </div>
       </header>
 
@@ -49,11 +45,11 @@ export function HomeDashboard({ data, languageCode, topics, dailyWord, memoryChe
           </div>
         </div>
         {[
-          ["Words learned", data.learned_words, "In your vocabulary"],
-          ["Lessons completed", data.lessons_completed, "From your learning path"],
-        ].map(([label, value, caption]) => (
+          ["Words learned", data.learned_words],
+          ["Lessons completed", data.lessons_completed],
+        ].map(([label, value]) => (
           <div className="home-stat" key={label}>
-            <h2>{label}</h2><p>{value.toLocaleString()}</p><span>{caption}</span>
+            <h2>{label}</h2><p>{value.toLocaleString()}</p>
           </div>
         ))}
         <WeeklyStreak streakDays={data.streak_days} activity={data.weekly_activity} />
@@ -64,7 +60,6 @@ export function HomeDashboard({ data, languageCode, topics, dailyWord, memoryChe
           <div className="home-section-heading"><h2>Your next lesson</h2><Link to="/Learn" className="home-text-link">Learning path <ArrowRight size={15} aria-hidden="true" /></Link></div>
           <div className="home-lesson-body">
             <h3>{current ? topicLabel(current.title) : "Start with a few words"}</h3>
-            <p>{current ? current.stage === "practice" ? "Put the words you’ve learned into practice." : "Pick up where you left off." : "Choose a topic on your path and begin learning."}</p>
             {noel && <NoelAside step={noel.step} className="home-lesson-noel">{noel.text}</NoelAside>}
           </div>
           {current && (

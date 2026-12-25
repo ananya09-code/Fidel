@@ -13,11 +13,11 @@ export const GUIDE_EVENT = "fidel:guide";
 
 type GuideMode = "tour" | "updates" | null;
 const stops = [
-  { title: "Your day starts here", body: "Your goal, next lesson, and recent practice live on Home.", bubble: "A few words today? I’ll keep count with you.", tip: "The goal counts new words, not minutes. Change it any time in Settings.", destination: "Home" },
-  { title: "Follow your learning path", body: "Choose a topic and finish its words to move forward.", bubble: "See that path? Each stop has words to collect.", tip: "Leave a lesson halfway through and you can continue it later.", destination: "Learn" },
-  { title: "Keep words close", body: "Find a word, hear it, and save it for later.", bubble: "The Dictionary is our word shelf.", tip: "Mark a word for review when you want more practice with it.", destination: "Dictionary" },
-  { title: "Bring words back", body: "Practise familiar words and see what is ready for review.", bubble: "Let’s see what you remember.", tip: "Your answers are saved so words can return when you need them.", destination: "Review" },
-  { title: "Take your words into the village", body: "Use words you’ve learned in short Quest conversations.", bubble: "There’s someone waiting at the next door.", tip: "Choose a word from your bank to reply. More words open more doors.", destination: "Quest" },
+  { title: "Your day starts here", bubble: "A few words today? I’ll keep count with you.", tip: "The goal counts new words, not minutes. Change it any time in Settings.", destination: "Home" },
+  { title: "Follow your learning path", bubble: "See that path? Each stop has words to collect.", tip: "Leave a lesson halfway through and you can continue it later.", destination: "Learn" },
+  { title: "Keep words close", bubble: "The Dictionary is our word shelf.", tip: "Mark a word for review when you want more practice with it.", destination: "Dictionary" },
+  { title: "Bring words back", bubble: "Let’s see what you remember.", tip: "Your answers are saved so words can return when you need them.", destination: "Review" },
+  { title: "Take your words into the village", bubble: "There’s someone waiting at the next door.", tip: "Choose a word from your bank to reply. More words open more doors.", destination: "Quest" },
 ] as const;
 const paths = ["/home", "/learn", "/dictionary", "/review", "/quest"] as const;
 type Highlight = { top: number; left: number; width: number; height: number };
@@ -227,18 +227,16 @@ export function GuideExperience() {
   const position: CSSProperties | undefined = mode === "tour" ? { top: panelPosition.top, left: panelPosition.left } : undefined;
   return <>
   {mode === "tour" && highlight && <div className="guide-spotlight" aria-hidden="true" style={{ top: highlight.top - 6, left: highlight.left - 6, width: highlight.width + 12, height: highlight.height + 12 }} />}
-  <aside ref={panel} className={`guide-panel${mode === "tour" ? " is-tour" : ""}`} style={position} role="dialog" aria-modal="false" aria-labelledby="guide-title" aria-describedby="guide-copy">
-    <div className="guide-top"><span className="guide-journey">A little walk with {companion.name}</span><button type="button" className="guide-close" onClick={() => void close()} disabled={update.isPending} aria-label={mode === "tour" ? "Close tour" : "Close what's new"}><X size={18} /></button></div>
+  <aside ref={panel} className={`guide-panel${mode === "tour" ? " is-tour" : ""}`} style={position} role="dialog" aria-modal="false" aria-labelledby="guide-title" aria-describedby={mode === "tour" ? "guide-speech" : "guide-copy"}>
+    <div className="guide-top"><button type="button" className="guide-close" onClick={() => void close()} disabled={update.isPending} aria-label={mode === "tour" ? "Close tour" : "Close what's new"}><X size={18} /></button></div>
     <div className="guide-scene">
       <button type="button" className="guide-character" aria-label={`${tipOpen ? "Show message from" : "Ask"} ${companion.name}${tipOpen ? "" : " for a tip"}`} aria-pressed={tipOpen} onClick={() => { setTipOpen((open) => !open); setCharacterBeat((beat) => beat + 1); }}>
         <img key={characterBeat} src={companion.image} alt="" width="88" height="118" />
       </button>
-      <div className="guide-speech" aria-live="polite"><strong>{companion.name}</strong><p key={`${mode}-${step}-${tipOpen}`}>{bubble}</p><span>{tipOpen ? "Tap to hear the first thought" : "Tap your guide for a tip"}</span></div>
+      <div className="guide-speech" aria-live="polite"><strong>{companion.name}</strong><p id="guide-speech" key={`${mode}-${step}-${tipOpen}`}>{bubble}</p></div>
     </div>
     {mode === "tour" ? <>
-      <p className="guide-progress">{step + 1} of {stops.length} · {stop.destination}</p>
       <h2 id="guide-title" ref={heading} tabIndex={-1}>{stop.title}</h2>
-      <p id="guide-copy">{stop.body}</p>
       <div className="guide-dashes" aria-label="Tour progress">{stops.map((item, index) => <button type="button" key={item.destination} aria-label={`Go to ${item.destination}`} aria-current={step === index ? "step" : undefined} onClick={() => visit(index)} className={step === index ? "active" : ""} />)}</div>
       <div className="guide-actions"><button type="button" className="guide-quiet" onClick={() => void close()} disabled={update.isPending}>Skip tour</button><div>{step > 0 && <button type="button" className="guide-back" onClick={() => visit(step - 1)}><ArrowLeft size={16} /> Back</button>}<button type="button" className="guide-next" disabled={update.isPending} onClick={() => step === stops.length - 1 ? void close() : visit(step + 1)}>{step === stops.length - 1 ? "Finish" : "Next"}<ArrowRight size={16} /></button></div></div>
     </> : <>

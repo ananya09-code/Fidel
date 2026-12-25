@@ -17,7 +17,7 @@ type Props = {
 };
 
 export function ReviewHeader() {
-  return <header className="review-heading"><h1>Review</h1><p>Bring familiar words back to mind.</p></header>;
+  return <header className="review-heading"><h1>Review</h1></header>;
 }
 
 function sessionDate(value: string) {
@@ -38,7 +38,6 @@ export function ReviewOverview({ data, onStart, isStarting = false, error, memor
   const history = showAllHistory ? data.history : data.history.slice(0, 4);
   const answered = active?.answers.length ?? 0;
   const canStart = Boolean(active || data.queue.length);
-  const categories = new Set(data.queue.map((word) => word.category)).size;
 
   function play(word: ReviewData["queue"][number]) {
     if (!word.audio_url) return;
@@ -65,7 +64,7 @@ export function ReviewOverview({ data, onStart, isStarting = false, error, memor
     <section className="review-start-panel" aria-labelledby="review-start-title">
       <div className="review-start-copy" data-guide-target="Review">
         <h2 id="review-start-title">{active ? "Pick up your review" : data.queue.length ? data.queue.length + (data.queue.length === 1 ? " word to reconnect with" : " words to reconnect with") : "A little room for new words"}</h2>
-        <p>{active ? answered + " of " + active.total_count + " answered. Your place is saved." : data.queue.length ? "A short practice with words that need another look." : "No words are waiting for review. Keep learning and come back when you need a refresher."}</p>
+        {(active || !data.queue.length) && <p>{active ? answered + " of " + active.total_count + " answered. Your place is saved." : "No words are waiting for review. Keep learning and come back when you need a refresher."}</p>}
         {active && <progress value={answered} max={active.total_count} aria-label="Saved review progress" />}
       </div>
       {canStart ? <button type="button" className="review-primary" disabled={isStarting} onClick={onStart}>{isStarting ? <LoaderCircle size={18} className="review-spinner" aria-hidden="true" /> : <ArrowRight size={18} aria-hidden="true" />}{active ? "Continue review" : "Start review"}{isStarting && <span className="sr-only" role="status">Preparing review</span>}</button> : <Link to="/Learn" className="review-primary">Explore lessons<ArrowRight size={18} aria-hidden="true" /></Link>}
@@ -74,7 +73,7 @@ export function ReviewOverview({ data, onStart, isStarting = false, error, memor
     {deckEntry}
     <div className="review-columns">
       <section className="review-queue" aria-labelledby="review-queue-title">
-        <div className="review-section-heading"><div><h2 id="review-queue-title">Words to revisit</h2><p>{data.queue.length ? data.queue.length + " in the next review · " + categories + (categories === 1 ? " topic" : " topics") : "Your review queue is clear"}</p></div>{data.queue.length > 0 && <button type="button" className="review-text-button" aria-pressed={hideMeanings} onClick={() => setHideMeanings(!hideMeanings)}>{hideMeanings ? "Show meanings" : "Hide meanings"}</button>}</div>
+        <div className="review-section-heading"><h2 id="review-queue-title">Words to revisit</h2>{data.queue.length > 0 && <button type="button" className="review-text-button" aria-pressed={hideMeanings} onClick={() => setHideMeanings(!hideMeanings)}>{hideMeanings ? "Show meanings" : "Hide meanings"}</button>}</div>
         {audioError && <p className="review-error" role="alert">{audioError}</p>}
         {words.length ? <ul className="review-words">{words.map((word) => <li key={word.id}>
           <div className="review-word-identity"><h3>{word.text}</h3><span>{topicLabel(word.category)}</span></div>
@@ -84,8 +83,8 @@ export function ReviewOverview({ data, onStart, isStarting = false, error, memor
         {data.queue.length > 6 && <button type="button" className="review-more" aria-expanded={showAllWords} onClick={() => setShowAllWords(!showAllWords)}>{showAllWords ? "Show fewer words" : "Show all " + data.queue.length + " words"}</button>}
       </section>
       <section className="review-history" aria-labelledby="review-history-title">
-        <div className="review-section-heading"><div><h2 id="review-history-title">Recent practice</h2><p>Your latest completed sessions</p></div></div>
-        {history.length ? <ul>{history.map((session) => <li key={session.id}><div><time dateTime={session.completed_at}>{sessionDate(session.completed_at)}</time><span>{session.total_count} {session.total_count === 1 ? "word" : "words"} practised</span></div><div className="review-result"><strong>{session.correct_count}/{session.total_count}</strong><span>{Math.round(session.correct_count / session.total_count * 100)}% correct</span></div></li>)}</ul> : <div className="review-history-empty"><p>Your first review goes here.</p><span>Finish a session to see how it went.</span></div>}
+        <div className="review-section-heading"><h2 id="review-history-title">Recent practice</h2></div>
+        {history.length ? <ul>{history.map((session) => <li key={session.id}><time dateTime={session.completed_at}>{sessionDate(session.completed_at)}</time><div className="review-result"><strong>{session.correct_count}/{session.total_count}<span className="sr-only"> correct</span></strong></div></li>)}</ul> : <div className="review-history-empty"><p>Your first review goes here.</p><span>Finish a session to see how it went.</span></div>}
         {data.history.length > 4 && <button type="button" className="review-more" aria-expanded={showAllHistory} onClick={() => setShowAllHistory(!showAllHistory)}>{showAllHistory ? "Show fewer sessions" : "Show all recent sessions"}</button>}
       </section>
     </div>

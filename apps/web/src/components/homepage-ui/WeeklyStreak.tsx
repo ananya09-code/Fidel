@@ -24,7 +24,6 @@ export function WeeklyStreak({ streakDays, activity }: {
         <span aria-hidden="true">{day.label}</span><span className="home-streak-mark" aria-hidden="true" />
       </li>)}
     </ol>}
-    <p className="home-streak-caption">A day counts when you practise or learn.</p>
     {milestone && <NoelAside step={5} className="home-streak-noel">{streakDays} days in a row. See you for another word tomorrow.</NoelAside>}
   </div>;
 }

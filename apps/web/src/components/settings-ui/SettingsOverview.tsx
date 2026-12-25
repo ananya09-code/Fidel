@@ -65,7 +65,6 @@ export function SettingsForm({
       <header className="app-page-title">
         <div>
           <h1>Settings</h1>
-          <p>A routine that feels like yours.</p>
         </div>
         <FidelTeacherMark className="app-title-teacher" />
       </header>
@@ -79,12 +78,11 @@ export function SettingsForm({
           <section className="settings-section">
             <div className="settings-section-title">
               <h2>Languages</h2>
-              <p>Choose what you’re learning.</p>
             </div>
             <div className="settings-panel">
               <label className="settings-row">
                 <span>
-                  Learning language<span>Your current course</span>
+                  Learning language
                 </span>
                 <select
                   value={settings.learning_language}
@@ -103,7 +101,6 @@ export function SettingsForm({
               <label className="settings-row">
                 <span>
                   Interface preference
-                  <span>Your saved language preference</span>
                 </span>
                 <select
                   value={settings.interface_language}
@@ -125,7 +122,6 @@ export function SettingsForm({
           <section className="settings-section">
             <div className="settings-section-title">
               <h2>Daily goal</h2>
-              <p>A few words, every day.</p>
             </div>
             <div className="settings-panel">
               <fieldset className="settings-goals">
@@ -146,15 +142,11 @@ export function SettingsForm({
                   ))}
                 </div>
               </fieldset>
-              <p className="settings-goal-caption">
-                {settings.daily_goal_words} new words. One small daily habit.
-              </p>
             </div>
           </section>
           <section className="settings-section">
             <div className="settings-section-title">
               <h2>Make it comfortable</h2>
-              <p>Your time, feedback and appearance.</p>
             </div>
             <div className="settings-panel">
               <label className="settings-row">
@@ -209,7 +201,7 @@ export function SettingsForm({
                 settings.streak_notifications_enabled) && (
                 <label className="settings-row">
                   <span>
-                    Reminder time<span>A time that suits your day</span>
+                    Reminder time
                   </span>
                   <input
                     type="time"
@@ -241,9 +233,6 @@ export function SettingsForm({
                 <div className="settings-volume-heading">
                   <label htmlFor="practice-sound-volume">
                     Feedback volume
-                    <span>
-                      Adjust the answer sounds, not word pronunciation.
-                    </span>
                   </label>
                   <output htmlFor="practice-sound-volume">
                     {settings.sound_volume}%
@@ -309,17 +298,12 @@ export function SettingsForm({
                   value={settings.appearance}
                   onChange={onAppearance}
                 />
-                <p>Preview now. Save changes to remember it.</p>
               </div>
             </div>
           </section>
         </fieldset>
         <div className="settings-save">
-          <p role="status">
-            {saved
-              ? "Your preferences are saved."
-              : "Save when you’re happy with your choices."}
-          </p>
+          <p role="status">{saved ? "Your preferences are saved." : ""}</p>
           <button className="app-primary" type="submit" disabled={isSaving}>
             {isSaving ? (
               <LoaderCircle
@@ -346,7 +330,6 @@ export function SettingsForm({
         <section className="settings-section settings-install-section">
           <div className="settings-section-title">
             <h2>Install Fidel</h2>
-            <p>Keep learning close.</p>
           </div>
           <div className="settings-panel">
             <div className="settings-row">
@@ -364,12 +347,11 @@ export function SettingsForm({
       <section className="settings-section settings-account">
         <div className="settings-section-title">
           <h2>Account</h2>
-          <p>Your account and this device.</p>
         </div>
         <div className="settings-panel">
           <div className="settings-row">
             <span>
-              Sign out<span>End your session on this device</span>
+              Sign out
             </span>
             <button
               type="button"

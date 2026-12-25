@@ -7,7 +7,6 @@ export type Notice = {
   key: string;
   kind: NoticeKind;
   title: string;
-  body: string;
   /** Local calendar day, YYYY-MM-DD. */
   date: string;
   when: string;
@@ -16,10 +15,10 @@ export type Notice = {
   action?: string;
 };
 
-const copy: Record<NotificationInboxItem["kind"], { title: string; body: string; action: string }> = {
-  goal: { title: "A few words for today", body: "A short lesson brings you closer to your daily goal.", action: "Start lesson" },
-  quiz: { title: "Your word quiz is ready", body: "Some of your words are ready to revisit.", action: "Review now" },
-  streak: { title: "Keep your learning going", body: "A short lesson keeps your streak moving.", action: "Start lesson" },
+const copy: Record<NotificationInboxItem["kind"], { title: string; action: string }> = {
+  goal: { title: "A few words for today", action: "Start lesson" },
+  quiz: { title: "Your word quiz is ready", action: "Review now" },
+  streak: { title: "Keep your learning going", action: "Start lesson" },
 };
 
 export function dayKey(date: Date): string {
@@ -62,16 +61,16 @@ export function buildNotices({ items, seen, goalMetToday, now }: {
 }): { today: Notice[]; earlier: Notice[] } {
   const todayKey = dayKey(now);
   const notices = items.map((item): Notice => {
-    const { action, ...text } = copy[item.kind];
+    const { action, title } = copy[item.kind];
     const today = item.local_date >= todayKey;
     return {
-      key: noticeKey(item), kind: item.kind, ...text, date: item.local_date, when: whenLabel(item.local_date, now),
+      key: noticeKey(item), kind: item.kind, title, date: item.local_date, when: whenLabel(item.local_date, now),
       unread: isUnread(item, seen, now),
       action: today && !(goalMetToday && item.kind !== "quiz") ? action : undefined,
     };
   }).sort((a, b) => b.date.localeCompare(a.date));
   if (goalMetToday) {
-    notices.unshift({ key: `${todayKey}-done`, kind: "done", title: "You reached your daily goal", body: "Nice work. See you tomorrow.", date: todayKey, when: "Today", unread: false });
+    notices.unshift({ key: `${todayKey}-done`, kind: "done", title: "You reached your daily goal", date: todayKey, when: "Today", unread: false });
   }
   return { today: notices.filter((notice) => notice.date >= todayKey), earlier: notices.filter((notice) => notice.date < todayKey) };
 }

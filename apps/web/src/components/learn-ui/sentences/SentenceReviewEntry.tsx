@@ -12,8 +12,8 @@ import "./sentences.css";
 export function SentenceReviewEntryView({ exercises, languageCode }: { exercises: SentenceExercise[]; languageCode: string }) {
   const { ready, fresh } = sentenceReadiness(exercises);
   const preview = pickSentenceSession(exercises, 1)[0] ?? exercises[0];
-  const detail = fresh > 0 ? `${fresh} new ${fresh === 1 ? "sentence is" : "sentences are"} ready. Put words you’ve learned in order and hear them spoken.`
-    : ready > 0 ? `${ready} ${ready === 1 ? "sentence" : "sentences"} to build again from words you know.`
+  const detail = fresh > 0 ? `${fresh} new ${fresh === 1 ? "sentence is" : "sentences are"} ready`
+    : ready > 0 ? `${ready} ${ready === 1 ? "sentence" : "sentences"} to build again`
     : "A sentence opens once you’ve learned every word in it.";
   return <Link to="/review/sentences" className="sentence-entry">
     <span className="sentence-entry-tiles" aria-hidden="true" lang={languageCode}>

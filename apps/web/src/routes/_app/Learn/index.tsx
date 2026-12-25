@@ -15,7 +15,6 @@ function LearnPage() {
       <span className="learn-quest-feature-copy">
         <span className="learn-quest-kicker">Fidel Quest</span>
         <strong>The village is waiting.</strong>
-        <span className="learn-quest-description">Use the words you’ve learned in short conversations. Each new word opens another door.</span>
         <span className="learn-quest-direction">Explore the village <ArrowUpRight size={18} aria-hidden="true" /></span>
       </span>
       <svg className="learn-quest-landscape" viewBox="0 0 360 190" fill="none" aria-hidden="true">

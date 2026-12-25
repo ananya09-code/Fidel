@@ -8,11 +8,11 @@ import "./leaderboard.css";
 export function LeaderboardSettings() {
   const profile = useLeaderboardProfile();
   return <section className="settings-section" aria-labelledby="settings-leaderboard-title">
-    <div className="settings-section-title"><h2 id="settings-leaderboard-title">Leaderboard</h2><p>The name others see, or hide yourself.</p></div>
+    <div className="settings-section-title"><h2 id="settings-leaderboard-title">Leaderboard</h2></div>
     <div className="settings-panel leaderboard-settings-panel">
       {profile.isPending ? <p className="leaderboard-name-help"><LoaderCircle size={16} className="app-spinner" aria-hidden="true" /> Loading</p>
         : profile.isError || !profile.data ? <p className="app-error" role="alert">{profile.error?.message ?? "Couldn't load your leaderboard settings."}</p>
-        : <LeaderboardNameForm key={`${profile.data.public_name}-${profile.data.visibility}`} profile={profile.data} submitLabel="Save leaderboard choice" idPrefix="settings-leaderboard" />}
+        : <LeaderboardNameForm key={`${profile.data.public_name}-${profile.data.visibility}`} profile={profile.data} submitLabel="Save leaderboard choice" idPrefix="settings-leaderboard" showPreview={false} />}
     </div>
   </section>;
 }

@@ -29,6 +29,8 @@ type Props = {
   onReply: (key: string, reply: QuestReply) => Promise<QuestReplyResult>;
   onRefresh: () => void;
 };
+// The "Find the missing words" link already says this one.
+const MISSING_WORDS_REASON = "Collect the required words in Learn or the dictionary.";
 const families = [
   "ሀሁሂሃሄህሆ",
   "ለሉሊላሌልሎ",
@@ -216,10 +218,9 @@ export function QuestExperience({
             <ArrowLeft size={15} />
             Back to Learn
           </Link>
-          <h1>
+          <h1 data-guide-target="Quest">
             Fidel Quest<span>.</span>
           </h1>
-          <p>A few words. A new place to belong.</p>
         </div>
         <label className="quest-language">
           Your adventure language
@@ -238,9 +239,6 @@ export function QuestExperience({
           </select>
         </label>
       </header>
-      <p className="quest-preview">
-        Five little adventures · Your conversations are saved as you go.
-      </p>
       {error && (
         <PageState
           compact
@@ -254,17 +252,8 @@ export function QuestExperience({
       <div className={`quest-layout${chatting ? " is-chatting" : ""}`}>
         <div className="quest-play-area">
           {!chatting ? (
-            <section className="quest-world" aria-labelledby="quest-map-title">
-              <div className="quest-world-heading" data-guide-target="Quest">
-                <div>
-                  <h2 id="quest-map-title">
-                    A village of little conversations
-                  </h2>
-                  <p>
-                    Follow the path. Knock on a door. Let your words take you
-                    inside.
-                  </p>
-                </div>
+            <section className="quest-world" aria-label="Village map">
+              <div className="quest-world-heading">
                 <span>
                   {overview.quests.filter((q) => q.state?.completed).length} /{" "}
                   {overview.quests.length} visited
@@ -276,10 +265,6 @@ export function QuestExperience({
                 onEnter={(quest) => void enter(quest)}
                 disabled={pending}
               />
-              <p className="quest-map-note">
-                Each door opens with the previous conversation and its collected
-                words. Words awaiting approved audio stay locked.
-              </p>
               {pending && (
                 <PageState
                   compact
@@ -333,7 +318,6 @@ export function QuestExperience({
                       width="144"
                       height="180"
                     />
-                    <span>{character.name}</span>
                   </div>
                   <div
                     className="quest-chat-log"
@@ -471,7 +455,6 @@ export function QuestExperience({
                           Reply from your word bank · {overview.bank.length}{" "}
                           words
                         </p>
-                        <p>Choose a collected word. No typing needed.</p>
                         <div
                           className="quest-reply-choices"
                           role="group"
@@ -553,7 +536,6 @@ export function QuestExperience({
               <header className="quest-journal-header">
                 <img src={nextCharacter.image} alt="" width="42" height="54" />
                 <div>
-                  <span>A note from {nextCharacter.name}</span>
                   <h2>
                     {next.state?.completed
                       ? "You know your way around."
@@ -561,7 +543,6 @@ export function QuestExperience({
                   </h2>
                 </div>
               </header>
-              <p>{next.description}</p>
               <details className="quest-packing-list" open>
                 <summary>
                   <span>Pack for this conversation</span>
@@ -598,7 +579,7 @@ export function QuestExperience({
                   ))}
                 </ul>
               </details>
-              {next.reasons.map((reason) => (
+              {next.reasons.filter((reason) => reason !== MISSING_WORDS_REASON).map((reason) => (
                 <p className="quest-journal-footnote" key={reason}>
                   {reason}
                 </p>
@@ -632,7 +613,6 @@ export function QuestExperience({
                 <h2>Words in your pouch</h2>
                 <span>{overview.bank.length} collected</span>
               </header>
-              <p>Tap a word to unpack its meaning and hear it.</p>
               {overview.bank.length === 0 ? (
                 <PageState
                   compact

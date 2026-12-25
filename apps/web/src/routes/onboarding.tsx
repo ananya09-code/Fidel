@@ -72,23 +72,18 @@ type OnboardingData = {
 const steps = [
   {
     title: "Choose your language",
-    description: "Which language would you like to learn?",
   },
   {
     title: "Where are you starting?",
-    description: "We'll help you find the right place to begin.",
   },
   {
     title: "What brings you to Fidel?",
-    description: "Choose what matters most to you.",
   },
   {
     title: "Set your daily goal",
-    description: "How many words would you like to learn each day?",
   },
   {
     title: "Make yourself comfortable",
-    description: "Choose how Fidel looks. Try a theme to preview it now.",
   },
 ];
 
@@ -97,7 +92,6 @@ const languages = [
     id: "om" as const,
     name: "Afaan Oromoo",
     nativeName: "Afaan Oromoo",
-    description: "Learn words, expressions, and everyday conversations.",
     symbol: "A",
     colors: "bg-[var(--sand)]/60",
   },
@@ -105,7 +99,6 @@ const languages = [
     id: "am" as const,
     name: "Amharic",
     nativeName: "አማርኛ",
-    description: "Build confidence in one of Ethiopia's major languages.",
     symbol: "አ",
     colors: "bg-[var(--foam)]",
   },
@@ -113,7 +106,6 @@ const languages = [
     id: "ti" as const,
     name: "Tigrinya",
     nativeName: "ትግርኛ",
-    description: "Begin with everyday words in Tigrinya’s own script.",
     symbol: "ት",
     colors: "bg-[var(--foam)]",
   },
@@ -124,25 +116,21 @@ const levels = [
     id: "beginner" as const,
     icon: Sparkles,
     title: "Complete beginner",
-    description: "I'm starting from zero.",
   },
   {
     id: "some" as const,
     icon: BookOpen,
     title: "I know a little",
-    description: "I already know a few words and phrases.",
   },
   {
     id: "conversational" as const,
     icon: MessageCircle,
     title: "I can have simple conversations",
-    description: "I understand some of the language.",
   },
   {
     id: "improving" as const,
     icon: GraduationCap,
     title: "I want to improve",
-    description: "I know the language but want to get better.",
   },
 ];
 
@@ -151,43 +139,36 @@ const motivations = [
     id: "family" as const,
     icon: Heart,
     title: "Family & friends",
-    description: "Connect with the people I care about.",
   },
   {
     id: "conversation" as const,
     icon: MessageCircle,
     title: "Everyday conversations",
-    description: "Speak more naturally in daily life.",
   },
   {
     id: "culture" as const,
     icon: Languages,
     title: "Culture & heritage",
-    description: "Connect with my roots and culture.",
   },
   {
     id: "work" as const,
     icon: GraduationCap,
     title: "Work & education",
-    description: "Use the language professionally or academically.",
   },
   {
     id: "travel" as const,
     icon: Sparkles,
     title: "Travel",
-    description: "Feel confident visiting new places.",
   },
   {
     id: "literacy" as const,
     icon: BookOpen,
     title: "Reading & writing",
-    description: "Improve my language and literacy skills.",
   },
   {
     id: "personal" as const,
     icon: Target,
     title: "Personal growth",
-    description: "Learn something new for myself.",
   },
 ];
 
@@ -195,25 +176,21 @@ const dailyGoals = [
   {
     id: 5 as const,
     title: "5 words",
-    description: "A small daily habit",
     icon: Zap,
   },
   {
     id: 10 as const,
     title: "10 words",
-    description: "A comfortable pace",
     icon: BookOpen,
   },
   {
     id: 15 as const,
     title: "15 words",
-    description: "Ready to make progress",
     icon: Target,
   },
   {
     id: 20 as const,
     title: "20 words",
-    description: "I'm ready for more",
     icon: Trophy,
   },
 ];
@@ -351,14 +328,14 @@ function OnboardingStory({ step, data, completed }: { step: number; data: Onboar
   ][step];
   return <aside className={`onboarding-story onboarding-story--${completed ? "complete" : step} ${motionPaused ? "onboarding-story--paused" : ""}`} aria-label="A note from Noel">
     <NoelWeave />
-    <div className="onboarding-story-top"><span>Noel, your guide</span><span className="onboarding-story-controls"><span>{completed ? "05" : String(step + 1).padStart(2, "0")} / 05</span><button type="button" onClick={() => setMotionPaused((paused) => !paused)} aria-label={motionPaused ? "Play Noel's animation" : "Pause Noel's animation"}>{motionPaused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}</button></span></div>
+    <div className="onboarding-story-top"><span>Noel, your guide</span><span className="onboarding-story-controls"><button type="button" onClick={() => setMotionPaused((paused) => !paused)} aria-label={motionPaused ? "Play Noel's animation" : "Pause Noel's animation"}>{motionPaused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}</button></span></div>
     <div className="onboarding-story-art" key={completed ? "complete" : step}>
       <span className="onboarding-story-glyph" aria-hidden="true">{language?.nativeName ?? "ፊደል"}</span>
       <p className="onboarding-speech" aria-live="polite">{note}</p>
       <div className="onboarding-guide"><NoelGuide step={completed ? 5 : step} /></div>
       <div className="onboarding-scene-detail" aria-hidden="true">{completed ? "እንጀምር" : step === 0 ? "ሰላም  ·  Akkam  ·  ሰላም" : step === 3 ? `${data.dailyGoal} words / day` : language?.nativeName ?? "ፊደል"}</div>
     </div>
-    <div className="onboarding-story-bottom"><h2>{completed ? "Let's begin." : storyLines[step]}</h2><p>Your first conversation is closer than you think.</p></div>
+    <div className="onboarding-story-bottom"><h2>{completed ? "Let's begin." : storyLines[step]}</h2></div>
   </aside>;
 }
 
@@ -397,12 +374,12 @@ export function OnboardingView({ intro, onBegin, step, data, completed, tourPend
           {!installed && <div className="onboarding-install"><p>Want Fidel on your home screen?</p><InstallFidel /></div>}
         </section> : <>
           <progress className="onboarding-progress" value={step + 1} max={steps.length} aria-label="Setup progress" />
-          <header className="onboarding-title"><h1>{steps[step].title}</h1><p>{steps[step].description}</p></header>
+          <header className="onboarding-title"><h1>{steps[step].title}</h1></header>
           <fieldset className={`onboarding-options onboarding-options--${step}`} disabled={isSaving}><legend className="sr-only">{steps[step].title}</legend>
-            {step === 0 && languages.map((item) => <Choice key={item.id} selected={data.language === item.id} title={item.name + (item.id !== "om" ? " · " + item.nativeName : "")} description={item.description} image={characterFor(item.id, "student").image} onClick={() => onLanguage(item.id)} />)}
-            {step === 1 && levels.map((item) => <Choice key={item.id} selected={data.level === item.id} title={item.title} description={item.description} onClick={() => onLevel(item.id)} />)}
-            {step === 2 && <><p className="onboarding-select-note">Choose all that feel right.</p>{motivations.map((item) => <Choice key={item.id} selected={data.motivations.includes(item.id)} title={item.title} description={item.description} onClick={() => onMotivation(item.id)} />)}</>}
-            {step === 3 && dailyGoals.map((item) => <Choice key={item.id} selected={data.dailyGoal === item.id} title={item.title} description={item.description} onClick={() => onGoal(item.id)} />)}
+            {step === 0 && languages.map((item) => <Choice key={item.id} selected={data.language === item.id} title={item.name + (item.id !== "om" ? " · " + item.nativeName : "")} image={characterFor(item.id, "student").image} onClick={() => onLanguage(item.id)} />)}
+            {step === 1 && levels.map((item) => <Choice key={item.id} selected={data.level === item.id} title={item.title} onClick={() => onLevel(item.id)} />)}
+            {step === 2 && <><p className="onboarding-select-note">Choose all that feel right.</p>{motivations.map((item) => <Choice key={item.id} selected={data.motivations.includes(item.id)} title={item.title} onClick={() => onMotivation(item.id)} />)}</>}
+            {step === 3 && dailyGoals.map((item) => <Choice key={item.id} selected={data.dailyGoal === item.id} title={item.title} onClick={() => onGoal(item.id)} />)}
             {step === 4 && <AppearancePicker value={data.appearance} onChange={onAppearance} />}
           </fieldset>
           {error && <p className="app-error" role="alert">{error}</p>}
@@ -414,6 +391,6 @@ export function OnboardingView({ intro, onBegin, step, data, completed, tourPend
   </main>;
 }
 
-function Choice({ selected, title, description, image, onClick }: { selected: boolean; title: string; description: string; image?: string; onClick: () => void }) {
- return <button type="button" className="app-choice" aria-pressed={selected} onClick={onClick}>{image && <img className="app-choice-character" src={image} alt="" width="40" height="52" />}<span><strong>{title}</strong><span>{description}</span></span><span className="choice-check" aria-hidden="true">{selected && <Check size={16} />}</span></button>;
+function Choice({ selected, title, image, onClick }: { selected: boolean; title: string; image?: string; onClick: () => void }) {
+ return <button type="button" className="app-choice" aria-pressed={selected} onClick={onClick}>{image && <img className="app-choice-character" src={image} alt="" width="40" height="52" />}<span><strong>{title}</strong></span><span className="choice-check" aria-hidden="true">{selected && <Check size={16} />}</span></button>;
 }

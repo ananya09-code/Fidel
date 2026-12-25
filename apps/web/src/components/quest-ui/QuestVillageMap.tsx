@@ -266,7 +266,6 @@ export function QuestVillageMap({ language, quests, onEnter, disabled }: Props) 
             <Tree key={i} x={x} y={y} index={i + 1} />
           ))}
         </svg>
-        <p className="quest-map-ribbon">The village trail</p>
         {quests.map((quest, index) => {
           const positions = [
             [2, 27],
