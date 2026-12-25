@@ -31,12 +31,24 @@ jobs:
     runs-on: ubuntu-latest
     environment: android-build
     timeout-minutes: 180
+    permissions:
+      actions: read
+      contents: read
     outputs:
       version: ${{ steps.plan.outputs.version }}
       version_code: ${{ steps.plan.outputs.version_code }}
       sha256: ${{ steps.check.outputs.sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # GitHub creates a missing environment without any protection, which would skip the approval.
+      - name: Check the approval step is set up
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          reviewers=$(gh api "repos/$GITHUB_REPOSITORY/environments/android-release" \
+            --jq '[.protection_rules[] | select(.type == "required_reviewers") | .reviewers[]] | length') || reviewers=0
+          [[ "$reviewers" =~ ^[1-9][0-9]*$ ]] || { echo "::error::The android-release environment has no required reviewer. Add one in Settings, Environments."; exit 1; }
 
       - name: Check the Expo key is set
         env:
