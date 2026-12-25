@@ -17,6 +17,7 @@ import { useAlarmSettings } from "./alarmStore";
 import { alarmReason, wordOfTheDay, type AlarmReason } from "./alarmToday";
 import { ALARM_START_LINK } from "./useAlarmSync";
 import { Button, Label, Loading, palettes, Teacher, Theme, usePalette, WordText } from "../ui";
+import { orderedMeanings } from "../i18n/labels";
 import { t } from "../i18n/translate";
 
 type AlarmWord = { text: string; transliteration: string | null; meaning: string; amharic: string | null; audio: string | null };
@@ -107,8 +108,8 @@ function Alarm({ reason, word, snoozeMinutes }: { reason?: AlarmReason | null; w
     {word && <View style={{ alignItems: "center", gap: 6, padding: 20, borderRadius: 12, backgroundColor: color.tint }}>
       <WordText size={34} style={{ textAlign: "center" }}>{word.text}</WordText>
       {!!word.transliteration && <Label muted size={13}>{word.transliteration}</Label>}
-      <Label size={16}>{word.meaning}</Label>
-      {!!word.amharic && <WordText size={15}>{word.amharic}</WordText>}
+      <Label size={16}>{orderedMeanings(word.meaning, word.amharic)[0]}</Label>
+      {!!word.amharic && <WordText size={15}>{orderedMeanings(word.meaning, word.amharic)[1] ?? ""}</WordText>}
       {word.audio ? <Button title={t("Hear it")} icon="volume" onPress={() => void hear()} style={{ marginTop: 8 }} /> :
         <Label muted size={12}>{t("No approved recording yet.")}</Label>}
     </View>}

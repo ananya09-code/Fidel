@@ -1,9 +1,9 @@
 import { useRef, useState, type ComponentRef, type ReactNode } from "react";
-import { Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Image, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import type { DashboardSummary, StudyActivity, StudyActivityDay } from "@/lib/api/dashboard";
 import { languageLabel, type LearningLanguage } from "@/lib/languages";
 import { activityDate, activityDateLabel, activityLevel, activityRangeStart, activityWeeks, type ActivityRange } from "@/lib/study-activity";
-import { grow, Icon, IconButton, Label, Press, Progress, row, usePalette, type IconName } from "../ui";
+import { grow, Icon, IconButton, Label, Press, Progress, row, usePalette, type IconName, Text } from "../ui";
 import { dateLocale, msg, t, tn } from "../i18n/translate";
 
 export function AccountHeading({ title, detail, action }: { title: string; detail: string; action?: ReactNode }) {
@@ -56,7 +56,7 @@ export function ProfileScreen({ name, username, email, imageUrl, joinedLabel, la
       {!!email && <Label size={12} muted style={{ textAlign: "center" }}>{email}</Label>}
       <View style={[styles.coursePill, { backgroundColor: color.panel, borderColor: color.line }]}>
         <View style={[styles.diamond, { backgroundColor: color.gold }]} />
-        <Label size={13} strong>{t("Learning {language}", { language: languageLabel(language) })}</Label>
+        <Label size={13} strong>{t("Learning {language}", { language: t(languageLabel(language)) })}</Label>
       </View>
     </View>
 

@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ScrollView, StyleSheet, TextInput, View } from "react-native";
 import type { QuestBankWord, QuestItem, QuestState } from "@/lib/api/quests";
 import { characterForQuest } from "@/lib/character-cast";
 import type { LearningLanguage } from "@/lib/languages";
 import { CharacterAvatar } from "../shared/Character";
 import { Rise } from "../home/HomeScreen";
 import { DoneMark } from "../lesson/LessonViews";
-import { Button, Icon, Label, Press, Problem, row, usePalette, WordText } from "../ui";
+import { Button, Icon, Label, Press, Problem, row, usePalette, WordText, Text } from "../ui";
+import { meaningLine, orderedMeanings } from "../i18n/labels";
 import { t } from "../i18n/translate";
 
 export const fidelFamilies = [
@@ -68,7 +69,7 @@ export function QuestChat({ language, item, state, bank, ownName, pending, feedb
           {!!promptText && <HostBubble language={language} item={item} text={promptText} />}
           <View style={[styles.mine, { backgroundColor: userInk }]}>
             <WordText size={19} style={{ color: "#f8faf7" }}>{entry.text}</WordText>
-            {word && <Label size={12} style={{ color: "#cfe0d4" }}>{word.meaning}{word.amharic ? ` · ${word.amharic}` : ""}</Label>}
+            {word && <Label size={12} style={{ color: "#cfe0d4" }}>{meaningLine(word.meaning, word.amharic)}</Label>}
             <View style={[row, styles.saved]}><Icon name="check" size={11} tint="#e9a033" /><Label size={10} style={{ color: "#cfe0d4" }}>{t("Saved")}</Label></View>
           </View>
         </View>;
@@ -183,14 +184,14 @@ function WordComposer({ item, stepAccepts, bank, pending, onSend, hintOpen }: {
     {showHint && needed.length > 0 && <View style={[styles.hint, { backgroundColor: color.tint }]}>
       {needed.map((term) => <View key={term.key} style={[row, styles.hintRow]}>
         <WordText size={16}>{term.text}</WordText>
-        <Label muted size={12} style={styles.grow}>{term.english} · {term.amharic}</Label>
+        <Label muted size={12} style={styles.grow}>{meaningLine(term.english, term.amharic)}</Label>
       </View>)}
     </View>}
     {bank.length ? <View style={styles.words}>
-      {bank.slice(0, limit).map((word) => <Press key={word.id} label={t("Reply {text}, {meaning}", { text: word.text, meaning: word.meaning })} disabled={pending} onPress={() => onSend(word.id)}
+      {bank.slice(0, limit).map((word) => <Press key={word.id} label={t("Reply {text}, {meaning}", { text: word.text, meaning: orderedMeanings(word.meaning, word.amharic)[0] })} disabled={pending} onPress={() => onSend(word.id)}
         style={[styles.word, { backgroundColor: color.paper, borderColor: color.line }]}>
         <WordText size={17} selectable={false}>{word.text}</WordText>
-        <Label muted size={11} numberOfLines={1}>{word.meaning}{word.amharic ? ` · ${word.amharic}` : ""}</Label>
+        <Label muted size={11} numberOfLines={1}>{meaningLine(word.meaning, word.amharic)}</Label>
       </Press>)}
     </View> : <Label muted size={13}>{t("Learn a few words first to fill your pouch.")}</Label>}
     {bank.length > limit && <Button title={t("More words")} kind="quiet" onPress={() => setLimit(limit + 12)} />}

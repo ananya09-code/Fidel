@@ -27,7 +27,7 @@ import { useFeedback } from "../shared/feedback";
 import { answerRetry, hasPassed, retryFinished, roundResultCopy, startRetryRound } from "@/lib/pass-mark";
 import { ReviewHeader, ReviewOverview } from "../review/ReviewOverview";
 import { Button, Card, Copy, grow, Icon, Label, Loading, Press, Problem, row, usePalette, WordText } from "../ui";
-import { resultCopy, topicText, wordCount } from "../i18n/labels";
+import { resultCopy, topicText, wordCount, orderedMeanings } from "../i18n/labels";
 import { errorText, t, tn } from "../i18n/translate";
 
 type Choice = { id: string; meaning: string; amharic: string | null };
@@ -48,9 +48,10 @@ function choicesFor(target: Choice, pool: Choice[]) {
 }
 
 function Status({ feedback, companion, role }: { feedback: Feedback; companion?: LearningLanguage; role?: CharacterRole }) {
+  const [main, second] = orderedMeanings(feedback.meaning, feedback.amharic);
   return <TeacherFeedback event={feedback.event} companion={companion} role={role}>
-    <Label size={14}>{feedback.meaning} — <Label size={14} strong>{feedback.word}</Label></Label>
-    <WordText size={14} regular>{feedback.amharic ?? t("Amharic translation unavailable")}</WordText>
+    <Label size={14}>{main} — <Label size={14} strong>{feedback.word}</Label></Label>
+    <WordText size={14} regular>{second ?? t("Amharic translation unavailable")}</WordText>
   </TeacherFeedback>;
 }
 
@@ -67,7 +68,8 @@ function Choices({ options, pending, choose, mode = "word", answered = false, co
       const correct = answered && option.id === correctId;
       const wrong = answered && option.id === selectedId && !correct;
       const tone = correct ? color.success : wrong ? color.error : color.ink;
-      const label = mode === "meaning" ? `${option.meaning}, ${option.amharic ?? t("Amharic translation unavailable")}` : option.text ?? option.id;
+      const [main, second] = orderedMeanings(option.meaning, option.amharic);
+      const label = mode === "meaning" ? `${main}, ${second ?? t("Amharic translation unavailable")}` : option.text ?? option.id;
       return <Press key={option.id} onPress={() => choose(option)} disabled={pending} dimDisabled={!answered}
         label={correct ? t("{label}, correct answer", { label }) : wrong ? t("{label}, incorrect answer", { label }) : label}
         style={[row, { width: wide ? "49%" : "100%", minHeight: mode === "meaning" ? 68 : 62, gap: 14, borderWidth: correct || wrong ? 2 : 1,
@@ -77,8 +79,8 @@ function Choices({ options, pending, choose, mode = "word", answered = false, co
           backgroundColor: correct || wrong ? tone : color.tint, borderWidth: 1, borderColor: correct || wrong ? tone : color.line }}>
           <Label strong size={12} style={{ color: correct || wrong ? color.panel : color.muted }}>{String.fromCharCode(65 + index)}</Label>
         </View>
-        <View style={grow}>{mode === "meaning" ? <><Label strong size={16} style={{ color: tone }}>{option.meaning}</Label>
-          <WordText size={14} regular selectable={false} style={{ color: correct || wrong ? tone : color.muted }}>{option.amharic ?? t("Amharic translation unavailable")}</WordText></> :
+        <View style={grow}>{mode === "meaning" ? <><Label strong size={16} style={{ color: tone }}>{main}</Label>
+          <WordText size={14} regular selectable={false} style={{ color: correct || wrong ? tone : color.muted }}>{second ?? t("Amharic translation unavailable")}</WordText></> :
           <WordText size={17} selectable={false} style={{ color: tone }}>{option.text ?? option.id}</WordText>}</View>
         {(correct || wrong) && <Icon name={correct ? "check" : "close"} size={20} tint={tone} />}
       </Press>;

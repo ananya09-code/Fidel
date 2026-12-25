@@ -1,13 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
-import { Animated, Easing, PanResponder, Text, View, useAnimatedValue, useWindowDimensions } from "react-native";
+import { Animated, Easing, PanResponder, View, useAnimatedValue, useWindowDimensions } from "react-native";
 import { characterFor, type CharacterRole } from "@/lib/character-cast";
 import type { LearningLanguage } from "@/lib/languages";
 import { Character } from "../shared/Character";
 import { useReducedLessonMotion } from "../shared/lesson-motion";
-import { Audio, Button, Card, grow, Heading, Icon, Label, Press, ProgressRing, row, Teacher, usePalette, WordText } from "../ui";
-import { wordCount } from "../i18n/labels";
-import { t, tn } from "../i18n/translate";
+import { Audio, Button, Card, grow, Heading, Icon, Label, Press, ProgressRing, row, Teacher, usePalette, WordText, Text } from "../ui";
+import { wordCount, orderedMeanings } from "../i18n/labels";
+import { t, tn, currentLanguage } from "../i18n/translate";
 
 export type LessonCardWord = {
   id: string; word: string; meaning: string; amharic: string | null;
@@ -122,15 +122,16 @@ export function Meanings({ meaning, amharic, order = "practice" }: { meaning: st
   const flashcard = order !== "practice";
   const tones = color.dark ? cardTones.dark : cardTones.light;
   const { ink, muted, line } = flashcard ? tones : color;
-  const stacked = width < 350 || fontScale > 1.25 || Math.max(meaning.length, amharic?.length ?? 0) > 25;
+  const amharicFirst = !!amharic && currentLanguage() === "am";
+  const stacked = amharicFirst || width < 350 || fontScale > 1.25 || Math.max(meaning.length, amharic?.length ?? 0) > 25;
   const values = [[t("English"), meaning], [t("Amharic"), amharic ?? t("Translation unavailable")]] as const;
   return <View style={{ flexDirection: stacked ? "column" : "row", gap: flashcard ? 10 : 14, alignItems: "stretch" }}>
-    {(order === "flashcard" ? [...values].reverse() : values).map(([label, value], index) =>
+    {(order === "flashcard" || amharicFirst ? [...values].reverse() : values).map(([label, value], index) =>
       <View key={label} style={[!stacked && grow, { gap: 5, justifyContent: "center", borderColor: line },
         flashcard ? { flexBasis: stacked ? "auto" : 0, minHeight: 78, paddingHorizontal: 10, paddingVertical: 12, borderRadius: 18, backgroundColor: tones.stack, borderWidth: 1, borderColor: line }
           : index === 1 && (stacked ? { borderTopWidth: 1, paddingTop: 12 } : { borderLeftWidth: 1, paddingLeft: 14 })]}>
         <Label muted strong size={11} style={{ letterSpacing: 0.9, textAlign: "center", color: muted }}>{label.toUpperCase()}</Label>
-        <WordText size={value.length > 16 ? 16 : flashcard ? 22 : 20} style={{ textAlign: "center", color: ink }}>{value}</WordText>
+        <WordText size={amharicFirst && index === 1 ? 15 : value.length > 16 ? 16 : flashcard ? 22 : 20} style={{ textAlign: "center", color: ink }}>{value}</WordText>
       </View>)}
   </View>;
 }
@@ -354,8 +355,8 @@ function PracticeReady({ title, detail, words, children }: { title: string; deta
       {words.slice(0, limit).map((word) => <View key={word.id} style={[row, { minHeight: 50, gap: 12, borderTopWidth: 1, borderColor: tones.line }]}>
         <WordText size={17} selectable={false} style={[grow, { color: tones.ink, fontFamily: ethiopic(word.word) ? "Ethiopic" : "Merriweather" }]}>{word.word}</WordText>
         <View style={{ alignItems: "flex-end", maxWidth: "55%" }}>
-          <Label size={14} numberOfLines={1} style={{ color: tones.ink }}>{word.meaning}</Label>
-          {!!word.amharic && <WordText size={12} regular selectable={false} style={{ color: tones.muted }}>{word.amharic}</WordText>}
+          <Label size={14} numberOfLines={1} style={{ color: tones.ink }}>{orderedMeanings(word.meaning, word.amharic)[0]}</Label>
+          {!!word.amharic && <WordText size={12} regular selectable={false} style={{ color: tones.muted }}>{orderedMeanings(word.meaning, word.amharic)[1] ?? ""}</WordText>}
         </View>
       </View>)}
       {words.length > limit && <View style={{ minHeight: 44, justifyContent: "center", borderTopWidth: 1, borderColor: tones.line }}>
@@ -419,9 +420,9 @@ export function StudyResults({ title, topic, correct, total, missed, children, d
         <View style={[grow, { gap: 2 }]}>
           <WordText size={20} style={{ color: tones.ink, fontFamily: ethiopic(item.word) ? "Ethiopic" : "Merriweather" }}>{item.word}</WordText>
           <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
-            <Label size={14} style={{ color: tones.ink }}>{item.meaning}</Label>
+            <Label size={14} style={{ color: tones.ink }}>{orderedMeanings(item.meaning, item.amharic)[0]}</Label>
             <Label size={14} style={{ color: tones.muted }}>·</Label>
-            <WordText size={15} regular style={{ color: tones.muted }}>{item.amharic ?? t("Translation unavailable")}</WordText>
+            <WordText size={15} regular style={{ color: tones.muted }}>{orderedMeanings(item.meaning, item.amharic)[1] ?? t("Translation unavailable")}</WordText>
           </View>
         </View>
         {item.audioUrl ? <View style={{ backgroundColor: tones.stack, borderRadius: 22 }}><Audio compact url={item.audioUrl} label={item.word} /></View> :

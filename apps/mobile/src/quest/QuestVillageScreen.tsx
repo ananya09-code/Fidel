@@ -1,13 +1,13 @@
 import { useState } from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
 import type { QuestItem, QuestOverview } from "@/lib/api/quests";
 import { characterForQuest } from "@/lib/character-cast";
 import { learningLanguages, type LearningLanguage } from "@/lib/languages";
 import { CharacterAvatar } from "../shared/Character";
 import { missingQuestSearches } from "../dictionary/dictionary-state";
 import { Rise } from "../home/HomeScreen";
-import { Audio, Button, Icon, Label, Press, row, usePalette, WordText } from "../ui";
-import { courseName } from "../i18n/labels";
+import { Audio, Button, Icon, Label, Press, row, usePalette, WordText, Text } from "../ui";
+import { courseName, meaningLine } from "../i18n/labels";
 import { t, tn } from "../i18n/translate";
 
 type Props = {
@@ -108,7 +108,7 @@ export function QuestVillageScreen({ overview, language, onEnter, goDictionary, 
                 <Icon name={missing ? "lock" : "check"} size={13} tint={missing ? color.muted : color.success} />
                 <View>
                   <WordText size={15}>{term.text}</WordText>
-                  <Label muted size={12}>{term.english} · {term.amharic}</Label>
+                  <Label muted size={12}>{meaningLine(term.english, term.amharic)}</Label>
                 </View>
               </View>;
             })}
@@ -143,7 +143,7 @@ export function QuestVillageScreen({ overview, language, onEnter, goDictionary, 
           {word && <View style={[styles.detail, { backgroundColor: color.tint }]}>
             <View style={styles.grow}>
               <WordText size={20}>{word.text}</WordText>
-              <Label size={13}>{word.meaning} · {word.amharic ?? t("Amharic not available yet")}</Label>
+              <Label size={13}>{meaningLine(word.meaning, word.amharic, t("Amharic not available yet"))}</Label>
             </View>
             {word.audio_url ? <Audio url={word.audio_url} label={word.text} compact /> : <Label muted size={12}>{t("No recording yet")}</Label>}
           </View>}

@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import type { SentenceAnswerResult, SentenceExercise } from "@/lib/api/sentences";
 import type { CharacterRole } from "@/lib/character-cast";
 import type { LearningLanguage } from "@/lib/languages";
 import { Character } from "../shared/Character";
-import { Audio, Button, Card, Copy, grow, Heading, Label, Press, Problem, row, usePalette, WordText } from "../ui";
+import { Audio, Button, Card, Copy, grow, Heading, Label, Press, Problem, row, usePalette, WordText, Text } from "../ui";
 import { useFeedback } from "../shared/feedback";
 import { TeacherFeedback } from "./TeacherFeedback";
+import { orderedMeanings } from "../i18n/labels";
 import { t } from "../i18n/translate";
 
 /** The API's hint is "Start with <word>." */
@@ -31,24 +32,27 @@ export function SentenceRound({ language, role, exercise, onSubmit, onContinue }
     },
   });
   const result = save.data;
+  // What each part of the exercise means, in reading order.
+  const [meaning, secondMeaning] = orderedMeanings(exercise.meaning ?? "", exercise.meaning_amharic);
+  const [resultMeaning, secondResultMeaning] = orderedMeanings(result?.meaning ?? "", result?.meaning_amharic);
   return <>
     <Text accessibilityRole="header" style={{ fontFamily: "Merriweather", fontSize: 23, lineHeight: 32, color: color.ink }}>{t("Build a sentence")}</Text>
     {result ? <TeacherFeedback companion={language} role={role} event={{ id: result.attempt_id, outcome: result.is_correct ? "correct" : "incorrect", turn: 0 }}>
       {result.is_correct ? <>
         {result.sentence && <WordText size={19}>{result.sentence}</WordText>}
-        {result.meaning && <Label>{result.meaning}</Label>}
-        {result.meaning_amharic && <WordText size={15}>{result.meaning_amharic}</WordText>}
+        {!!resultMeaning && <Label>{resultMeaning}</Label>}
+        {!!secondResultMeaning && <WordText size={15}>{secondResultMeaning}</WordText>}
       </> : <>
         <Label size={14}>{hintText(result.hint)}</Label>
-        {exercise.meaning && <Label size={14} strong>{exercise.meaning}</Label>}
-        {exercise.meaning_amharic && <WordText size={14} regular>{exercise.meaning_amharic}</WordText>}
+        {!!meaning && <Label size={14} strong>{meaning}</Label>}
+        {!!secondMeaning && <WordText size={14} regular>{secondMeaning}</WordText>}
       </>}
     </TeacherFeedback> : <Card style={{ backgroundColor: color.panel, borderRadius: 22 }}>
       <View style={[row, { alignItems: "flex-start" }]}>
         <Character language={language} role={role} width={82} />
         <View style={grow}><Label muted size={12}>{t("Your companion says")}</Label>
-          <Heading>{exercise.meaning ?? t("Listen and put the words in order.")}</Heading>
-          {exercise.meaning_amharic && <WordText size={15}>{exercise.meaning_amharic}</WordText>}
+          <Heading>{meaning || t("Listen and put the words in order.")}</Heading>
+          {!!secondMeaning && <WordText size={15}>{secondMeaning}</WordText>}
         </View>
       </View>
       {exercise.audio_url && <Audio url={exercise.audio_url} label={t("the sentence")} />}

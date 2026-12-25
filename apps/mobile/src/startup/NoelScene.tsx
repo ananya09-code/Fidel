@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from "react";
-import { Animated, Easing, StyleSheet, Text, View, useAnimatedValue, useWindowDimensions } from "react-native";
+import { Animated, Easing, StyleSheet, View, useAnimatedValue, useWindowDimensions } from "react-native";
 import { useReducedLessonMotion } from "../shared/lesson-motion";
-import { Button, grow, Icon, Label, palettes, Press, row, Teacher, Theme } from "../ui";
+import { Button, grow, Icon, Label, palettes, Press, row, Teacher, Theme, Text } from "../ui";
 import { msg, t } from "../i18n/translate";
 import { LanguageSwitch } from "../shared/LanguageSwitch";
 

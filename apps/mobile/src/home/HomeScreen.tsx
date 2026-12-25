@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View } from "react-native";
+import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from "react-native";
 import type { DashboardSummary } from "@/lib/api/dashboard";
 import type { QuestItem } from "@/lib/api/quests";
 import type { DictionaryWord } from "@/lib/api/words";
@@ -7,8 +7,8 @@ import { learningLanguages, type LearningLanguage } from "@/lib/languages";
 import { studyWeek } from "@/lib/weekly-streak";
 import { Character } from "../shared/Character";
 import { QuestCard } from "../quest/QuestCard";
-import { Audio, Button, Icon, Label, Loading, Press, Problem, ProgressRing, row, usePalette, WordText } from "../ui";
-import { courseName, dayStreak, studyDayLabel, topicText } from "../i18n/labels";
+import { Audio, Button, Icon, Label, Loading, Press, Problem, ProgressRing, row, usePalette, WordText, Text } from "../ui";
+import { courseName, dayStreak, studyDayLabel, topicText, orderedMeanings } from "../i18n/labels";
 import { currentLanguage, dateLocale, t, tn } from "../i18n/translate";
 
 type Loadable<T> = { data?: T; pending?: boolean; error?: unknown; retry?: () => void };
@@ -75,6 +75,7 @@ export function HomeScreen({ data, language, name, word, quiz, leaderboard, ques
   const sessionFraction = current?.question_count ? Math.min(1, current.question_index / current.question_count) : 0;
   const english = word.data?.translations.find((item) => item.language_code === "en")?.meaning ?? word.data?.meaning;
   const amharic = language === "am" ? undefined : word.data?.translations.find((item) => item.language_code === "am")?.meaning;
+  const [meaning, secondMeaning] = orderedMeanings(english ?? t("Translation unavailable"), amharic);
   const quizReady = !!quiz.data && (!!quiz.data.active_session || quiz.data.due_count > 0);
 
   return <View style={{ gap: 14, flexGrow: 1 }}>
@@ -182,8 +183,8 @@ export function HomeScreen({ data, language, name, word, quiz, leaderboard, ques
           </View>
           <View style={[row, styles.meanings, { borderColor: color.dark ? "#594f3b" : "#e8d6b7" }]}>
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-              <Label strong size={16}>{english ?? t("Translation unavailable")}</Label>
-              {amharic && <WordText regular size={16} style={{ color: color.muted }}>{amharic}</WordText>}
+              <Label strong size={16}>{meaning}</Label>
+              {secondMeaning && <WordText regular size={16} style={{ color: color.muted }}>{secondMeaning}</WordText>}
             </View>
             {word.data.audio.url ? <View style={[styles.audio, { backgroundColor: color.panel }]}>
               <Audio compact url={word.data.audio.url} label={word.data.text} />

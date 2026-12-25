@@ -1,5 +1,5 @@
-import { StyleSheet, Text, View } from "react-native";
-import { grow, Icon, Press, row, Teacher, usePalette } from "../ui";
+import { StyleSheet, View } from "react-native";
+import { grow, Icon, Press, row, Teacher, usePalette, Text } from "../ui";
 import { t } from "../i18n/translate";
 
 /**

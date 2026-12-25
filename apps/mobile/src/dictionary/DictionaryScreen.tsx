@@ -1,6 +1,6 @@
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { useState, type ReactNode } from "react";
-import { Modal, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { Modal, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { languageLabel, type LearningLanguage } from "@/lib/languages";
 import type { VocabularyStateUpdate } from "@/lib/api/vocabulary";
@@ -8,9 +8,9 @@ import type { DictionaryWord, WordCategory } from "@/lib/api/words";
 import { topicLabel } from "../../../web/src/components/homepage-ui/labels";
 import { ListenButton, Meanings as LessonMeanings } from "../lesson/LessonViews";
 import { dictionaryMeanings, dictionaryTopics, selectDictionaryWords, type DictionaryStates } from "./dictionary-state";
-import { Button, grow, Icon, IconButton, Label, Loading, Press, Problem, row, Teacher, usePalette, WordText } from "../ui";
-import { topicText, wordCount } from "../i18n/labels";
-import { errorText, t } from "../i18n/translate";
+import { Button, grow, Icon, IconButton, Label, Loading, Press, Problem, row, Teacher, usePalette, WordText, Text } from "../ui";
+import { topicText, wordCount, orderedMeanings } from "../i18n/labels";
+import { errorText, t, currentLanguage } from "../i18n/translate";
 
 type Props = {
   language: LearningLanguage;
@@ -183,6 +183,7 @@ function WordRow({ word, state, wide, audioSlot, first, saving, playing, onOpen,
   const fontFamily = /[\u1200-\u137f]/.test(word.text) ? "Ethiopic" : "Merriweather";
   const available = Boolean(word.audio.available && word.audio.url);
   const { english, amharic } = dictionaryMeanings(word);
+  const [main, second] = orderedMeanings(english ?? t("Translation unavailable"), amharic);
   const status = learned ? t("Learned") : needsReview ? t("To review") : undefined;
   return <View style={[row, { gap: 4 }, !first && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: color.line }]}>
     <Press label={`${t("Open {text}", { text: word.text })}${status ? `, ${status}` : ""}`} onPress={onOpen} style={[row, grow, styles.entry]}>
@@ -194,8 +195,8 @@ function WordRow({ word, state, wide, audioSlot, first, saving, playing, onOpen,
         </View>}
       </View>
       <View style={styles.meaningCol}>
-        <Label size={14} numberOfLines={2}>{english ?? t("Translation unavailable")}</Label>
-        <WordText size={13} regular selectable={false} style={{ color: color.muted }}>{amharic ?? t("Amharic unavailable")}</WordText>
+        <Label size={14} numberOfLines={2}>{main}</Label>
+        <WordText size={13} regular selectable={false} style={{ color: color.muted }}>{second ?? t("Amharic unavailable")}</WordText>
       </View>
     </Press>
     {available && <Press label={playing ? t("Pause {text} pronunciation", { text: word.text }) : t("Play {text} pronunciation", { text: word.text })}
@@ -268,14 +269,14 @@ export function WordDetail({ word, state, saving, playing, onClose, onPlay, onFa
           <Text style={[styles.kicker, { color: color.muted }]}>{t("IN CONTEXT")}</Text>
           {notes.map((item, index) => <View key={`${item.language_code}-${index}`} style={[{ gap: 2, paddingVertical: 8 }, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: color.line }]}>
             <WordText size={15} regular>{item.context_note!}</WordText>
-            <Label muted size={12}>{item.language_code === "en" ? t("English note") : item.language_code === "am" ? t("Amharic note") : languageLabel(item.language_code)}</Label>
+            <Label muted size={12}>{item.language_code === "en" ? t("English note") : item.language_code === "am" ? t("Amharic note") : t(languageLabel(item.language_code))}</Label>
           </View>)}
         </View>}
 
         {others.length > 0 && <View style={card}>
           <Text style={[styles.kicker, { color: color.muted }]}>{t("ALSO SAID AS")}</Text>
           {others.map((item, index) => <View key={`${item.language_code}-${index}`} style={[row, { minHeight: 40 }, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: color.line }]}>
-            <Label muted size={14} style={grow}>{languageLabel(item.language_code)}</Label>
+            <Label muted size={14} style={grow}>{t(languageLabel(item.language_code))}</Label>
             <WordText size={15}>{item.meaning}</WordText>
           </View>)}
         </View>}
@@ -288,8 +289,10 @@ export function WordDetail({ word, state, saving, playing, onClose, onPlay, onFa
 }
 function Meanings({ word, compact, sideBySide, growInRow }: { word: DictionaryWord; compact?: boolean; sideBySide?: boolean; growInRow?: boolean }) {
   const { english, amharic } = dictionaryMeanings(word);
+  const meanings = [[t("English"), english], [t("Amharic"), amharic]];
+  if (amharic && currentLanguage() === "am") meanings.reverse();
   return <View style={[{ gap: compact ? 5 : 12 }, growInRow && grow, sideBySide && { flexDirection: "row" }]}>
-    {[[t("English"), english], [t("Amharic"), amharic]].map(([language, meaning]) => <View key={language}
+    {meanings.map(([language, meaning]) => <View key={language}
       style={[{ gap: 4 }, compact && styles.translationLine, sideBySide && grow]}>
       <Label size={compact ? 11 : 12} muted style={compact && { width: 50 }}>{language}</Label>
       <WordText size={compact ? 13 : 14} regular selectable={!compact} style={compact && grow}>{meaning ?? t("Translation unavailable")}</WordText>

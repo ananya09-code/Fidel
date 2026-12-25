@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from "react";
-import { ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { ScrollView, StyleSheet, Switch, TextInput, View } from "react-native";
 import type { Leaderboard, LeaderboardEntry, LeaderboardProfile, LeaderboardVisibility } from "@/lib/api/leaderboard";
 import { learningLanguageCodes, learningLanguages, type LearningLanguage } from "@/lib/languages";
 import {
   avatarTone, initials, leaderboardPeriods, podiumOrder, type LeaderboardPeriod,
 } from "@/lib/leaderboard";
-import { Button, Icon, Label, Press, Problem, row, Teacher, usePalette } from "../ui";
+import { Button, Icon, Label, Press, Problem, row, Teacher, usePalette, Text } from "../ui";
 import { myHeadline, myRowMessage, noelLine, periodLabels, resetLabel } from "./leaderboard-copy";
 import { courseName, dayStreak, wordCount } from "../i18n/labels";
 import { t, tn } from "../i18n/translate";

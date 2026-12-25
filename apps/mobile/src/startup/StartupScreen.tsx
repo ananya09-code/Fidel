@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Animated, Easing, ScrollView, StyleSheet, Text, View, useAnimatedValue } from "react-native";
+import { Animated, Easing, ScrollView, StyleSheet, View, useAnimatedValue } from "react-native";
 import { useReducedLessonMotion } from "../shared/lesson-motion";
 import { startupSlowMs, startupTimeoutMs, type StartupIssue } from "./startup-state";
-import { Button, grow, Label, Press, row, Teacher, usePalette } from "../ui";
+import { Button, grow, Label, Press, row, Teacher, usePalette, Text } from "../ui";
 import { errorText, msg, t } from "../i18n/translate";
 
 type StartupState = "loading" | "slow" | "configuration" | StartupIssue;

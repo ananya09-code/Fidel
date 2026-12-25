@@ -1,10 +1,10 @@
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import {
-  ActivityIndicator, Image, Pressable, StyleSheet, Text, View,
-  type StyleProp, type TextStyle, type ViewStyle,
+  ActivityIndicator, Image, Pressable, StyleSheet, Text as NativeText, View,
+  type StyleProp, type TextProps, type TextStyle, type ViewStyle,
 } from "react-native";
-import { errorText, t } from "./i18n/translate";
+import { currentLanguage, errorText, t } from "./i18n/translate";
 
 export const palettes = {
   light: { paper: "#f8faf7", panel: "#ffffff", frame: "#edf2ec", ink: "#193b31", muted: "#53645c", line: "#dce3dc", tint: "#eff3ed", gold: "#e9a033", goldInk: "#25372c", action: "#203e33", actionInk: "#ffffff", success: "#275f43", error: "#923b30", errorBg: "#fbefec", activity: ["#e6ece3", "#c7e2bd", "#8ac183", "#4e9864", "#245d41"], dark: false },
@@ -44,6 +44,30 @@ export function Teacher({ size = 58 }: { size?: number }) {
     resizeMode="contain" style={{ width: size, height: size * 1.08 }} />;
 }
 
+const ethiopicLetters = /[\u1200-\u137f]/;
+
+/**
+ * Fidel's fonts have no Ethiopic letters. In the Amharic app, headings use the bundled Ethiopic serif and bold text the
+ * phone's own bold, because a missing letter would otherwise come out in regular weight. Ethiopic letters are also
+ * taller, so lines need more room, and tight letter spacing makes them touch.
+ */
+function ethiopicStyle(style: StyleProp<TextStyle>): TextStyle | undefined {
+  const { fontFamily, fontSize = 14, lineHeight, letterSpacing } = StyleSheet.flatten(style) ?? {};
+  return {
+    ...(fontFamily === "Merriweather" && { fontFamily: "Ethiopic" }),
+    ...(fontFamily === "ManropeBold" && { fontFamily: undefined, fontWeight: "700" }),
+    ...(lineHeight && { lineHeight: Math.max(lineHeight, Math.round(fontSize * 1.5)) }),
+    ...(letterSpacing && { letterSpacing: 0 }),
+  };
+}
+
+/** React Native's Text, with fonts and spacing that suit Amharic when the app is in Amharic. */
+export function Text({ style, ...props }: TextProps) {
+  const parts = Array.isArray(props.children) ? props.children : [props.children];
+  const ethiopic = currentLanguage() === "am" && parts.some((part) => typeof part === "string" && ethiopicLetters.test(part));
+  return <NativeText {...props} style={ethiopic ? [style, ethiopicStyle(style)] : style} />;
+}
+
 export function Label({ children, size = 15, strong = false, muted = false, style, numberOfLines }: {
   children: ReactNode; size?: number; strong?: boolean; muted?: boolean; style?: StyleProp<TextStyle>; numberOfLines?: number;
 }) {
@@ -54,7 +78,7 @@ export function Label({ children, size = 15, strong = false, muted = false, styl
 
 export function WordText({ children, size = 29, style, regular = false, selectable = true }: { children: string; size?: number; style?: StyleProp<TextStyle>; regular?: boolean; selectable?: boolean }) {
   const color = usePalette();
-  return <Text selectable={selectable} style={[{ color: color.ink, fontFamily: /[\u1200-\u137f]/.test(children) ? "Ethiopic" : regular ? "Manrope" : "ManropeBold",
+  return <Text selectable={selectable} style={[{ color: color.ink, fontFamily: ethiopicLetters.test(children) ? "Ethiopic" : regular ? "Manrope" : "ManropeBold",
     fontSize: size, lineHeight: Math.round(size * 1.43) }, style]}>{children}</Text>;
 }
 

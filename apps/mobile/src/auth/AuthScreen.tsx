@@ -1,10 +1,9 @@
 ﻿import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
-import { ActivityIndicator, Animated, Image, KeyboardAvoidingView, Linking, Platform, ScrollView,
-  StyleSheet, Text, TextInput, useAnimatedValue, useWindowDimensions, View, type TextInputProps } from "react-native";
+import { ActivityIndicator, Animated, Image, KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, TextInput, useAnimatedValue, useWindowDimensions, View, type TextInputProps } from "react-native";
 import { authCodeLength, authPrivacyUrl, authResendDelay, authResendSeconds, authTermsUrl, isAuthEmail, normalizeAuthCode, type AuthStep } from "./auth-flow";
 import { CodeEnvelope } from "./CodeEnvelope";
 import { useReducedLessonMotion } from "../shared/lesson-motion";
-import { Button, grow, Icon, Label, Press, Problem, row, Teacher, usePalette } from "../ui";
+import { Button, grow, Icon, Label, Press, Problem, row, Teacher, usePalette, Text } from "../ui";
 import { errorText, t, tParts, TranslatedError } from "../i18n/translate";
 import { LanguageSwitch } from "../shared/LanguageSwitch";
 

@@ -100,3 +100,18 @@ test('reminders are planned in the app language',()=>{
   i18n.setCurrentLanguage('am');
   assert.equal(title(),am['A few words for today']??'A few words for today');
 });
+
+test('the Amharic meaning leads only in the Amharic app, and only when there is one',()=>{
+  assert.deepEqual(labels.orderedMeanings('Water','ውሃ'),['Water','ውሃ']);
+  i18n.setCurrentLanguage('am');
+  assert.deepEqual(labels.orderedMeanings('Water','ውሃ'),['ውሃ','Water']);
+  assert.deepEqual(labels.orderedMeanings('Water',null),['Water',null]);
+  assert.equal(labels.meaningLine('Water',null,'No Amharic yet'),'Water · No Amharic yet');
+});
+
+test('the Home topic and the Home tab have their own Amharic',()=>{
+  assert.equal(labels.topicText('home'),'home');
+  i18n.setCurrentLanguage('am');
+  assert.equal(labels.topicText('home'),am['House and home']);
+  assert.notEqual(am['House and home'],am.Home);
+});

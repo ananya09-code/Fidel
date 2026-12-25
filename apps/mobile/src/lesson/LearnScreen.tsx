@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import type { LearningPathResponse, ProgressSummary } from "@/lib/api/learning";
 import type { QuestItem } from "@/lib/api/quests";
 import { Character } from "../shared/Character";
 import { Rise } from "../home/HomeScreen";
 import { QuestCard } from "../quest/QuestCard";
-import { Button, Icon, Label, Press, row, usePalette } from "../ui";
+import { Button, Icon, Label, Press, row, usePalette, Text } from "../ui";
 import { topicText, wordCount } from "../i18n/labels";
 import { currentLanguage, t, tn } from "../i18n/translate";
 

@@ -1,13 +1,13 @@
 ﻿import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
-import { Animated, BackHandler, Easing, Image, ScrollView, StyleSheet, Text, useAnimatedValue, useWindowDimensions, View } from "react-native";
+import { Animated, BackHandler, Easing, Image, ScrollView, StyleSheet, useAnimatedValue, useWindowDimensions, View } from "react-native";
 import type { UserPreferences } from "@/lib/api/preferences";
 import { learningLanguageCodes, learningLanguages } from "@/lib/languages";
 import { canAdvanceSetup, onboardingDraft } from "../profile/account-settings-state";
 import { Character } from "../shared/Character";
 import { useReducedLessonMotion } from "../shared/lesson-motion";
 import { NoelScene } from "./NoelScene";
-import { Button, grow, Icon, Label, PageHeading, Press, Problem, Progress, row, Teacher, usePalette, WordText } from "../ui";
+import { Button, grow, Icon, Label, PageHeading, Press, Problem, Progress, row, Teacher, usePalette, WordText, Text } from "../ui";
 import { courseName, wordCount } from "../i18n/labels";
 import { msg, t, tn } from "../i18n/translate";
 

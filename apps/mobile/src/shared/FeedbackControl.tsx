@@ -1,11 +1,11 @@
 import { useMutation } from "@tanstack/react-query";
 import { useRef, useState, type ReactNode } from "react";
-import { Keyboard, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Keyboard, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import { submitFeedback, type FeedbackCategory, type FeedbackSubmission } from "@/lib/api/feedback";
 import { ApiError, type ApiToken } from "../api";
 import { feedbackMessageLimit, feedbackSubmission } from "./feedback-form";
-import { Button, grow, Icon, IconButton, Label, Press, row, usePalette, type IconName } from "../ui";
+import { Button, grow, Icon, IconButton, Label, Press, row, usePalette, type IconName, Text } from "../ui";
 import { errorText, msg, t } from "../i18n/translate";
 
 const categories = {

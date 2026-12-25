@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { getDashboard } from "@/lib/api/dashboard";
 import type { UserPreferences } from "@/lib/api/preferences";
 import type { LearningLanguage } from "@/lib/languages";
@@ -9,7 +9,7 @@ import { requestNotifications } from "../alarms/alarms";
 import { buildFeed, type FeedItem, type FeedKind } from "./notificationFeed";
 import type { ReminderDestination } from "./reminderPlan";
 import { notificationsAllowed, remindersSupported, saveLastSeen } from "./reminders";
-import { Icon, Label, Press, row, grow, usePalette, type IconName } from "../ui";
+import { Icon, Label, Press, row, grow, usePalette, type IconName, Text } from "../ui";
 import { useNotificationFeed } from "./useNotificationFeed";
 import { msg, t } from "../i18n/translate";
 

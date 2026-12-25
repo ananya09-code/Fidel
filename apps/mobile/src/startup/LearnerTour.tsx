@@ -1,12 +1,12 @@
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Modal, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Animated, Easing, Modal, StyleSheet, useWindowDimensions, View } from "react-native";
 import { characterFor } from "@/lib/character-cast";
 import type { LearningLanguage } from "@/lib/languages";
 import { getTabRect, onTabRects, type BottomTab, type TabRect } from "../shared/BottomNavigation";
 import { CharacterAvatar } from "../shared/Character";
 import { useReducedLessonMotion } from "../shared/lesson-motion";
-import { Button, IconButton, Label, Press, Problem, row, usePalette } from "../ui";
+import { Button, IconButton, Label, Press, Problem, row, usePalette, Text } from "../ui";
 import { msg, t, tn } from "../i18n/translate";
 
 const stops = [

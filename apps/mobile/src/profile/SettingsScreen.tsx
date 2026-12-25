@@ -1,10 +1,10 @@
 import { useAudioPlayer } from "expo-audio";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ActivityIndicator, Alert, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Linking, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { learningLanguageCodes, learningLanguages } from "@/lib/languages";
 import { hasReminders, proficiencyOptions, proficiencyShort, reminderTimeInput, validReminderTime, type AccountSettingsDraft } from "./account-settings-state";
-import { Button, grow, Icon, Label, Press, Problem, Progress, row, usePalette } from "../ui";
+import { Button, grow, Icon, Label, Press, Problem, Progress, row, usePalette, Text } from "../ui";
 import { authPrivacyUrl, authTermsUrl } from "../auth/auth-flow";
 import { chooseAppLanguage } from "../i18n/app-language";
 import { appLanguageNames, courseName, wordCount } from "../i18n/labels";

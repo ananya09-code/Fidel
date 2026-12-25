@@ -1,10 +1,11 @@
 import { useMemo, useRef, useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { restoredMatches, shuffleExercise } from "../../../web/src/components/learn-ui/lesson/exercise-plan";
 import type { EncouragementEvent } from "../../../web/src/components/learn-ui/lesson/encouragement";
 import { useFeedback } from "../shared/feedback";
 import { TeacherFeedback } from "./TeacherFeedback";
-import { Button, grow, Icon, Label, Press, Problem, row, usePalette, WordText } from "../ui";
+import { Button, grow, Icon, Label, Press, Problem, row, usePalette, WordText, Text } from "../ui";
+import { meaningLine, orderedMeanings } from "../i18n/labels";
 import { t } from "../i18n/translate";
 
 export type MatchingWord = { id: string; text: string; meaning: string; amharic: string | null };
@@ -87,7 +88,8 @@ export function MatchingRound({ words, initialAnswers, onAnswer, onComplete, com
     const done = matched.has(word.id);
     const wrong = missedPair?.[side] === word.id;
     const missed = done && results[word.id] === false;
-    const label = side === "word" ? word.text : `${word.meaning}, ${word.amharic ?? t("Amharic translation unavailable")}`;
+    const [main, second] = orderedMeanings(word.meaning, word.amharic);
+    const label = side === "word" ? word.text : `${main}, ${second ?? t("Amharic translation unavailable")}`;
     const ink = wrong ? color.error : done ? color.success : color.ink;
     const background = selected ? color.dark ? "#3a3229" : "#fdf3df" : wrong ? color.errorBg : done ? color.dark ? "#202a23" : "#eef5ef" : color.panel;
     const border = selected ? color.gold : wrong ? color.error : done ? color.dark ? "#36503d" : "#cfe3d4" : color.line;
@@ -98,9 +100,9 @@ export function MatchingRound({ words, initialAnswers, onAnswer, onComplete, com
         borderColor: border, borderRadius: 18, backgroundColor: background, opacity: done ? 0.72 : 1 }]}>
       <View style={[grow, { gap: 2 }]}>{side === "word" ?
         <WordText size={word.text.length > 12 ? 15 : 18} selectable={false} style={{ textAlign: "center", color: ink }}>{word.text}</WordText> :
-        <><Label size={15} strong style={{ textAlign: "center", color: ink }}>{word.meaning}</Label>
+        <><Label size={15} strong style={{ textAlign: "center", color: ink }}>{main}</Label>
           <WordText size={13} selectable={false} style={{ textAlign: "center", color: done || wrong ? ink : color.muted }}>
-            {word.amharic ?? t("Translation unavailable")}</WordText></>}</View>
+            {second ?? t("Translation unavailable")}</WordText></>}</View>
       {(done || wrong) && <View style={{ position: "absolute", top: 6, right: 7, width: 18, height: 18, borderRadius: 9,
         alignItems: "center", justifyContent: "center", backgroundColor: wrong ? color.error : color.success }}>
         <Icon name={wrong ? "close" : "check"} size={11} tint={color.panel} />
@@ -114,7 +116,7 @@ export function MatchingRound({ words, initialAnswers, onAnswer, onComplete, com
       {error ? <Problem error={error} /> : reaction ? <TeacherFeedback compact event={reaction}>
         {lastWord && <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
           <WordText size={14}>{lastWord.text}</WordText>
-          <Label size={13} muted>{lastWord.meaning} · {lastWord.amharic ?? t("Translation unavailable")}</Label>
+          <Label size={13} muted>{meaningLine(lastWord.meaning, lastWord.amharic, t("Translation unavailable"))}</Label>
         </View>}
       </TeacherFeedback> : <View style={[row, { gap: 12, padding: 14, borderRadius: 18, borderWidth: 1, borderColor: color.line, backgroundColor: color.panel }]}>
         <View style={{ width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: color.gold }}>

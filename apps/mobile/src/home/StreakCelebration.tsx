@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Animated, Easing, Modal, ScrollView, Share, StyleSheet, Text, View, useAnimatedValue, useWindowDimensions } from "react-native";
+import { Animated, Easing, Modal, ScrollView, Share, StyleSheet, View, useAnimatedValue, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as SecureStore from "expo-secure-store";
 import type { DashboardSummary } from "@/lib/api/dashboard";
@@ -8,7 +8,7 @@ import { studyWeek } from "@/lib/weekly-streak";
 import { useReducedLessonMotion } from "../shared/lesson-motion";
 import { NoelFigure } from "../startup/NoelScene";
 import { celebrationKey, celebrationMilestone, milestoneCopy, milestoneTrack, shareText, type StreakMilestone } from "./streak-celebration";
-import { Button, IconButton, Label, Press, row, usePalette } from "../ui";
+import { Button, IconButton, Label, Press, row, usePalette, Text } from "../ui";
 import { studyDayLabel } from "../i18n/labels";
 import { t } from "../i18n/translate";
 
@@ -60,7 +60,7 @@ export function CelebrationContent({ milestone, activity, language, onClose, onP
   const copy = milestoneCopy[milestone];
   const track = milestoneTrack(milestone);
   const week = studyWeek(activity);
-  const name = languageLabel(language);
+  const name = t(languageLabel(language));
   const reduced = useReducedLessonMotion();
   const entrance = useAnimatedValue(1);
   const wave = useAnimatedValue(0);

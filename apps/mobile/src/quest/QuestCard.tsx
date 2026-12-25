@@ -1,8 +1,8 @@
-import { Image, StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
 import type { QuestItem } from "@/lib/api/quests";
 import { characterForQuest } from "@/lib/character-cast";
 import type { LearningLanguage } from "@/lib/languages";
-import { grow, Icon, Label, Press, row, usePalette } from "../ui";
+import { grow, Icon, Label, Press, row, usePalette, Text } from "../ui";
 import { t, tn } from "../i18n/translate";
 
 export function QuestCard({ language, quest, onPress }: {

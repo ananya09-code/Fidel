@@ -1,12 +1,12 @@
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { useRef, useState, type ReactNode } from "react";
-import { Image, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Image, StyleSheet, useWindowDimensions, View } from "react-native";
 import type { ReviewOverview as ReviewData, SpacedReviewOverview } from "@/lib/api/reviews";
 import { topicLabel } from "../../../web/src/components/homepage-ui/labels";
 import { Rise } from "../home/HomeScreen";
 import { quizAvailability, reviewAction } from "./review-overview-state";
-import { Button, grow, Icon, Label, Press, Progress, row, usePalette, WordText } from "../ui";
-import { topicText, wordCount } from "../i18n/labels";
+import { Button, grow, Icon, Label, Press, Progress, row, usePalette, WordText, Text } from "../ui";
+import { topicText, wordCount, orderedMeanings } from "../i18n/labels";
 import { dateLocale, t, tn } from "../i18n/translate";
 
 type Mode = "manual" | "spaced";
@@ -104,19 +104,20 @@ function WordRow({ word, hidden, revealed, reveal, playing, listen, first }: {
   const color = usePalette();
   const visible = !hidden || revealed;
   const ethiopic = /[\u1200-\u137f]/.test(word.text);
+  const [main, second] = orderedMeanings(word.meaning, word.amharic);
   const body = <>
     <View style={[styles.monogram, { backgroundColor: visible ? color.tint : "transparent", borderColor: visible ? color.tint : color.gold }]}>
       <Text style={{ fontFamily: ethiopic ? "Ethiopic" : "Merriweather", fontSize: 15, color: visible ? color.ink : color.gold }}>{visible ? Array.from(word.text)[0]?.toUpperCase() : "?"}</Text>
     </View>
     <WordText size={word.text.length > 12 ? 15 : word.text.length > 8 ? 16.5 : 18} selectable={false} style={[styles.rowWord, { fontFamily: ethiopic ? "Ethiopic" : "Merriweather" }]}>{word.text}</WordText>
     {visible ? <View style={styles.rowMeaning}>
-      <Label size={14} numberOfLines={1}>{word.meaning}</Label>
-      <WordText size={12} regular selectable={false} style={{ color: color.muted }}>{word.amharic ?? t("Amharic unavailable")}</WordText>
+      <Label size={14} numberOfLines={1}>{main}</Label>
+      <WordText size={12} regular selectable={false} style={{ color: color.muted }}>{second ?? t("Amharic unavailable")}</WordText>
     </View> : <View style={styles.rowMeaning}><View style={[styles.revealPill, { borderColor: color.line }]}><Label size={12} muted strong>{t("Tap to reveal")}</Label></View></View>}
   </>;
   return <View style={[row, styles.wordRow, !first && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line }]}>
     {hidden ? <Press expanded={revealed} onPress={() => reveal(!revealed)} style={[row, grow, { gap: 12 }]}
-      label={revealed ? `${word.text}, ${word.meaning}, ${word.amharic ?? t("Amharic unavailable")}. ${t("Hide meaning")}` : t("{text}. Reveal meaning", { text: word.text })}>{body}</Press>
+      label={revealed ? `${word.text}, ${main}, ${second ?? t("Amharic unavailable")}. ${t("Hide meaning")}` : t("{text}. Reveal meaning", { text: word.text })}>{body}</Press>
       : <View style={[row, grow, { gap: 12 }]}>{body}</View>}
     {word.audio_url ? <Press label={playing ? t("Pause {text}", { text: word.text }) : t("Listen to {text}", { text: word.text })} onPress={listen}
       style={[styles.rowListen, { backgroundColor: playing ? color.gold : color.tint }]}>

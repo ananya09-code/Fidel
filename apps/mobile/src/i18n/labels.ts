@@ -7,7 +7,7 @@ export const sharedLabels = [
   msg("Afaan Oromoo"), msg("Amharic"), msg("Tigrinya"),
   msg("Vocabulary review"), msg("Beginner"), msg("Elementary"), msg("Upper intermediate"), msg("Intermediate"), msg("Advanced"),
   msg("Adjectives"), msg("Animals"), msg("Body"), msg("Common expressions"), msg("Education"), msg("Everyday"), msg("Family"),
-  msg("Feelings"), msg("Food"), msg("Food and drinks"), msg("Geography culture"), msg("Greetings"), msg("Home"), msg("Numbers"),
+  msg("Feelings"), msg("Food"), msg("Food and drinks"), msg("Geography culture"), msg("Greetings"), msg("Numbers"),
   msg("Places"), msg("Pronouns questions"), msg("Time"), msg("Travel"), msg("Verbs"), msg("Weather nature"), msg("Work market"),
   msg("Mon"), msg("Tue"), msg("Wed"), msg("Thu"), msg("Fri"), msg("Sat"), msg("Sun"),
   // Why a Fidel Quest conversation is locked
@@ -59,8 +59,10 @@ export const courseName = (code: LearningLanguage) => t(learningLanguages[code].
 export function topicText(value: string) {
   const plain = value.replace(/[_-]/g, " ").toLowerCase();
   const key = plain.slice(0, 1).toUpperCase() + plain.slice(1);
-  const translated = t(key);
-  return translated === key ? value : translated;
+  // "Home" on its own is the app's first tab, so the topic has its own entry.
+  const topic = key === "Home" ? msg("House and home") : key;
+  const translated = t(topic);
+  return translated === topic ? value : translated;
 }
 
 export const wordCount = (count: number) => tn(count, "{count} word", "{count} words");
@@ -71,6 +73,20 @@ export function studyDayLabel(day: { date: string; label: string; state: "studie
   const date = new Date(`${day.date}T00:00:00Z`).toLocaleDateString(dateLocale(), { month: "short", day: "numeric", timeZone: "UTC" });
   const state = day.state === "studied" ? t("studied") : day.state === "upcoming" ? t("upcoming") : t("no study recorded");
   return `${t(day.label)}, ${date}: ${state}`;
+}
+
+/**
+ * A word's meanings in reading order. English leads, except in the Amharic app when there is an Amharic meaning.
+ * The second is missing only when there is no Amharic meaning.
+ */
+export function orderedMeanings(english: string, amharic: string | null | undefined): [string, string | null] {
+  return amharic && currentLanguage() === "am" ? [amharic, english] : [english, amharic ?? null];
+}
+
+/** Both meanings on one line, with `missing` in place of an Amharic meaning that doesn't exist. */
+export function meaningLine(english: string, amharic: string | null | undefined, missing?: string) {
+  const [main, second] = orderedMeanings(english, amharic);
+  return [main, second ?? missing].filter(Boolean).join(" · ");
 }
 
 /** The results screen's heading, worded like the website's `roundResultCopy`. */
