@@ -63,7 +63,7 @@ All profiles sign with the same Android key, which EAS keeps for the project. Us
 
 ### Release the download APK
 
-Run the **Release Android app** workflow from the repository's Actions tab (`.github/workflows/release-android.yml`). It takes the next build number, builds the `release-apk` profile on Expo, checks the version and signing key, then waits. Install the build from Expo's Builds page, test it, then approve or reject the run. After approval it publishes that exact file on GitHub releases and commits the new version to `app.json`, `apps/web/src/lib/android-release.ts` and `apps/web/public/android/latest.json`. Don't edit those version numbers by hand.
+Run the **Release Android app** workflow from the repository's Actions tab (`.github/workflows/release-android.yml`). **Test only**, the default, checks the setup, the Expo key and the approval step without building or publishing. **Release a new version** takes the next build number, builds the `release-apk` profile on Expo, checks the version and signing key, then waits. Install the build from Expo's Builds page, test it, then approve or reject the run. After approval it publishes that exact file on GitHub releases and commits the new version to `app.json`, `apps/web/src/lib/android-release.ts` and `apps/web/public/android/latest.json`. Don't edit those version numbers by hand.
 
 It needs two GitHub environments, both limited to `main`: `android-build`, with the secret `EXPO_TOKEN`, and `android-release`, with the owner as required reviewer. The repository has to stay public, because the download link is a GitHub release. The logs are public too, so never print keys or build links in them.
 

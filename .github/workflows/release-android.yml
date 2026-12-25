@@ -1,14 +1,25 @@
 name: Release Android app
+run-name: ${{ inputs.mode }}
 
 # 1. build: makes the APK on Expo and checks it.  2. approve: waits for the owner to test it.
 # 3. publish: puts that exact file on GitHub releases, then updates fidelapp.et/download and latest.json.
+# "Test only" checks the setup, the Expo key and the file checks (on the version already offered), then asks for
+# approval and stops. It builds and publishes nothing, and uses no Expo build or version number.
 # This repository is public, so these logs are too. Never print the key or the test build's link.
 on:
   workflow_dispatch:
     inputs:
-      notes:
-        description: What is new? Learners see this in the "new version" message.
+      mode:
+        description: What to do
+        type: choice
+        options:
+          - Test only (nothing is released)
+          - Release a new version
+        default: Test only (nothing is released)
         required: true
+      notes:
+        description: What is new? Needed for a release. Learners see this in the "new version" message.
+        required: false
       version:
         description: Version, like 1.1.0. Leave empty to keep the current one.
         required: false
@@ -24,6 +35,7 @@ env:
   EAS_CLI: eas-cli@28.5.0
   NOTES: ${{ inputs.notes }}
   VERSION: ${{ inputs.version }}
+  RELEASING: ${{ inputs.mode == 'Release a new version' }}
 
 jobs:
   build:
@@ -63,6 +75,7 @@ jobs:
 
       - name: Pick the version number
         id: plan
+        if: env.RELEASING == 'true'
         run: node apps/mobile/scripts/android-release.mjs prepare
 
       - name: Install
@@ -70,7 +83,21 @@ jobs:
           pnpm install --frozen-lockfile
           npm install --silent --prefix "$RUNNER_TEMP/eas" "$EAS_CLI"
 
+      - name: Check the Expo key opens the Fidel project
+        working-directory: apps/mobile
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          "$RUNNER_TEMP/eas/node_modules/.bin/eas" build:list --platform android --limit 1 --json --non-interactive \
+            > "$RUNNER_TEMP/access.json" 2> "$RUNNER_TEMP/access.log" && jq -e 'length > 0' "$RUNNER_TEMP/access.json" > /dev/null \
+            || { echo "::error::The Expo key does not work, or it cannot open the fidel-mobile project."; exit 1; }
+          if "$RUNNER_TEMP/eas/node_modules/.bin/eas" whoami 2>/dev/null | grep -qiE 'ananya-09s-team \(Role: (view|runner)'; then
+            echo "::error::The Expo key can only look, not build. Make a new one with the Developer role."
+            exit 1
+          fi
+
       - name: Build on Expo
+        if: env.RELEASING == 'true'
         working-directory: apps/mobile
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
@@ -87,13 +114,22 @@ jobs:
       - name: Check the file
         id: check
         env:
-          CODE: ${{ steps.plan.outputs.version_code }}
-          NAME: ${{ steps.plan.outputs.version }}
+          PLANNED_CODE: ${{ steps.plan.outputs.version_code }}
+          PLANNED_NAME: ${{ steps.plan.outputs.version }}
           # SHA-256 of the certificate every Fidel build is signed with. Android refuses an update signed with another.
           CERT: 315286eba92e9e7d5b08973256701cc015903ca26ebe3d2dd48a0bd1fffe75f8
         run: |
-          url=$(jq -er '.[0].artifacts.applicationArchiveUrl' "$RUNNER_TEMP/build.json")
-          echo "::add-mask::$url"
+          if [[ "$RELEASING" == true ]]; then
+            CODE=$PLANNED_CODE NAME=$PLANNED_NAME
+            url=$(jq -er '.[0].artifacts.applicationArchiveUrl' "$RUNNER_TEMP/build.json")
+            echo "::add-mask::$url"
+          else
+            # A test run checks the version people already download.
+            page=apps/web/src/lib/android-release.ts
+            CODE=$(sed -nE 's/^  versionCode: ([0-9]+),$/\1/p' "$page")
+            NAME=$(sed -nE 's/^  version: "([^"]+)",$/\1/p' "$page")
+            url=$(sed -nE 's/^  apkUrl: "([^"]+)",$/\1/p' "$page")
+          fi
           curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/fidel.apk" "$url"
           tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -n 1)
           badging=$("$tools/aapt2" dump badging "$RUNNER_TEMP/fidel.apk")
@@ -102,6 +138,13 @@ jobs:
           certs=$("$tools/apksigner" verify --print-certs "$RUNNER_TEMP/fidel.apk")
           grep -qF "$CERT" <<< "$certs" || { echo "::error::The app is not signed with Fidel's key."; exit 1; }
           echo "sha256=$(sha256sum "$RUNNER_TEMP/fidel.apk" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          if [[ "$RELEASING" != true ]]; then
+            {
+              echo "### Test run: your Expo key and the file checks work"
+              echo "Now choose **Review deployments**, then **Approve and deploy**, to test your approval step. Nothing will be released."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           {
             echo "### Fidel $NAME ($CODE) is ready to test"
             echo "1. On your phone, open [Builds on Expo](https://expo.dev/accounts/ananya-09s-team/projects/fidel-mobile/builds), pick the newest one and install it."
@@ -113,10 +156,13 @@ jobs:
     runs-on: ubuntu-latest
     environment: android-release
     steps:
-      - run: echo "Approved."
+      - run: |
+          if [[ "$RELEASING" == true ]]; then echo "Approved."; exit 0; fi
+          echo "### Test passed. Your approval step works, and nothing was released." >> "$GITHUB_STEP_SUMMARY"
 
   publish:
     needs: [build, approve]
+    if: inputs.mode == 'Release a new version'
     runs-on: ubuntu-latest
     environment: android-build # Only for reading the tested file back from Expo.
     timeout-minutes: 40
