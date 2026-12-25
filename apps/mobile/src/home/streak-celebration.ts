@@ -1,4 +1,5 @@
 import type { DashboardSummary } from "@/lib/api/dashboard";
+import { msg, t } from "../i18n/translate.ts";
 
 export const streakMilestones = [3, 7, 14, 30, 100] as const;
 
@@ -13,11 +14,11 @@ export type StreakMilestone = (typeof streakMilestones)[number];
 type MilestoneCopy = { tag: string; geez: string; noelStep: number; line: (language: string) => string };
 
 export const milestoneCopy: Record<StreakMilestone, MilestoneCopy> = {
-  3: { tag: "First habit", geez: "፫", noelStep: 0, line: () => "Three days in a row. That’s how a habit starts." },
-  7: { tag: "One full week", geez: "፯", noelStep: 5, line: (language) => `A full week of ${language}. I’m proud of you.` },
-  14: { tag: "Two weeks strong", geez: "፲፬", noelStep: 2, line: () => "Two weeks. The words are starting to stay." },
-  30: { tag: "One month", geez: "፴", noelStep: 5, line: () => "A whole month of showing up. That’s real." },
-  100: { tag: "One hundred days", geez: "፻", noelStep: 5, line: (language) => `One hundred days. ${language} is yours now.` },
+  3: { tag: msg("First habit"), geez: "፫", noelStep: 0, line: () => t("Three days in a row. That’s how a habit starts.") },
+  7: { tag: msg("One full week"), geez: "፯", noelStep: 5, line: (language) => t("A full week of {language}. I’m proud of you.", { language }) },
+  14: { tag: msg("Two weeks strong"), geez: "፲፬", noelStep: 2, line: () => t("Two weeks. The words are starting to stay.") },
+  30: { tag: msg("One month"), geez: "፴", noelStep: 5, line: () => t("A whole month of showing up. That’s real.") },
+  100: { tag: msg("One hundred days"), geez: "፻", noelStep: 5, line: (language) => t("One hundred days. {language} is yours now.", { language }) },
 };
 
 export function celebrationMilestone(streakDays: number, activity: DashboardSummary["weekly_activity"]): StreakMilestone | null {
@@ -38,5 +39,5 @@ export function milestoneTrack(milestone: StreakMilestone) {
 }
 
 export function shareText(milestone: StreakMilestone, language: string): string {
-  return `I’ve studied ${language} on Fidel ${milestone} days in a row.`;
+  return t("I’ve studied {language} on Fidel {milestone} days in a row.", { language, milestone });
 }

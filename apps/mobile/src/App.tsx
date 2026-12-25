@@ -48,6 +48,8 @@ import { useNotificationFeed } from "./notifications/useNotificationFeed";
 import { useReminderLink, useReminderSync } from "./notifications/useReminderSync";
 import { useNewVersionNotice } from "./notifications/useNewVersionNotice";
 import { forgetAppearance, isDark, rememberAppearance, useSavedAppearance } from "./shared/saved-appearance";
+import { adoptAccountLanguage, useAppLanguage } from "./i18n/app-language";
+import { t } from "./i18n/translate";
 
 const previewClient = new QueryClient();
 
@@ -82,6 +84,8 @@ function signInCallback() {
 
 export default function App() {
   const system = useColorScheme();
+  // Read here so that changing the app language redraws every screen.
+  useAppLanguage();
   const saved = useSavedAppearance();
   const systemDark = isDark(saved, system);
   const [ready, fontError] = useFonts(fonts);
@@ -97,7 +101,7 @@ export default function App() {
           {!ready && !fontError ? <Frame><StartupScreen fontsReady={false} handleDeadline onRetry={restartFidel} /></Frame> :
             __DEV__ && expoGo ? <QueryClientProvider client={previewClient}><AppPreview /></QueryClientProvider> :
             publicKey ? <SignedInApp publishableKey={publicKey} /> :
-              <Frame><StartupScreen state="configuration" actionLabel="Open Fidel on the web"
+              <Frame><StartupScreen state="configuration" actionLabel={t("Open Fidel on the web")}
                 onRetry={() => Linking.openURL("https://fidel.vercel.app").catch(() => { throw new Error("Couldn’t open the Fidel website."); })} /></Frame>}
         </StartupBoundary>
       </View>
@@ -172,7 +176,7 @@ function Session({ problem }: { problem?: string }) {
       handleDeadline onRetry={async () => { await checkStartupConnection(); await restartFidel(); }} /></Frame>;
   }
   if (!auth.isSignedIn) return <Frame><AccountAccess getHostedCallback={signInCallback}
-    problem={lostSession ? "You were signed out unexpectedly. Please sign in again. (session)" : problem} /></Frame>;
+    problem={lostSession ? t("You were signed out unexpectedly. Please sign in again. (session)") : problem} /></Frame>;
   // Alarms belong to this account, so signing out removes them from the phone.
   return <Account key={auth.userId} token={auth.getToken} offline={offline}
     onSignOut={async () => { leaving.current = true; await cancelAlarms().catch(() => undefined); await cancelReminders().catch(() => undefined);
@@ -258,6 +262,8 @@ function Learner({ token, onSignOut, offline }: { token: ApiToken; onSignOut: ()
   const dark = isDark(appearance, system);
   const savedChoice = prefs.data?.appearance;
   useEffect(() => { if (savedChoice) rememberAppearance(savedChoice); }, [savedChoice]);
+  const savedLanguage = prefs.data?.interface_language;
+  useEffect(() => { if (savedLanguage) adoptAccountLanguage(savedLanguage); }, [savedLanguage]);
   const color = dark ? palettes.dark : palettes.light;
   const ready = prefs.data?.onboarding_completed;
   const tourPreferences = prefs.data?.onboarding_completed && !prefs.error && prefs.data.tour_completed_version < TOUR_VERSION ? prefs.data : undefined;
@@ -296,7 +302,7 @@ function Learner({ token, onSignOut, offline }: { token: ApiToken; onSignOut: ()
   if (!prefs.data || (prefs.isError && setupIssue === "session-expired")) {
     return <Theme.Provider value={color}><Frame>
       <StartupScreen phase="setup" state={offline ? "offline" : prefs.isFetching || prefs.isPending ? "loading" : setupIssue}
-        actionLabel={setupIssue === "session-expired" ? "Sign in again" : "Try again"}
+        actionLabel={setupIssue === "session-expired" ? t("Sign in again") : t("Try again")}
         onRetry={setupIssue === "session-expired" ? onSignOut : async () => { await checkStartupConnection(); await prefs.refetch(); }}
         secondary={setupIssue !== "session-expired" && <SignOut onSignOut={onSignOut} />} />
     </Frame></Theme.Provider>;
@@ -313,8 +319,8 @@ function Learner({ token, onSignOut, offline }: { token: ApiToken; onSignOut: ()
       <View style={styles.shellWidth}>
         <View style={[row, { minHeight: 52 }]}>
           {lesson || settings || quest || leaderboard || notifications ? <>
-            <IconButton name="back" label={questWords ? "Back to village" : lesson ? "Back to Learn" : quest ? "Back to Home" : leaderboard ? "Close leaderboard" : notifications ? "Close notifications" : "Close settings"} onPress={back} />
-            <Label strong size={16} style={grow}>{lesson ? "Lesson" : quest ? "Fidel Quest" : leaderboard ? "Leaderboard" : notifications ? "" : "Settings"}</Label>
+            <IconButton name="back" label={questWords ? t("Back to village") : lesson ? t("Back to Learn") : quest ? t("Back to Home") : leaderboard ? t("Close leaderboard") : notifications ? t("Close notifications") : t("Close settings")} onPress={back} />
+            <Label strong size={16} style={grow}>{lesson ? t("Lesson") : quest ? t("Fidel Quest") : leaderboard ? t("Leaderboard") : notifications ? "" : t("Settings")}</Label>
           </> : <View style={grow}>
             <AppHeader onHome={() => setTab("Home")} onNotifications={() => setNotifications(true)} unread={feed.unread} />
           </View>}

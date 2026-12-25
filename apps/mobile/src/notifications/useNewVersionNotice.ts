@@ -3,6 +3,7 @@ import * as SecureStore from "expo-secure-store";
 import { useEffect } from "react";
 import { Alert, Linking, Platform } from "react-native";
 import { latestReleaseUrl, parseLatestRelease, shouldOfferRelease } from "./new-version-plan";
+import { t } from "../i18n/translate.ts";
 
 const dismissedKey = "fidel.release-dismissed";
 
@@ -30,13 +31,13 @@ export function useNewVersionNotice(enabled: boolean) {
         const installed = Number(Application.nativeBuildVersion);
         if (!active || !latest || !shouldOfferRelease(latest, installed, readDismissed(), Date.now())) return;
         Alert.alert(
-          "A new version of Fidel is ready",
-          latest.notes || `Fidel ${latest.version} is ready to download. Your progress stays with your account.`,
+          t("A new version of Fidel is ready"),
+          latest.notes || t("Fidel {version} is ready to download. Your progress stays with your account.", { version: latest.version }),
           [
-            { text: "Later", style: "cancel", onPress: () => {
+            { text: t("Later"), style: "cancel", onPress: () => {
               void SecureStore.setItemAsync(dismissedKey, JSON.stringify({ versionCode: latest.versionCode, at: Date.now() })).catch(() => undefined);
             } },
-            { text: "Download", onPress: () => { void Linking.openURL(latest.url).catch(() => undefined); } },
+            { text: t("Download"), onPress: () => { void Linking.openURL(latest.url).catch(() => undefined); } },
           ],
         );
       } catch {

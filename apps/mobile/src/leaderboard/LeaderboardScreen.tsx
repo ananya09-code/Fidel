@@ -3,9 +3,12 @@ import { ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-nat
 import type { Leaderboard, LeaderboardEntry, LeaderboardProfile, LeaderboardVisibility } from "@/lib/api/leaderboard";
 import { learningLanguageCodes, learningLanguages, type LearningLanguage } from "@/lib/languages";
 import {
-  avatarTone, initials, leaderboardPeriods, myHeadline, myRowMessage, noelLine, podiumOrder, resetLabel, type LeaderboardPeriod,
+  avatarTone, initials, leaderboardPeriods, podiumOrder, type LeaderboardPeriod,
 } from "@/lib/leaderboard";
 import { Button, Icon, Label, Press, Problem, row, Teacher, usePalette } from "../ui";
+import { myHeadline, myRowMessage, noelLine, periodLabels, resetLabel } from "./leaderboard-copy";
+import { courseName, dayStreak, wordCount } from "../i18n/labels";
+import { t, tn } from "../i18n/translate";
 
 const tones = {
   ink: { light: "#24583d", dark: "#548c5b", text: "#ffffff" },
@@ -37,10 +40,13 @@ function Tibeb({ count = 5, faded = false }: { count?: number; faded?: boolean }
 
 function You() {
   const color = usePalette();
-  return <View style={[styles.you, { backgroundColor: color.gold }]}><Text style={[styles.youText, { color: color.goldInk }]}>YOU</Text></View>;
+  return <View style={[styles.you, { backgroundColor: color.gold }]}><Text style={[styles.youText, { color: color.goldInk }]}>{t("YOU")}</Text></View>;
 }
 
-const words = (count: number) => count === 1 ? "word" : "words";
+/** One place on the board, for screen readers. */
+const placeLabel = (entry: LeaderboardEntry) => [t("Rank {rank}", { rank: entry.rank }), entry.public_name, entry.is_me && t("you"), wordCount(entry.words_learned)]
+  .filter(Boolean).join(", ");
+const words = (count: number) => tn(count, "word", "words");
 
 type ViewProps = {
   board: Leaderboard;
@@ -56,26 +62,26 @@ type ViewProps = {
 export function LeaderboardScreen({ board, period, language, onPeriod, onLanguage, goLearn, namePrompt, onEditName }: ViewProps) {
   const color = usePalette();
   const me = board.me;
-  const languageName = learningLanguages[language].name;
+  const languageName = courseName(language);
   const top = board.entries.slice(0, 3);
   const rest = board.entries.slice(3);
   const card = { backgroundColor: color.panel, borderColor: color.line };
 
   return <View style={styles.page}>
     <View style={{ gap: 4 }}>
-      <Text style={[styles.kicker, { color: color.muted }]}>{languageName.toUpperCase()} · {period === "week" ? "THIS WEEK" : "ALL TIME"}</Text>
-      <Text accessibilityRole="header" style={[styles.title, { color: color.ink }]}>Leaderboard</Text>
-      <Label size={14} muted>Word by word, together. Each word you learn counts once.</Label>
+      <Text style={[styles.kicker, { color: color.muted }]}>{languageName.toUpperCase()} · {period === "week" ? t("THIS WEEK") : t("ALL TIME")}</Text>
+      <Text accessibilityRole="header" style={[styles.title, { color: color.ink }]}>{t("Leaderboard")}</Text>
+      <Label size={14} muted>{t("Word by word, together. Each word you learn counts once.")}</Label>
     </View>
 
-    {me && <View style={[row, styles.card, styles.me, card]} accessibilityLabel={`Your place. ${myHeadline(me)}. ${me.words_learned} ${words(me.words_learned)} learned.`}>
+    {me && <View style={[row, styles.card, styles.me, card]} accessibilityLabel={`${t("Your place")}. ${myHeadline(me)}. ${tn(me.words_learned, "{count} word learned", "{count} words learned")}.`}>
       <Diamond name={me.public_name} size={52} />
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Text style={[styles.meTitle, { color: color.ink }]}>{myHeadline(me)}</Text>
-        <Label size={13} muted>{me.words_learned} {words(me.words_learned)} learned{period === "week" ? " this week" : ""}</Label>
-        {me.streak_days > 0 && <Label size={12} muted>{me.streak_days}-day streak</Label>}
-        {onEditName && <Press label="Edit your leaderboard name" onPress={onEditName} style={[row, { gap: 4, minHeight: 32, alignSelf: "flex-start" }]}>
-          <Label size={13} strong style={{ color: color.success }}>{me.public_name} · Edit name</Label>
+        <Label size={13} muted>{period === "week" ? tn(me.words_learned, "{count} word learned this week", "{count} words learned this week") : tn(me.words_learned, "{count} word learned", "{count} words learned")}</Label>
+        {me.streak_days > 0 && <Label size={12} muted>{dayStreak(me.streak_days)}</Label>}
+        {onEditName && <Press label={t("Edit your leaderboard name")} onPress={onEditName} style={[row, { gap: 4, minHeight: 32, alignSelf: "flex-start" }]}>
+          <Label size={13} strong style={{ color: color.success }}>{t("{public_name} · Edit name", { public_name: me.public_name })}</Label>
         </Press>}
       </View>
     </View>}
@@ -86,18 +92,18 @@ export function LeaderboardScreen({ board, period, language, onPeriod, onLanguag
       <View style={[row, styles.tabs, { backgroundColor: color.tint }]} accessibilityRole="tablist">
         {leaderboardPeriods.map((item) => {
           const selected = period === item.value;
-          return <Press key={item.value} label={item.label} selected={selected} onPress={() => onPeriod(item.value)}
+          return <Press key={item.value} label={t(periodLabels[item.value])} selected={selected} onPress={() => onPeriod(item.value)}
             style={[styles.tab, selected && { backgroundColor: color.panel }]}>
-            <Label size={14} strong={selected} muted={!selected}>{item.label}</Label>
+            <Label size={14} strong={selected} muted={!selected}>{t(periodLabels[item.value])}</Label>
           </Press>;
         })}
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[row, { gap: 6 }]} accessibilityLabel="Language">
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[row, { gap: 6 }]} accessibilityLabel={t("Language")}>
         {learningLanguageCodes.map((code) => {
           const selected = code === language;
-          return <Press key={code} label={learningLanguages[code].name} selected={selected} onPress={() => onLanguage(code)}
+          return <Press key={code} label={courseName(code)} selected={selected} onPress={() => onLanguage(code)}
             style={[styles.chip, { backgroundColor: selected ? color.ink : color.panel, borderColor: selected ? color.ink : color.line }]}>
-            <Label size={13} strong style={{ color: selected ? color.paper : color.ink }}>{learningLanguages[code].name}</Label>
+            <Label size={13} strong style={{ color: selected ? color.paper : color.ink }}>{courseName(code)}</Label>
           </Press>;
         })}
       </ScrollView>
@@ -108,13 +114,13 @@ export function LeaderboardScreen({ board, period, language, onPeriod, onLanguag
       <View style={[row, { gap: 12 }]}>
         <Teacher size={44} />
         <View style={{ flex: 1, gap: 3 }}>
-          <Text style={[styles.meTitle, { color: color.ink }]}>{period === "week" ? `A fresh week of ${languageName}` : `No ${languageName} words learned yet`}</Text>
+          <Text style={[styles.meTitle, { color: color.ink }]}>{period === "week" ? t("A fresh week of {languageName}", { languageName }) : t("No {languageName} words learned yet", { languageName })}</Text>
           <Label size={14} muted>{noelLine(0, period)}</Label>
         </View>
       </View>
-      <Button title="Start learning" kind="gold" icon="arrow" onPress={goLearn} style={{ alignSelf: "stretch", minHeight: 50, borderRadius: 14 }} />
+      <Button title={t("Start learning")} kind="gold" icon="arrow" onPress={goLearn} style={{ alignSelf: "stretch", minHeight: 50, borderRadius: 14 }} />
     </View> : <>
-      <View style={[row, styles.podium]} accessibilityLabel="Top three">
+      <View style={[row, styles.podium]} accessibilityLabel={t("Top three")}>
         {podiumOrder(top).map((entry) => <Podium key={`${entry.rank}-${entry.public_name}`} entry={entry} />)}
       </View>
 
@@ -133,7 +139,7 @@ export function LeaderboardScreen({ board, period, language, onPeriod, onLanguag
 
       <View style={[row, { justifyContent: "center", gap: 10, paddingTop: 2 }]}>
         <Tibeb count={3} faded />
-        <Label size={12} muted>{board.participants} {board.participants === 1 ? "learner" : "learners"} learning {languageName}{period === "week" ? " this week" : ""}</Label>
+        <Label size={12} muted>{period === "week" ? tn(board.participants, "{count} learner learning {languageName} this week", "{count} learners learning {languageName} this week", { languageName }) : tn(board.participants, "{count} learner learning {languageName}", "{count} learners learning {languageName}", { languageName })}</Label>
         <Tibeb count={3} faded />
       </View>
     </>}
@@ -144,7 +150,7 @@ function Podium({ entry }: { entry: LeaderboardEntry }) {
   const color = usePalette();
   const first = entry.rank === 1;
   const height = first ? 92 : entry.rank === 2 ? 68 : 52;
-  return <View style={styles.place} accessibilityLabel={`Rank ${entry.rank}, ${entry.public_name}${entry.is_me ? ", you" : ""}, ${entry.words_learned} ${words(entry.words_learned)}`}>
+  return <View style={styles.place} accessibilityLabel={placeLabel(entry)}>
     <Diamond name={entry.public_name} size={first ? 64 : 50} />
     <View style={[row, { gap: 4, maxWidth: "100%" }]}>
       <Label size={14} strong numberOfLines={1} style={{ flexShrink: 1, textAlign: "center" }}>{entry.public_name}</Label>
@@ -160,14 +166,14 @@ function Podium({ entry }: { entry: LeaderboardEntry }) {
 
 function Row({ entry, first }: { entry: LeaderboardEntry; first: boolean }) {
   const color = usePalette();
-  return <View accessibilityLabel={`Rank ${entry.rank}, ${entry.public_name}${entry.is_me ? ", you" : ""}, ${entry.words_learned} ${words(entry.words_learned)}`}
+  return <View accessibilityLabel={placeLabel(entry)}
     style={[row, styles.row, !first && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: color.line },
       entry.is_me && { backgroundColor: color.tint }]}>
     <Text style={[styles.rank, { color: color.muted }]}>{entry.rank}</Text>
     <Diamond name={entry.public_name} size={36} />
     <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
       <View style={[row, { gap: 6 }]}><Label size={15} strong numberOfLines={1} style={{ flexShrink: 1 }}>{entry.public_name}</Label>{entry.is_me && <You />}</View>
-      {entry.streak_days > 0 && <Label size={12} muted>{entry.streak_days}-day streak</Label>}
+      {entry.streak_days > 0 && <Label size={12} muted>{dayStreak(entry.streak_days)}</Label>}
     </View>
     <View style={{ alignItems: "flex-end" }}>
       <Text style={[styles.count, { color: color.ink }]}>{entry.words_learned}</Text>
@@ -189,30 +195,30 @@ export function LeaderboardNameForm({ profile, title, submitLabel, pending, erro
   const valid = trimmed.length >= 3 && trimmed.length <= 24;
   return <View style={[styles.card, { backgroundColor: color.panel, borderColor: color.line, gap: 12 }]}>
     <View style={{ gap: 3 }}>
-      <Text style={[styles.kicker, { color: color.muted }]}>YOUR LEADERBOARD NAME</Text>
+      <Text style={[styles.kicker, { color: color.muted }]}>{t("YOUR LEADERBOARD NAME")}</Text>
       <Text accessibilityRole="header" style={[styles.meTitle, { color: color.ink }]}>{title}</Text>
-      <Label size={13} muted>Your full name and email are never shown.</Label>
+      <Label size={13} muted>{t("Your full name and email are never shown.")}</Label>
     </View>
-    <TextInput accessibilityLabel="Name on the leaderboard" value={name} maxLength={24} autoComplete="nickname"
+    <TextInput accessibilityLabel={t("Name on the leaderboard")} value={name} maxLength={24} autoComplete="nickname"
       onChangeText={setName} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} placeholderTextColor={color.muted}
       placeholder={profile.default_name}
       style={[styles.input, { color: color.ink, borderColor: focused ? color.gold : color.line, backgroundColor: color.paper }]} />
-    <Label size={12} muted>3 to 24 characters. Suggested: {profile.default_name}</Label>
+    <Label size={12} muted>{t("3 to 24 characters. Suggested: {default_name}", { default_name: profile.default_name })}</Label>
     <View style={[row, styles.previewRow, { backgroundColor: color.tint }]} accessibilityLiveRegion="polite">
       {visible ? <><Diamond name={trimmed || profile.default_name} size={34} /><Label size={14} strong>{trimmed || profile.default_name}</Label></>
-        : <Label size={14} muted>Hidden from the leaderboard</Label>}
+        : <Label size={14} muted>{t("Hidden from the leaderboard")}</Label>}
     </View>
     <View style={[row, { gap: 12 }]}>
       <View style={{ flex: 1 }}>
-        <Label size={14} strong>Show me on the leaderboard</Label>
-        <Label size={12} muted>Turn off to hide. You keep every word you learn.</Label>
+        <Label size={14} strong>{t("Show me on the leaderboard")}</Label>
+        <Label size={12} muted>{t("Turn off to hide. You keep every word you learn.")}</Label>
       </View>
-      <Switch accessibilityLabel="Show me on the leaderboard" value={visible} onValueChange={setVisible}
+      <Switch accessibilityLabel={t("Show me on the leaderboard")} value={visible} onValueChange={setVisible}
         trackColor={{ true: color.success, false: color.line }} thumbColor="#ffffff" />
     </View>
     {error && <Problem error={error} />}
     <View style={[row, { gap: 10 }]}>
-      {onCancel && <Button title="Cancel" kind="quiet" onPress={onCancel} disabled={pending} style={{ flex: 1, minHeight: 48 }} />}
+      {onCancel && <Button title={t("Cancel")} kind="quiet" onPress={onCancel} disabled={pending} style={{ flex: 1, minHeight: 48 }} />}
       <Button title={submitLabel} kind="gold" busy={pending} disabled={!valid} style={{ flex: 1.4, minHeight: 48, borderRadius: 14 }}
         onPress={() => onSave({ visibility: visible ? "everyone" : "hidden", public_name: trimmed })} />
     </View>
@@ -224,17 +230,17 @@ export function LeaderboardCard({ board, languageName, onPress }: { board?: Lead
   const color = usePalette();
   const me = board?.me;
   const ranked = me && me.rank !== null && me.words_learned > 0;
-  const headline = ranked ? `You\u2019re #${me.rank} this week` : me?.visibility === "hidden" ? "You\u2019re learning quietly" : "Climb the board, word by word";
+  const headline = ranked ? t("You’re #{rank} this week", { rank: me.rank ?? "" }) : me?.visibility === "hidden" ? t("You’re learning quietly") : t("Climb the board, word by word");
   const detail = ranked
-    ? `${me.words_learned} ${words(me.words_learned)} learned in ${languageName} so far.`
-    : `Every ${languageName} word you learn this week moves you up.`;
+    ? tn(me.words_learned, "{count} word learned in {languageName} so far.", "{count} words learned in {languageName} so far.", { languageName })
+    : t("Every {languageName} word you learn this week moves you up.", { languageName });
   const byRank = new Map((board?.entries ?? []).slice(0, 3).map((entry) => [entry.rank, entry]));
-  return <Press label={`Leaderboard. ${headline}. ${detail}`} onPress={onPress}
+  return <Press label={t("Leaderboard. {headline}. {detail}", { headline, detail })} onPress={onPress}
     style={[styles.lbCard, { backgroundColor: color.panel, borderColor: color.line }]}>
     <View style={[row, { gap: 10 }]}>
       <View style={[row, { gap: 7, flex: 1 }]}>
         <View style={{ width: 6, height: 6, backgroundColor: color.gold, transform: [{ rotate: "45deg" }] }} />
-        <Text style={[styles.kicker, { color: color.success }]}>LEADERBOARD · THIS WEEK</Text>
+        <Text style={[styles.kicker, { color: color.success }]}>{t("LEADERBOARD · THIS WEEK")}</Text>
       </View>
       <View style={[styles.cardArrow, { backgroundColor: color.tint }]}><Icon name="arrow" size={15} tint={color.ink} /></View>
     </View>
@@ -243,7 +249,7 @@ export function LeaderboardCard({ board, languageName, onPress }: { board?: Lead
       <Label muted size={13}>{detail}</Label>
     </View>
     <View style={[row, { alignItems: "flex-end", justifyContent: "space-between", gap: 12 }]}>
-      <Label size={13} strong style={{ color: color.success, paddingBottom: 14 }}>See the board</Label>
+      <Label size={13} strong style={{ color: color.success, paddingBottom: 14 }}>{t("See the board")}</Label>
       <View accessible={false} style={[row, styles.mini]}>
         {[2, 1, 3].map((place) => {
           const entry = byRank.get(place);

@@ -5,6 +5,7 @@ import notifee, {
 import { alarmSupported } from "../../modules/fidel-alarm";
 import { addToHistory, firedFrom, parseRecords, toRecord, type ReminderRecord } from "./notificationFeed";
 import { REMINDER_PREFIX, type PlannedReminder, type ReminderDestination, type ReminderKind } from "./reminderPlan";
+import { msg, t } from "../i18n/translate.ts";
 
 /**
  * Ordinary daily notifications scheduled on this phone. They use the notification library and
@@ -19,9 +20,9 @@ const ACCENT = "#24583d";
 
 /** Noel's face for the round picture, and a wide picture shown when the reminder is pulled open. */
 const art: Record<ReminderKind, { icon: number; picture: number; action: string }> = {
-  streak: { icon: require("../../assets/reminders/icon-streak.png"), picture: require("../../assets/reminders/streak.png"), action: "Start lesson" },
-  goal: { icon: require("../../assets/reminders/icon-goal.png"), picture: require("../../assets/reminders/goal.png"), action: "Start lesson" },
-  quiz: { icon: require("../../assets/reminders/icon-quiz.png"), picture: require("../../assets/reminders/quiz.png"), action: "Review now" },
+  streak: { icon: require("../../assets/reminders/icon-streak.png"), picture: require("../../assets/reminders/streak.png"), action: msg("Start lesson") },
+  goal: { icon: require("../../assets/reminders/icon-goal.png"), picture: require("../../assets/reminders/goal.png"), action: msg("Start lesson") },
+  quiz: { icon: require("../../assets/reminders/icon-quiz.png"), picture: require("../../assets/reminders/quiz.png"), action: msg("Review now") },
 };
 
 // Per-account storage: the last scheduled plan, the reminders that went off, and when the page was last opened.
@@ -70,7 +71,7 @@ export async function forgetReminderHistory(userId: string) {
 
 async function ensureChannel() {
   await notifee.createChannel({
-    id: CHANNEL, name: "Learning reminders", description: "Daily word goal, streak and quiz reminders",
+    id: CHANNEL, name: t("Learning reminders"), description: t("Daily word goal, streak and quiz reminders"),
     importance: AndroidImportance.HIGH, visibility: AndroidVisibility.PUBLIC, sound: "default", vibration: true,
   });
 }
@@ -106,8 +107,8 @@ export async function syncReminders(plan: PlannedReminder[], userId: string) {
         style: { type: AndroidStyle.BIGPICTURE, picture: look.picture, largeIcon: null },
         pressAction: { id: "default", launchActivity: "default" },
         actions: [
-          { title: look.action, pressAction: { id: "open", launchActivity: "default" } },
-          { title: "Later", pressAction: { id: "later" } },
+          { title: t(look.action), pressAction: { id: "open", launchActivity: "default" } },
+          { title: t("Later"), pressAction: { id: "later" } },
         ],
       },
     }, {

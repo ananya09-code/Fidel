@@ -1,11 +1,7 @@
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
-import ts from 'typescript';
-const source=readFileSync(new URL('../src/alarms/alarmPlan.ts',import.meta.url),'utf8');
-const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
-const exports={};new Function('exports',compiled)(exports);
-const {planAlarms,weekdayIndex,toggleDay,daysLabel,parseTime}=exports;
+import {load} from './load.mjs';
+const {planAlarms,weekdayIndex,toggleDay,daysLabel,parseTime}=load('alarms/alarmPlan.ts');
 
 // Wednesday 2 December 2026, 08:00 local time.
 const wednesday=new Date(2026,11,2,8,0);
@@ -48,8 +44,7 @@ test('labels and toggles',()=>{
   assert.equal(daysLabel(toggleDay(31,0)),'Tue, Wed, Thu, Fri');
 });
 
-const todaySource=readFileSync(new URL('../src/alarms/alarmToday.ts',import.meta.url),'utf8');
-const today={};new Function('exports',ts.transpileModule(todaySource,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(today);
+const today=load('alarms/alarmToday.ts');
 
 test('the alarm reason follows the daily goal, then due reviews',()=>{
   assert.equal(today.alarmReason({daily_word_goal:5,words_learned_today:2},3).body,'3 words to reach your daily goal.');

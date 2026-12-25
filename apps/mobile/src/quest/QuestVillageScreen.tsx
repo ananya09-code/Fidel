@@ -7,6 +7,8 @@ import { CharacterAvatar } from "../shared/Character";
 import { missingQuestSearches } from "../dictionary/dictionary-state";
 import { Rise } from "../home/HomeScreen";
 import { Audio, Button, Icon, Label, Press, row, usePalette, WordText } from "../ui";
+import { courseName } from "../i18n/labels";
+import { t, tn } from "../i18n/translate";
 
 type Props = {
   overview: QuestOverview;
@@ -37,14 +39,14 @@ export function QuestVillageScreen({ overview, language, onEnter, goDictionary, 
   return <View style={styles.page}>
     <Rise order={0}>
       <View style={styles.intro}>
-        <Text style={[styles.kicker, { color: color.muted }]}>{learningLanguages[language].name.toUpperCase()} · CONVERSATIONS</Text>
-        <Text accessibilityRole="header" style={[styles.pageTitle, { color: color.ink }]}>Fidel Quest</Text>
-        <Label muted size={14}>A few words. A new place to belong.</Label>
+        <Text style={[styles.kicker, { color: color.muted }]}>{t("{language} · CONVERSATIONS", { language: courseName(language).toUpperCase() })}</Text>
+        <Text accessibilityRole="header" style={[styles.pageTitle, { color: color.ink }]}>{t("Fidel Quest")}</Text>
+        <Label muted size={14}>{t("A few words. A new place to belong.")}</Label>
         <View style={[row, styles.progressRow]}>
           <View style={[styles.track, { backgroundColor: color.tint }]}>
             <View style={[styles.trackFill, { backgroundColor: color.gold, width: `${overview.quests.length ? (visited / overview.quests.length) * 100 : 0}%` }]} />
           </View>
-          <Label muted size={12}>{visited} of {overview.quests.length} visited</Label>
+          <Label muted size={12}>{t("{visited} of {count} visited", { visited, count: overview.quests.length })}</Label>
         </View>
       </View>
     </Rise>
@@ -54,14 +56,14 @@ export function QuestVillageScreen({ overview, language, onEnter, goDictionary, 
         <View onLayout={(event) => setMapWidth(event.nativeEvent.layout.width)} style={[styles.map, { backgroundColor: color.paper }]}>
           <Image source={color.dark ? require("../../assets/quest/village-dark.png") : require("../../assets/quest/village.png")}
             resizeMode="stretch" style={styles.mapImage} />
-          <View style={styles.trailTag}><Label strong size={12} style={{ color: "#f8faf7" }}>The village trail</Label></View>
+          <View style={styles.trailTag}><Label strong size={12} style={{ color: "#f8faf7" }}>{t("The village trail")}</Label></View>
           {overview.quests.slice(0, houses.length).map((quest, index) => {
             const house = houses[index];
             const name = characterForQuest(language, quest.id, quest.character).name;
             const done = Boolean(quest.state?.completed);
             const isNext = quest.id === next?.id && !done;
             const open = done || !quest.locked;
-            return <Press key={quest.id} label={`${quest.title} with ${name}${done ? ", visited" : quest.locked ? ", locked" : ""}`}
+            return <Press key={quest.id} label={`${t("{title} with {name}", { title: quest.title, name })}${done ? `, ${t("visited")}` : quest.locked ? `, ${t("locked")}` : ""}`}
               disabled={pending || !open} dimDisabled={false} onPress={() => onEnter(quest)}
               style={[styles.house, compact && { height: 62 }, { left: house.x * scale - 44, top: house.y * scale - (compact ? 31 : 44) }]}>
               <View style={[styles.badge, isNext && styles.badgeNext, {
@@ -78,7 +80,7 @@ export function QuestVillageScreen({ overview, language, onEnter, goDictionary, 
         </View>
         <View style={[row, styles.mapNote, { borderColor: color.line }]}>
           <Icon name="lock" size={13} tint={color.muted} />
-          <Label muted size={12} style={styles.grow}>Finish a conversation to open the next door.</Label>
+          <Label muted size={12} style={styles.grow}>{t("Finish a conversation to open the next door.")}</Label>
         </View>
       </View>
     </Rise>
@@ -88,7 +90,7 @@ export function QuestVillageScreen({ overview, language, onEnter, goDictionary, 
         <View style={[row, styles.nextHead]}>
           <CharacterAvatar size={54} language={language} questId={next.id} cast={next.character} background={color.panel} ring={color.gold} />
           <View style={styles.grow}>
-            <Text style={[styles.kicker, { color: color.muted }]}>{next.state?.completed ? "VISITED" : next.state ? "IN PROGRESS" : "NEXT DOOR"} · WITH {guide?.name.toUpperCase()}</Text>
+            <Text style={[styles.kicker, { color: color.muted }]}>{next.state?.completed ? t("VISITED") : next.state ? t("IN PROGRESS") : t("NEXT DOOR")} · {t("WITH {name}", { name: guide?.name.toUpperCase() ?? "" })}</Text>
             <Text style={[styles.cardTitle, { color: color.ink }]}>{next.title}</Text>
           </View>
         </View>
@@ -96,8 +98,8 @@ export function QuestVillageScreen({ overview, language, onEnter, goDictionary, 
 
         {next.required.length > 0 && <View style={styles.pack}>
           <View style={[row, styles.between]}>
-            <Text style={[styles.kicker, { color: color.muted }]}>PACK FOR THIS CHAT</Text>
-            <Label muted size={12}>{next.required.length - next.missing_words.length} of {next.required.length} {next.required.length === 1 ? "word" : "words"}</Label>
+            <Text style={[styles.kicker, { color: color.muted }]}>{t("PACK FOR THIS CHAT")}</Text>
+            <Label muted size={12}>{tn(next.required.length, "{collected} of {count} word", "{collected} of {count} words", { collected: next.required.length - next.missing_words.length })}</Label>
           </View>
           <View style={styles.chips}>
             {next.required.map((term) => {
@@ -113,21 +115,21 @@ export function QuestVillageScreen({ overview, language, onEnter, goDictionary, 
           </View>
         </View>}
 
-        {next.reasons.map((reason) => <Label key={reason} muted size={12}>{reason}</Label>)}
-        <Button primary title={next.state?.completed ? "Revisit conversation" : next.state ? "Continue conversation" : "Start conversation"}
+        {next.reasons.map((reason) => <Label key={reason} muted size={12}>{t(reason)}</Label>)}
+        <Button primary title={next.state?.completed ? t("Revisit conversation") : next.state ? t("Continue conversation") : t("Start conversation")}
           icon="arrow" busy={pending} disabled={pending || (next.locked && !next.state?.completed)} onPress={() => onEnter(next)} style={styles.wide} />
-        {searches.length > 0 && <Button kind="quiet" title="Find the missing words" icon="arrow" onPress={() => goDictionary(searches)} />}
+        {searches.length > 0 && <Button kind="quiet" title={t("Find the missing words")} icon="arrow" onPress={() => goDictionary(searches)} />}
       </View>
     </Rise>}
 
     <Rise order={3}>
       <View style={[styles.card, { backgroundColor: color.panel, borderColor: color.line }]}>
         <View style={[row, styles.between]}>
-          <Text style={[styles.kicker, { color: color.muted }]}>WORDS IN YOUR POUCH</Text>
-          <Label muted size={12}>{overview.bank.length} collected</Label>
+          <Text style={[styles.kicker, { color: color.muted }]}>{t("WORDS IN YOUR POUCH")}</Text>
+          <Label muted size={12}>{t("{count} collected", { count: overview.bank.length })}</Label>
         </View>
         {overview.bank.length ? <>
-          <Label muted size={12}>Tap a word to see its meaning and hear it.</Label>
+          <Label muted size={12}>{t("Tap a word to see its meaning and hear it.")}</Label>
           <View style={styles.chips}>
             {overview.bank.slice(0, limit).map((entry) => {
               const chosen = inspected === entry.id;
@@ -141,12 +143,12 @@ export function QuestVillageScreen({ overview, language, onEnter, goDictionary, 
           {word && <View style={[styles.detail, { backgroundColor: color.tint }]}>
             <View style={styles.grow}>
               <WordText size={20}>{word.text}</WordText>
-              <Label size={13}>{word.meaning} · {word.amharic ?? "Amharic not available yet"}</Label>
+              <Label size={13}>{word.meaning} · {word.amharic ?? t("Amharic not available yet")}</Label>
             </View>
-            {word.audio_url ? <Audio url={word.audio_url} label={word.text} compact /> : <Label muted size={12}>No recording yet</Label>}
+            {word.audio_url ? <Audio url={word.audio_url} label={word.text} compact /> : <Label muted size={12}>{t("No recording yet")}</Label>}
           </View>}
-          {overview.bank.length > limit && <Button title="More words" kind="quiet" onPress={() => setLimit(limit + 12)} />}
-        </> : <Label muted size={13}>Learn a word to start filling your pouch.</Label>}
+          {overview.bank.length > limit && <Button title={t("More words")} kind="quiet" onPress={() => setLimit(limit + 12)} />}
+        </> : <Label muted size={13}>{t("Learn a word to start filling your pouch.")}</Label>}
       </View>
     </Rise>
   </View>;

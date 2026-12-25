@@ -7,6 +7,7 @@ import { CharacterAvatar } from "../shared/Character";
 import { Rise } from "../home/HomeScreen";
 import { DoneMark } from "../lesson/LessonViews";
 import { Button, Icon, Label, Press, Problem, row, usePalette, WordText } from "../ui";
+import { t } from "../i18n/translate";
 
 export const fidelFamilies = [
   "ሀሁሂሃሄህሆ", "ለሉሊላሌልሎ", "ሐሑሒሓሔሕሖ", "መሙሚማሜምሞ", "ሠሡሢሣሤሥሦ", "ረሩሪራሬርሮ",
@@ -59,7 +60,7 @@ export function QuestChat({ language, item, state, bank, ownName, pending, feedb
     </View>
 
     <View accessibilityLiveRegion="polite" style={styles.thread}>
-      <Label muted size={11} style={styles.dayLine}>{sample ? "Sample conversation" : "Your replies are saved as you go"}</Label>
+      <Label muted size={11} style={styles.dayLine}>{sample ? "Sample conversation" : t("Your replies are saved as you go")}</Label>
       {state.answers.map((entry) => {
         const promptText = fill(item.steps.find((part) => part.id === entry.step_id)?.prompt ?? "");
         const word = bankWord(entry.value);
@@ -68,16 +69,16 @@ export function QuestChat({ language, item, state, bank, ownName, pending, feedb
           <View style={[styles.mine, { backgroundColor: userInk }]}>
             <WordText size={19} style={{ color: "#f8faf7" }}>{entry.text}</WordText>
             {word && <Label size={12} style={{ color: "#cfe0d4" }}>{word.meaning}{word.amharic ? ` · ${word.amharic}` : ""}</Label>}
-            <View style={[row, styles.saved]}><Icon name="check" size={11} tint="#e9a033" /><Label size={10} style={{ color: "#cfe0d4" }}>Saved</Label></View>
+            <View style={[row, styles.saved]}><Icon name="check" size={11} tint="#e9a033" /><Label size={10} style={{ color: "#cfe0d4" }}>{t("Saved")}</Label></View>
           </View>
         </View>;
       })}
       <Rise key={`${state.step_index}-${state.completed}`} order={0}>
-        <HostBubble language={language} item={item} text={step ? fill(step.prompt) : "A little conversation, a new connection."} current />
+        <HostBubble language={language} item={item} text={step ? fill(step.prompt) : t("A little conversation, a new connection.")} current />
       </Rise>
       {feedback && <View accessibilityRole="alert" style={[styles.nudge, { backgroundColor: color.tint, borderColor: color.gold }]}>
         <Label size={13}>{feedback}</Label>
-        <Label muted size={11}>Mistakes are part of learning. Try again.</Label>
+        <Label muted size={11}>{t("Mistakes are part of learning. Try again.")}</Label>
       </View>}
     </View>
 
@@ -86,9 +87,9 @@ export function QuestChat({ language, item, state, bank, ownName, pending, feedb
     {state.completed ? <Rise order={1}>
       <View style={[styles.done, { backgroundColor: color.panel, borderColor: color.line }]}>
         <DoneMark />
-        <Text accessibilityRole="header" style={[styles.doneTitle, { color: color.ink }]}>Conversation saved</Text>
-        <Label muted size={13} style={styles.center}>You talked with {host.name} using your own words. The next door may be open now.</Label>
-        <Button title="Back to the village" primary icon="arrow" onPress={onLeave} style={styles.wide} />
+        <Text accessibilityRole="header" style={[styles.doneTitle, { color: color.ink }]}>{t("Conversation saved")}</Text>
+        <Label muted size={13} style={styles.center}>{t("You talked with {name} using your own words. The next door may be open now.", { name: host.name })}</Label>
+        <Button title={t("Back to the village")} primary icon="arrow" onPress={onLeave} style={styles.wide} />
       </View>
     </Rise> : step?.kind === "name" ? <NameComposer key={state.step_index} language={language} pending={pending} onSend={onName} />
       : step ? <WordComposer key={state.step_index} item={item} stepAccepts={step.accepts} bank={bank} pending={pending} onSend={onWord} hintOpen={!!feedback} /> : null}
@@ -124,37 +125,37 @@ function NameComposer({ language, pending, onSend }: { language: LearningLanguag
   const send = () => { if (ready) onSend(name.trim()); };
 
   return <View style={[styles.composer, { backgroundColor: color.panel, borderColor: color.line }]}>
-    <Text style={[styles.kicker, { color: color.muted }]}>YOUR NAME IN {language === "om" ? "QUBEE" : "FIDEL"}</Text>
+    <Text style={[styles.kicker, { color: color.muted }]}>{language === "om" ? t("YOUR NAME IN QUBEE") : t("YOUR NAME IN FIDEL")}</Text>
     <View style={[row, styles.inputRow]}>
-      <TextInput accessibilityLabel="Your name" value={name} onChangeText={setName} maxLength={40} autoCorrect={false}
-        editable={!pending} placeholder="Type your name" placeholderTextColor={color.muted} returnKeyType="send" onSubmitEditing={send}
+      <TextInput accessibilityLabel={t("Your name")} value={name} onChangeText={setName} maxLength={40} autoCorrect={false}
+        editable={!pending} placeholder={t("Type your name")} placeholderTextColor={color.muted} returnKeyType="send" onSubmitEditing={send}
         selection={selection} onSelectionChange={(event) => setSelection(event.nativeEvent.selection)}
         onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
         style={[styles.input, { borderColor: focused ? color.gold : color.line, color: color.ink, backgroundColor: color.paper,
           fontFamily: /[ሀ-፿]/.test(name) ? "Ethiopic" : "Manrope" }]} />
-      <Press label="Send reply" disabled={!ready} onPress={send}
+      <Press label={t("Send reply")} disabled={!ready} onPress={send}
         style={[styles.sendButton, { backgroundColor: ready ? color.gold : color.tint }]}>
         <Icon name="arrow" size={19} tint={ready ? color.goldInk : color.muted} />
       </Press>
     </View>
-    <Label muted size={12}>Your own spelling is welcome.</Label>
+    <Label muted size={12}>{t("Your own spelling is welcome.")}</Label>
     {language !== "om" && <>
-      <Press label={keyboardOpen ? "Hide Fidel keyboard" : "Show Fidel keyboard"} expanded={keyboardOpen} onPress={() => setKeyboardOpen(!keyboardOpen)}
+      <Press label={keyboardOpen ? t("Hide Fidel keyboard") : t("Show Fidel keyboard")} expanded={keyboardOpen} onPress={() => setKeyboardOpen(!keyboardOpen)}
         style={[row, styles.toggle, { borderColor: color.line }]}>
         <WordText size={15} selectable={false}>ሀ</WordText>
-        <Label size={13} strong>{keyboardOpen ? "Hide Fidel keyboard" : "Fidel keyboard"}</Label>
+        <Label size={13} strong>{keyboardOpen ? t("Hide Fidel keyboard") : t("Fidel keyboard")}</Label>
       </Press>
       {keyboardOpen && <View style={styles.keyboard}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.families}>
-          {fidelFamilies.map((entry) => <Press key={entry} selected={entry === family} label={`Letter family ${entry}`}
+          {fidelFamilies.map((entry) => <Press key={entry} selected={entry === family} label={t("Letter family {entry}", { entry })}
             onPress={() => setFamily(entry)} style={[styles.family, { borderColor: entry === family ? color.gold : color.line,
               backgroundColor: entry === family ? color.tint : "transparent" }]}><WordText size={16} selectable={false}>{entry[0]}</WordText></Press>)}
         </ScrollView>
-        <View style={[row, styles.letters]}>{Array.from(family).map((letter) => <Press key={letter} label={`Insert ${letter}`} onPress={() => insert(letter)}
+        <View style={[row, styles.letters]}>{Array.from(family).map((letter) => <Press key={letter} label={t("Insert {letter}", { letter })} onPress={() => insert(letter)}
           style={[styles.letter, { backgroundColor: color.paper, borderColor: color.line }]}>
           <WordText size={20} selectable={false}>{letter}</WordText></Press>)}</View>
         <View style={[row, styles.letters]}>
-          <Press label="Insert a space" onPress={() => insert(" ")} style={[styles.letter, styles.space, { backgroundColor: color.paper, borderColor: color.line }]}><Label size={12} muted>space</Label></Press>
+          <Press label={t("Insert a space")} onPress={() => insert(" ")} style={[styles.letter, styles.space, { backgroundColor: color.paper, borderColor: color.line }]}><Label size={12} muted>{t("space")}</Label></Press>
         </View>
       </View>}
     </>}
@@ -172,11 +173,11 @@ function WordComposer({ item, stepAccepts, bank, pending, onSend, hintOpen }: {
 
   return <View style={[styles.composer, { backgroundColor: color.panel, borderColor: color.line }]}>
     <View style={[row, styles.composerHead]}>
-      <Text style={[styles.kicker, styles.grow, { color: color.muted }]}>REPLY WITH A WORD · {bank.length} IN YOUR POUCH</Text>
-      {needed.length > 0 && <Press label={showHint ? "Hide hint" : "Show a hint"} expanded={showHint} onPress={() => setHint(!showHint)}
+      <Text style={[styles.kicker, styles.grow, { color: color.muted }]}>{t("REPLY WITH A WORD · {count} IN YOUR POUCH", { count: bank.length })}</Text>
+      {needed.length > 0 && <Press label={showHint ? t("Hide hint") : t("Show a hint")} expanded={showHint} onPress={() => setHint(!showHint)}
         style={[row, styles.hintChip, { borderColor: showHint ? color.gold : color.line }]}>
         <Icon name="help" size={13} />
-        <Label size={12} strong>Hint</Label>
+        <Label size={12} strong>{t("Hint")}</Label>
       </Press>}
     </View>
     {showHint && needed.length > 0 && <View style={[styles.hint, { backgroundColor: color.tint }]}>
@@ -186,14 +187,14 @@ function WordComposer({ item, stepAccepts, bank, pending, onSend, hintOpen }: {
       </View>)}
     </View>}
     {bank.length ? <View style={styles.words}>
-      {bank.slice(0, limit).map((word) => <Press key={word.id} label={`Reply ${word.text}, ${word.meaning}`} disabled={pending} onPress={() => onSend(word.id)}
+      {bank.slice(0, limit).map((word) => <Press key={word.id} label={t("Reply {text}, {meaning}", { text: word.text, meaning: word.meaning })} disabled={pending} onPress={() => onSend(word.id)}
         style={[styles.word, { backgroundColor: color.paper, borderColor: color.line }]}>
         <WordText size={17} selectable={false}>{word.text}</WordText>
         <Label muted size={11} numberOfLines={1}>{word.meaning}{word.amharic ? ` · ${word.amharic}` : ""}</Label>
       </Press>)}
-    </View> : <Label muted size={13}>Learn a few words first to fill your pouch.</Label>}
-    {bank.length > limit && <Button title="More words" kind="quiet" onPress={() => setLimit(limit + 12)} />}
-    {pending && <Label muted size={12}>Sending your reply…</Label>}
+    </View> : <Label muted size={13}>{t("Learn a few words first to fill your pouch.")}</Label>}
+    {bank.length > limit && <Button title={t("More words")} kind="quiet" onPress={() => setLimit(limit + 12)} />}
+    {pending && <Label muted size={12}>{t("Sending your reply…")}</Label>}
   </View>;
 }
 

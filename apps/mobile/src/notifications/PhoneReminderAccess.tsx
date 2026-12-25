@@ -4,6 +4,7 @@ import { requestNotifications } from "../alarms/alarms";
 import { notificationsAllowed } from "./reminders";
 import { SettingRow } from "../profile/SettingsScreen";
 import { Button, Label, usePalette } from "../ui";
+import { t } from "../i18n/translate";
 
 /** Whether Android lets Fidel show reminders on this phone, re-read when the learner comes back from Settings. */
 export function PhoneReminderAccess() {
@@ -16,9 +17,9 @@ export function PhoneReminderAccess() {
     return () => sub.remove();
   }, [refresh]);
   if (allowed === undefined) return null;
-  return <SettingRow title="On this phone" detail={allowed ? "Reminders show as notifications." : "Allow notifications to get reminders here."} last>
-    {allowed ? <Label size={13} style={{ color: color.success }}>On</Label> :
-      <Button title="Turn on" onPress={() => void requestNotifications().then(refresh)} style={styles.button} />}
+  return <SettingRow title={t("On this phone")} detail={allowed ? t("Reminders show as notifications.") : t("Allow notifications to get reminders here.")} last>
+    {allowed ? <Label size={13} style={{ color: color.success }}>{t("On")}</Label> :
+      <Button title={t("Turn on")} onPress={() => void requestNotifications().then(refresh)} style={styles.button} />}
   </SettingRow>;
 }
 

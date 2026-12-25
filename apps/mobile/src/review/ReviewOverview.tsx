@@ -6,13 +6,15 @@ import { topicLabel } from "../../../web/src/components/homepage-ui/labels";
 import { Rise } from "../home/HomeScreen";
 import { quizAvailability, reviewAction } from "./review-overview-state";
 import { Button, grow, Icon, Label, Press, Progress, row, usePalette, WordText } from "../ui";
+import { topicText, wordCount } from "../i18n/labels";
+import { dateLocale, t, tn } from "../i18n/translate";
 
 type Mode = "manual" | "spaced";
 
 function formatDate(value: string, history = false) {
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Date unavailable";
-  return new Intl.DateTimeFormat("en", {
+  if (Number.isNaN(date.getTime())) return t("Date unavailable");
+  return new Intl.DateTimeFormat(dateLocale(), {
     month: "short", day: "numeric", ...(history && { year: "numeric", timeZone: "UTC" }),
   }).format(date);
 }
@@ -20,8 +22,8 @@ function formatDate(value: string, history = false) {
 export function ReviewHeader() {
   const color = usePalette();
   return <View style={{ gap: 2 }}>
-    <Text accessibilityRole="header" style={[styles.pageTitle, { color: color.ink }]}>Review</Text>
-    <Label size={13} muted>Bring familiar words back to mind.</Label>
+    <Text accessibilityRole="header" style={[styles.pageTitle, { color: color.ink }]}>{t("Review")}</Text>
+    <Label size={13} muted>{t("Bring familiar words back to mind.")}</Label>
   </View>;
 }
 
@@ -39,7 +41,7 @@ function NoelAside({ children, step }: { children: ReactNode; step: 0 | 1 }) {
   return <View style={[row, { gap: 8 }]}>
     <Image accessible={false} source={step ? require("../../assets/ui/noel-1.png") : require("../../assets/ui/noel-0.png")}
       resizeMode="contain" style={{ width: 34, height: 36 }} />
-    <View style={grow}><Label size={11} strong>Noel</Label><Label size={12} muted>{children}</Label></View>
+    <View style={grow}><Label size={11} strong>{t("Noel")}</Label><Label size={12} muted>{children}</Label></View>
   </View>;
 }
 
@@ -55,40 +57,40 @@ function QuizPanel({ data, loading, error, starting, onRetry, onStart, goLearn }
   const active = data?.active_session;
   const due = data?.due_count ?? 0;
   const { enoughWords, canStart, count } = quizAvailability(data);
-  const description = active ? `${active.answers.length} of ${active.total_count} answered. Continue where you left off.`
-    : !enoughWords ? "Learn at least two words. Your first quiz opens 3 days after learning."
-    : due ? "Test your memory with a mix of words you’ve learned."
-    : data?.next_review_at ? `You’re all caught up. Your next quiz opens ${formatDate(data.next_review_at)}.`
-    : "Keep learning. A new quiz will appear when your words are ready.";
+  const description = active ? t("{count} of {total_count} answered. Continue where you left off.", { count: active.answers.length, total_count: active.total_count })
+    : !enoughWords ? t("Learn at least two words. Your first quiz opens 3 days after learning.")
+    : due ? t("Test your memory with a mix of words you’ve learned.")
+    : data?.next_review_at ? t("You’re all caught up. Your next quiz opens {date}.", { date: formatDate(data.next_review_at) })
+    : t("Keep learning. A new quiz will appear when your words are ready.");
   return <View style={[styles.hero, { backgroundColor: color.dark ? "#302d28" : "#fff9ef", borderColor: color.dark ? "#514c43" : "#ebdfc9" }]}>
     <View style={[row, { alignItems: "flex-start", gap: 14 }]}>
       <View style={{ flex: 1, minWidth: 0, gap: 5 }}>
-        <Kicker>{active ? "Quiz in progress" : "Spaced quiz"}</Kicker>
-        <Text accessibilityRole="header" style={[styles.heroTitle, { color: color.ink }, width < 360 && { fontSize: 21, lineHeight: 29 }]}>Quiz yourself</Text>
-        {loading ? <Label size={13} muted>Preparing your quiz</Label> : error
+        <Kicker>{active ? t("Quiz in progress") : t("Spaced quiz")}</Kicker>
+        <Text accessibilityRole="header" style={[styles.heroTitle, { color: color.ink }, width < 360 && { fontSize: 21, lineHeight: 29 }]}>{t("Quiz yourself")}</Text>
+        {loading ? <Label size={13} muted>{t("Preparing your quiz")}</Label> : error
           ? <View accessibilityRole="alert"><Label size={13} style={{ color: color.error }}>{error}</Label></View>
           : <Label size={13} muted>{description}</Label>}
       </View>
-      {!loading && !error && <View style={styles.stack} accessible accessibilityLabel={`${count} ${count === 1 ? "question" : "questions"} ${active ? "left" : "ready"}`}>
+      {!loading && !error && <View style={styles.stack} accessible accessibilityLabel={active ? tn(count, "{count} question left", "{count} questions left") : tn(count, "{count} question ready", "{count} questions ready")}>
         <View style={[styles.flashcard, styles.cardBack, { backgroundColor: color.dark ? "#5b482d" : "#f4d9a6", borderColor: color.dark ? "#846337" : "#e6c588", transform: [{ rotate: "-13deg" }] }]} />
         <View style={[styles.flashcard, styles.cardMiddle, { backgroundColor: color.dark ? "#433d32" : "#fff1d6", borderColor: color.dark ? "#73634b" : "#e9d2a9", transform: [{ rotate: "9deg" }] }]} />
         <View style={[styles.flashcard, { backgroundColor: color.panel, borderColor: count ? color.gold : color.line }]}>
           <Text style={[styles.countNumber, { color: color.ink }]}>{count}</Text>
-          <Text style={[styles.countLabel, { color: color.muted }]}>{active ? "left" : "ready"}</Text>
+          <Text style={[styles.countLabel, { color: color.muted }]}>{active ? t("left") : t("ready")}</Text>
         </View>
       </View>}
     </View>
-    {!loading && !error && canStart && !active && <NoelAside step={0}>Your place is saved after each answer.</NoelAside>}
-    {active && <Progress value={active.answers.length} total={active.total_count} label="Saved quiz progress" />}
-    {!loading && (error ? <Button kind="gold" title="Try again" onPress={onRetry} style={styles.heroButton} />
-      : canStart ? <Button kind="gold" icon="arrow" title={active ? "Continue quiz" : "Start quiz"} busy={starting === "spaced"} disabled={starting === "manual"} onPress={onStart} style={styles.heroButton} />
-      : <Button title="Learn more words" icon="arrow" onPress={goLearn} style={styles.heroButton} />)}
-    <Press label="When do I get a quiz?" expanded={scheduleOpen} onPress={() => setScheduleOpen(!scheduleOpen)}
+    {!loading && !error && canStart && !active && <NoelAside step={0}>{t("Your place is saved after each answer.")}</NoelAside>}
+    {active && <Progress value={active.answers.length} total={active.total_count} label={t("Saved quiz progress")} />}
+    {!loading && (error ? <Button kind="gold" title={t("Try again")} onPress={onRetry} style={styles.heroButton} />
+      : canStart ? <Button kind="gold" icon="arrow" title={active ? t("Continue quiz") : t("Start quiz")} busy={starting === "spaced"} disabled={starting === "manual"} onPress={onStart} style={styles.heroButton} />
+      : <Button title={t("Learn more words")} icon="arrow" onPress={goLearn} style={styles.heroButton} />)}
+    <Press label={t("When do I get a quiz?")} expanded={scheduleOpen} onPress={() => setScheduleOpen(!scheduleOpen)}
       style={[row, { justifyContent: "center", minHeight: 44, marginVertical: -9, gap: 6 }]}>
-      <Label size={13} muted strong>When do I get a quiz?</Label>
+      <Label size={13} muted strong>{t("When do I get a quiz?")}</Label>
       <View style={{ transform: [{ rotate: scheduleOpen ? "180deg" : "0deg" }] }}><Icon name="chevron" size={14} tint={color.muted} /></View>
     </Press>
-    {scheduleOpen && <Label size={13} muted>Words return after 3 days, then 2 weeks, 1 month, 3 months, 6 months and 1 year as you remember them. Missed words return after 1 day.</Label>}
+    {scheduleOpen && <Label size={13} muted>{t("Words return after 3 days, then 2 weeks, 1 month, 3 months, 6 months and 1 year as you remember them. Missed words return after 1 day.")}</Label>}
   </View>;
 }
 
@@ -109,14 +111,14 @@ function WordRow({ word, hidden, revealed, reveal, playing, listen, first }: {
     <WordText size={word.text.length > 12 ? 15 : word.text.length > 8 ? 16.5 : 18} selectable={false} style={[styles.rowWord, { fontFamily: ethiopic ? "Ethiopic" : "Merriweather" }]}>{word.text}</WordText>
     {visible ? <View style={styles.rowMeaning}>
       <Label size={14} numberOfLines={1}>{word.meaning}</Label>
-      <WordText size={12} regular selectable={false} style={{ color: color.muted }}>{word.amharic ?? "Amharic unavailable"}</WordText>
-    </View> : <View style={styles.rowMeaning}><View style={[styles.revealPill, { borderColor: color.line }]}><Label size={12} muted strong>Tap to reveal</Label></View></View>}
+      <WordText size={12} regular selectable={false} style={{ color: color.muted }}>{word.amharic ?? t("Amharic unavailable")}</WordText>
+    </View> : <View style={styles.rowMeaning}><View style={[styles.revealPill, { borderColor: color.line }]}><Label size={12} muted strong>{t("Tap to reveal")}</Label></View></View>}
   </>;
   return <View style={[row, styles.wordRow, !first && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line }]}>
     {hidden ? <Press expanded={revealed} onPress={() => reveal(!revealed)} style={[row, grow, { gap: 12 }]}
-      label={revealed ? `${word.text}, ${word.meaning}, ${word.amharic ?? "Amharic unavailable"}. Hide meaning` : `${word.text}. Reveal meaning`}>{body}</Press>
+      label={revealed ? `${word.text}, ${word.meaning}, ${word.amharic ?? t("Amharic unavailable")}. ${t("Hide meaning")}` : t("{text}. Reveal meaning", { text: word.text })}>{body}</Press>
       : <View style={[row, grow, { gap: 12 }]}>{body}</View>}
-    {word.audio_url ? <Press label={`${playing ? "Pause" : "Listen to"} ${word.text}`} onPress={listen}
+    {word.audio_url ? <Press label={playing ? t("Pause {text}", { text: word.text }) : t("Listen to {text}", { text: word.text })} onPress={listen}
       style={[styles.rowListen, { backgroundColor: playing ? color.gold : color.tint }]}>
       <Icon name={playing ? "pause" : "volume"} size={15} tint={playing ? color.goldInk : color.ink} />
     </Press> : null}
@@ -136,15 +138,15 @@ function PracticeChart({ history }: { history: Session[] }) {
   return <View style={{ gap: 17, paddingTop: 18 }}>
     <View style={[row, { alignItems: "baseline", flexWrap: "wrap" }]}>
       <Text style={[styles.average, { color: color.ink }]}>{total ? Math.round(correct / total * 100) : 0}%</Text>
-      <Label size={13} muted style={{ flexShrink: 1 }}>{sessions.length === 1 ? "Last session" : `Accuracy over ${sessions.length} sessions`}</Label>
+      <Label size={13} muted style={{ flexShrink: 1 }}>{sessions.length === 1 ? t("Last session") : t("Accuracy over {count} sessions", { count: sessions.length })}</Label>
     </View>
     <View style={[row, { alignItems: "flex-end", justifyContent: "center", gap: 4 }]}>
       {sessions.map((item) => {
         const score = sessionScore(item);
         const active = selected.id === item.id;
         const date = new Date(item.completed_at);
-        const day = Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString("en", { month: "short", day: "numeric", timeZone: "UTC" });
-        return <Press key={item.id} selected={active} label={`${formatDate(item.completed_at, true)}, ${item.correct_count} of ${item.total_count} correct, ${score}%`}
+        const day = Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString(dateLocale(), { month: "short", day: "numeric", timeZone: "UTC" });
+        return <Press key={item.id} selected={active} label={t("{date}, {correct_count} of {total_count} correct, {score}%", { date: formatDate(item.completed_at, true), correct_count: item.correct_count, total_count: item.total_count, score })}
           onPress={() => setSelectedId(item.id)} style={[grow, { alignItems: "center", gap: 7, maxWidth: 84 }]}>
           <Label size={12} strong muted={!active}>{score}%</Label>
           <View style={[styles.column, { backgroundColor: color.tint }]}>
@@ -156,7 +158,7 @@ function PracticeChart({ history }: { history: Session[] }) {
     </View>
     <View accessibilityLiveRegion="polite" style={[row, styles.selectedSession, { backgroundColor: color.tint }]}>
       <Label size={13} muted>{formatDate(selected.completed_at, true)}</Label>
-      <Label size={14} strong>{selected.correct_count} of {selected.total_count} correct</Label>
+      <Label size={14} strong>{t("{correct_count} of {total_count} correct", { correct_count: selected.correct_count, total_count: selected.total_count })}</Label>
     </View>
   </View>;
 }
@@ -199,7 +201,7 @@ export function ReviewOverview({ data, spaced, spacedLoading, spacedError, start
       setPlayingId(word.id);
     } catch {
       setPlayingId(undefined);
-      setAudioError(`Couldn’t play ${word.text}. Try listening again.`);
+      setAudioError(t("Couldn’t play {text}. Try listening again.", { text: word.text }));
     }
   }
 
@@ -216,14 +218,14 @@ export function ReviewOverview({ data, spaced, spacedLoading, spacedError, start
             <Icon name="review" size={23} />
           </View>
           <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-            <Kicker>{active ? "Practice in progress" : "Personal practice"}</Kicker>
-            <ReviewTitle size={18} strong>{active ? "Your saved review" : count ? `${count} ${count === 1 ? "word" : "words"} to review` : "You’re caught up"}</ReviewTitle>
-            <Label size={13} muted>{active ? `${answered} of ${active.total_count} answered. Your place is saved.` : count
-              ? `From ${topics} ${topics === 1 ? "topic" : "topics"} in your dictionary.`
-              : "Explore a lesson to find new words."}</Label>
+            <Kicker>{active ? t("Practice in progress") : t("Personal practice")}</Kicker>
+            <ReviewTitle size={18} strong>{active ? t("Your saved review") : count ? tn(count, "{count} word to review", "{count} words to review") : t("You’re caught up")}</ReviewTitle>
+            <Label size={13} muted>{active ? t("{answered} of {total_count} answered. Your place is saved.", { answered, total_count: active.total_count }) : count
+              ? tn(topics, "From {count} topic in your dictionary.", "From {count} topics in your dictionary.")
+              : t("Explore a lesson to find new words.")}</Label>
           </View>
         </View>
-        {active && <Progress value={answered} total={active.total_count} label="Saved review progress" />}
+        {active && <Progress value={answered} total={active.total_count} label={t("Saved review progress")} />}
         <Button title={reviewAction(data)} primary={Boolean(active || count)} icon="arrow"
           busy={starting === "manual"} disabled={starting === "spaced"} style={styles.action}
           onPress={active || count ? () => onStart("manual") : goLearn} />
@@ -235,10 +237,10 @@ export function ReviewOverview({ data, spaced, spacedLoading, spacedError, start
       <View style={sideBySide ? [row, { alignItems: "flex-start", gap: 24 }] : { gap: 18 }}>
         <View style={[{ gap: 8 }, sideBySide && { flex: 1.4, minWidth: 0 }]}>
           <View style={[row, { justifyContent: "space-between", flexWrap: "wrap", gap: 6, paddingHorizontal: 2 }]}>
-            <Text accessibilityRole="header" style={[styles.sectionTitle, { color: color.ink }]}>Words to revisit</Text>
-            {count > 0 && <Press label={hideMeanings ? "Show meanings" : "Hide meanings"} selected={hideMeanings} onPress={() => { setRevealedId(undefined); setHideMeanings(!hideMeanings); }}
+            <Text accessibilityRole="header" style={[styles.sectionTitle, { color: color.ink }]}>{t("Words to revisit")}</Text>
+            {count > 0 && <Press label={hideMeanings ? t("Show meanings") : t("Hide meanings")} selected={hideMeanings} onPress={() => { setRevealedId(undefined); setHideMeanings(!hideMeanings); }}
               style={styles.shortAction}>
-              <Label size={13} strong style={{ color: color.success }}>{hideMeanings ? "Show meanings" : "Hide meanings"}</Label>
+              <Label size={13} strong style={{ color: color.success }}>{hideMeanings ? t("Show meanings") : t("Hide meanings")}</Label>
             </Press>}
           </View>
           {audioError && <View accessibilityRole="alert"><Label size={13} style={{ color: color.error }}>{audioError}</Label></View>}
@@ -249,9 +251,9 @@ export function ReviewOverview({ data, spaced, spacedLoading, spacedError, start
                 return <View key={word.id}>
                   {topic && <View style={[row, styles.listTopic, index > 0 && { paddingTop: 16 }]}>
                     <View style={[styles.diamond, { backgroundColor: color.gold }]} />
-                    <Text style={[styles.listTopicText, { color: color.ink }]}>{topicLabel(word.category).toUpperCase()}</Text>
+                    <Text style={[styles.listTopicText, { color: color.ink }]}>{topicText(topicLabel(word.category)).toUpperCase()}</Text>
                     <View style={[grow, { height: StyleSheet.hairlineWidth, backgroundColor: color.line }]} />
-                    <Label size={11} muted>{topicCounts.get(word.category)} {topicCounts.get(word.category) === 1 ? "word" : "words"}</Label>
+                    <Label size={11} muted>{wordCount(topicCounts.get(word.category) ?? 0)}</Label>
                   </View>}
                   <WordRow word={word} first={topic} hidden={hideMeanings} revealed={revealedId === word.id}
                     reveal={(open) => setRevealedId(open ? word.id : undefined)}
@@ -259,21 +261,21 @@ export function ReviewOverview({ data, spaced, spacedLoading, spacedError, start
                 </View>;
               })}
               {count > 5 && <View style={{ borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line }}>
-                <More title={showAllWords ? "Show fewer words" : `Show all ${count} words`} expanded={showAllWords}
+                <More title={showAllWords ? t("Show fewer words") : t("Show all {count} words", { count })} expanded={showAllWords}
                   toggle={() => { setRevealedId(undefined); setShowAllWords(!showAllWords); }} />
               </View>}
             </View>            {words.some((word) => !word.audio_url) && <Label size={12} muted style={{ paddingHorizontal: 2 }}>
-              {words.some((word) => word.audio_url) ? "Words without a speaker button have no recording yet." : "No recordings yet for these words."}
+              {words.some((word) => word.audio_url) ? t("Words without a speaker button have no recording yet.") : t("No recordings yet for these words.")}
             </Label>}
           </> : <View style={[styles.card, card, { gap: 10 }]}>
-            <ReviewTitle size={16} strong>Nothing to revisit right now.</ReviewTitle>
-            <NoelAside step={1}>Words you mark for review in the Dictionary will appear here.</NoelAside>
-            <Press label="Find a word" onPress={goDictionary} style={[row, styles.shortAction]}><Label size={14} strong>Find a word</Label><Icon name="arrow" size={16} /></Press>
+            <ReviewTitle size={16} strong>{t("Nothing to revisit right now.")}</ReviewTitle>
+            <NoelAside step={1}>{t("Words you mark for review in the Dictionary will appear here.")}</NoelAside>
+            <Press label={t("Find a word")} onPress={goDictionary} style={[row, styles.shortAction]}><Label size={14} strong>{t("Find a word")}</Label><Icon name="arrow" size={16} /></Press>
           </View>}
         </View>
 
         <View style={[{ gap: 8 }, sideBySide && { flex: 1, minWidth: 0 }]}>
-          <View style={{ paddingHorizontal: 2, minHeight: sideBySide && count ? 44 : 30, justifyContent: "center" }}><Text accessibilityRole="header" style={[styles.sectionTitle, { color: color.ink }]}>Recent practice</Text></View>
+          <View style={{ paddingHorizontal: 2, minHeight: sideBySide && count ? 44 : 30, justifyContent: "center" }}><Text accessibilityRole="header" style={[styles.sectionTitle, { color: color.ink }]}>{t("Recent practice")}</Text></View>
           <View style={[styles.list, card]}>
             {history.length ? <>
               <PracticeChart history={history} />
@@ -281,8 +283,8 @@ export function ReviewOverview({ data, spaced, spacedLoading, spacedError, start
                 <Label size={13} muted>{formatDate(item.completed_at, true)}</Label>
                 <Label size={14} strong>{item.correct_count}/{item.total_count} · {sessionScore(item)}%</Label>
               </View>)}
-              <More title={showAllHistory ? "Hide session history" : "Show all recent sessions"} expanded={showAllHistory} toggle={() => setShowAllHistory(!showAllHistory)} />
-            </> : <View style={{ gap: 3, paddingVertical: 14 }}><Label size={14} strong>Your first review goes here.</Label><Label muted size={13}>Finish a session to see how it went.</Label></View>}
+              <More title={showAllHistory ? t("Hide session history") : t("Show all recent sessions")} expanded={showAllHistory} toggle={() => setShowAllHistory(!showAllHistory)} />
+            </> : <View style={{ gap: 3, paddingVertical: 14 }}><Label size={14} strong>{t("Your first review goes here.")}</Label><Label muted size={13}>{t("Finish a session to see how it went.")}</Label></View>}
           </View>
         </View>
       </View>

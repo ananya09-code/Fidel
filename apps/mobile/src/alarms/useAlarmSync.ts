@@ -7,6 +7,7 @@ import type { ApiToken } from "../api";
 import { alarmSupported, syncAlarms } from "./alarms";
 import { useAlarmSettings } from "./alarmStore";
 import { goalMetToday } from "./alarmToday";
+import { currentLanguage } from "../i18n/translate.ts";
 
 export const ALARM_START_LINK = "et.fidelapp.mobile://alarm/start";
 
@@ -30,11 +31,12 @@ export function useAlarmSync(token: ApiToken, userId: string | null | undefined,
     });
     return () => sub.remove();
   }, [client, enabled, language]);
+  const appLanguage = currentLanguage();
   const skipToday = goalMetToday(dashboard.data);
   useEffect(() => {
     if (!alarmSupported || !settings) return;
     void syncAlarms(settings, skipToday).catch(() => undefined);
-  }, [settings?.enabled, settings?.time, settings?.days, settings?.snooze, skipToday]);
+  }, [settings?.enabled, settings?.time, settings?.days, settings?.snooze, skipToday, appLanguage]);
 }
 
 /** Calls `open` with "learn" or "review" when the alarm's Start button opened the app. */

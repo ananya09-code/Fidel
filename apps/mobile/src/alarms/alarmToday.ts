@@ -1,15 +1,17 @@
+import { t, tn } from "../i18n/translate.ts";
+
 /** Pure rules for what today's alarm says, from data the live API already provides. */
 
 export type AlarmReason = { kind: "goal" | "review"; title: string; body: string };
 
 export function alarmReason(dashboard: { daily_word_goal: number; words_learned_today: number } | undefined, dueReviews: number): AlarmReason | null {
-  if (!dashboard) return { kind: "goal", title: "Time for your Fidel words", body: "Noel has a word ready for you." };
+  if (!dashboard) return { kind: "goal", title: t("Time for your Fidel words"), body: t("Noel has a word ready for you.") };
   const left = dashboard.daily_word_goal - dashboard.words_learned_today;
   if (left > 0) {
-    return { kind: "goal", title: "A few words for today", body: `${left} ${left === 1 ? "word" : "words"} to reach your daily goal.` };
+    return { kind: "goal", title: t("A few words for today"), body: tn(left, "{count} word to reach your daily goal.", "{count} words to reach your daily goal.") };
   }
   if (dueReviews > 0) {
-    return { kind: "review", title: "Your word quiz is ready", body: `${dueReviews} ${dueReviews === 1 ? "word is" : "words are"} ready to revisit.` };
+    return { kind: "review", title: t("Your word quiz is ready"), body: tn(dueReviews, "{count} word is ready to revisit.", "{count} words are ready to revisit.") };
   }
   return null;
 }

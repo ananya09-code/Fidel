@@ -9,6 +9,7 @@ import {
 import { saveAlarm, useAlarmSettings, type AlarmSettings as Settings } from "./alarmStore";
 import { SettingRow } from "../profile/SettingsScreen";
 import { Button, grow, Label, Loading, Press, Problem, row, usePalette } from "../ui";
+import { t } from "../i18n/translate";
 
 /** Re-reads Android's permission state whenever the learner comes back from Settings. */
 function useAlarmAccess() {
@@ -39,7 +40,7 @@ export function AlarmSettings({ userId, fallbackTime }: { userId: string; fallba
   const [time, setTime] = useState<string>();
   const [error, setError] = useState<Error>();
   const [tested, setTested] = useState(false);
-  if (!settings) return <Loading label="Loading alarm" />;
+  if (!settings) return <Loading label={t("Loading alarm")} />;
   const shownTime = time ?? settings.time;
 
   async function change(update: Partial<Settings>) {
@@ -54,60 +55,60 @@ export function AlarmSettings({ userId, fallbackTime }: { userId: string; fallba
   }
 
   return <>
-    <SettingRow title="Full-screen alarm" detail="Rings until you snooze or stop it, even when the phone is locked" last={!settings.enabled}>
-      <Switch label="Full-screen alarm" on={settings.enabled} onChange={(enabled) => void change({ enabled })} />
+    <SettingRow title={t("Full-screen alarm")} detail={t("Rings until you snooze or stop it, even when the phone is locked")} last={!settings.enabled}>
+      <Switch label={t("Full-screen alarm")} on={settings.enabled} onChange={(enabled) => void change({ enabled })} />
     </SettingRow>
     {settings.enabled && <>
-      <SettingRow title="Alarm time" detail="24-hour, on this phone’s clock">
-        <TextInput accessibilityLabel="Alarm time" keyboardType="number-pad" value={shownTime} placeholder="HH:MM" placeholderTextColor={color.muted}
+      <SettingRow title={t("Alarm time")} detail={t("24-hour, on this phone’s clock")}>
+        <TextInput accessibilityLabel={t("Alarm time")} keyboardType="number-pad" value={shownTime} placeholder={t("HH:MM")} placeholderTextColor={color.muted}
           onChangeText={(value) => setTime(reminderTimeInput(value))}
           onBlur={() => { if (time && validReminderTime(time)) void change({ time }); else setTime(undefined); }}
           style={[styles.input, { color: color.ink, borderColor: validReminderTime(shownTime) ? color.line : color.error, backgroundColor: color.panel }]} />
       </SettingRow>
       <View style={[styles.inner, { borderBottomWidth: 1, borderColor: color.line }]}>
-        <Label size={14}>Days</Label>
+        <Label size={14}>{t("Days")}</Label>
         <View style={[row, { flexWrap: "wrap", gap: 6 }]}>
           {WEEKDAYS.map((day, index) => {
             const on = ringsOn(settings.days, index);
-            return <Press key={day} label={`${day}, ${on ? "on" : "off"}`} selected={on} onPress={() => void change({ days: toggleDay(settings.days, index) })}
+            return <Press key={day} label={`${t(day)}, ${on ? t("on") : t("off")}`} selected={on} onPress={() => void change({ days: toggleDay(settings.days, index) })}
               style={[styles.day, { borderWidth: on ? 2 : 1, borderColor: on ? color.gold : color.line, backgroundColor: color.panel }]}>
-              <Label size={12} strong={on}>{day}</Label>
+              <Label size={12} strong={on}>{t(day)}</Label>
             </Press>;
           })}
         </View>
-        <Label size={12} muted>{daysLabel(settings.days)}. Skipped once today’s word goal is done.</Label>
+        <Label size={12} muted>{t("{days}. Skipped once today’s word goal is done.", { days: daysLabel(settings.days) })}</Label>
       </View>
       <View style={[styles.inner, { borderBottomWidth: 1, borderColor: color.line }]}>
-        <Label size={14}>Snooze</Label>
+        <Label size={14}>{t("Snooze")}</Label>
         <View style={[row, { gap: 8 }]}>
           {([5, 10, 15] as const).map((value) => {
             const selected = settings.snooze === value;
-            return <Press key={value} label={`${value} minutes`} selected={selected} onPress={() => void change({ snooze: value })}
+            return <Press key={value} label={t("{minutes} minutes", { minutes: value })} selected={selected} onPress={() => void change({ snooze: value })}
               style={[styles.choice, { flex: 1, borderWidth: selected ? 2 : 1, borderColor: selected ? color.gold : color.line, backgroundColor: color.panel }]}>
-              <Label size={13}>{value} min</Label>
+              <Label size={13}>{t("{minutes} min", { minutes: value })}</Label>
             </Press>;
           })}
         </View>
       </View>
       {access && <>
-        <SettingRow title="Notifications" detail={access.notifications ? "Allowed" : "Needed for the alarm to ring."}>
-          {access.notifications ? <Label size={13} style={{ color: color.success }}>On</Label> :
-            <Button title="Turn on" onPress={() => void requestNotifications()} style={styles.button} />}
+        <SettingRow title={t("Notifications")} detail={access.notifications ? t("Allowed") : t("Needed for the alarm to ring.")}>
+          {access.notifications ? <Label size={13} style={{ color: color.success }}>{t("On")}</Label> :
+            <Button title={t("Turn on")} onPress={() => void requestNotifications()} style={styles.button} />}
         </SettingRow>
-        <SettingRow title="Alarms & reminders" detail={access.exactAlarms ? "Allowed" : "Lets the alarm ring at the exact time."}>
-          {access.exactAlarms ? <Label size={13} style={{ color: color.success }}>On</Label> :
-            <Button title="Turn on" onPress={() => void openExactAlarmSettings()} style={styles.button} />}
+        <SettingRow title={t("Alarms & reminders")} detail={access.exactAlarms ? t("Allowed") : t("Lets the alarm ring at the exact time.")}>
+          {access.exactAlarms ? <Label size={13} style={{ color: color.success }}>{t("On")}</Label> :
+            <Button title={t("Turn on")} onPress={() => void openExactAlarmSettings()} style={styles.button} />}
         </SettingRow>
-        <SettingRow title="Full-screen notifications" detail={access.fullScreen ? "Allowed" : "Lets the alarm cover the screen. Without it you get a normal notification."}>
-          {access.fullScreen ? <Label size={13} style={{ color: color.success }}>On</Label> :
-            <Button title="Turn on" onPress={openFullScreenIntentSettings} style={styles.button} />}
+        <SettingRow title={t("Full-screen notifications")} detail={access.fullScreen ? t("Allowed") : t("Lets the alarm cover the screen. Without it you get a normal notification.")}>
+          {access.fullScreen ? <Label size={13} style={{ color: color.success }}>{t("On")}</Label> :
+            <Button title={t("Turn on")} onPress={openFullScreenIntentSettings} style={styles.button} />}
         </SettingRow>
       </>}
       <View style={styles.inner}>
-        <Label size={12} muted>While the phone is unlocked and in use, Android shows the alarm as a banner at the top instead.</Label>
+        <Label size={12} muted>{t("While the phone is unlocked and in use, Android shows the alarm as a banner at the top instead.")}</Label>
         <View style={[row, { flexWrap: "wrap" }]}>
-          <View style={grow}><Label size={13}>{tested ? "The test alarm rings in about a minute." : "Check it works on this phone."}</Label></View>
-          <Button title="Test: ring in 1 minute" disabled={tested} onPress={() => { setTested(true); void snooze(1); }} style={styles.button} />
+          <View style={grow}><Label size={13}>{tested ? t("The test alarm rings in about a minute.") : t("Check it works on this phone.")}</Label></View>
+          <Button title={t("Test: ring in 1 minute")} disabled={tested} onPress={() => { setTested(true); void snooze(1); }} style={styles.button} />
         </View>
       </View>
     </>}

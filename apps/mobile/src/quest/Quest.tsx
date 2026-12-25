@@ -6,6 +6,7 @@ import type { Course } from "../home/LearnerScreens";
 import { QuestChat } from "./QuestChat";
 import { QuestVillageScreen } from "./QuestVillageScreen";
 import { Button, Loading, Problem } from "../ui";
+import { t } from "../i18n/translate";
 
 export function Quest({ token, language, goDictionary }: Course & { goDictionary: (words: string[]) => void }) {
   const client = useQueryClient();
@@ -26,7 +27,7 @@ export function Quest({ token, language, goDictionary }: Course & { goDictionary
     mutationFn: (answer: QuestReply) => replyToQuest(token, language, selected!, answer),
     onSuccess: (result) => {
       setSaved(result.state);
-      setFeedback(result.accepted ? undefined : result.feedback ?? "Not quite. Let’s try that together.");
+      setFeedback(result.accepted ? undefined : result.feedback ?? t("Not quite. Let’s try that together."));
       void client.invalidateQueries({ queryKey: ["quests", language] });
     },
   });
@@ -36,10 +37,10 @@ export function Quest({ token, language, goDictionary }: Course & { goDictionary
     reply.mutate({ expected_step: state.step_index, version: item.version, ...answer });
   };
 
-  if (overview.isPending) return <Loading label="Loading Fidel Quest" />;
+  if (overview.isPending) return <Loading label={t("Loading Fidel Quest")} />;
   if (overview.error || !overview.data) return <Problem error={overview.error} retry={() => void overview.refetch()} />;
   if (selected && item && state) return <View style={{ gap: 10 }}>
-    <Button kind="quiet" icon="back" title="Village" onPress={leave} style={{ alignSelf: "flex-start" }} />
+    <Button kind="quiet" icon="back" title={t("Village")} onPress={leave} style={{ alignSelf: "flex-start" }} />
     <QuestChat language={language} item={item} state={state} bank={overview.data.bank} ownName={ownName}
       pending={reply.isPending} feedback={feedback} error={reply.error ?? undefined}
       onWord={(wordId) => send({ word_id: wordId })} onName={(name) => send({ name })} onLeave={leave} />

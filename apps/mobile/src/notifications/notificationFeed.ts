@@ -1,5 +1,6 @@
 /** Pure rules for the phone's reminder history and the notifications page. No storage, no React. */
 import { dayKey, type PlannedReminder, type ReminderDestination, type ReminderKind } from "./reminderPlan";
+import { dateLocale, msg, t } from "../i18n/translate.ts";
 
 /** A reminder this phone scheduled or showed, kept small so it fits in secure storage. */
 export type ReminderRecord = { id: string; kind: ReminderKind; at: number; title: string; body: string };
@@ -51,9 +52,9 @@ export type FeedItem = {
 export type WebReminder = { kind: ReminderKind; local_date: string };
 
 const webCopy: Record<ReminderKind, { title: string; body: string }> = {
-  goal: { title: "A few words for today", body: "Sent to your browser." },
-  quiz: { title: "Your word quiz is ready", body: "Sent to your browser." },
-  streak: { title: "Keep your learning going", body: "Sent to your browser." },
+  goal: { title: msg("A few words for today"), body: msg("Sent to your browser.") },
+  quiz: { title: msg("Your word quiz is ready"), body: msg("Sent to your browser.") },
+  streak: { title: msg("Keep your learning going"), body: msg("Sent to your browser.") },
 };
 
 const destination = (kind: FeedKind): ReminderDestination => kind === "quiz" ? "review" : "learn";
@@ -65,9 +66,9 @@ function whenLabel(at: number, now: Date) {
   }
   const days = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
     - new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()) / 86_400_000);
-  if (days === 1) return "Yesterday";
-  if (days < 7) return new Intl.DateTimeFormat("en", { weekday: "short" }).format(date);
-  return new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(date);
+  if (days === 1) return t("Yesterday");
+  if (days < 7) return new Intl.DateTimeFormat(dateLocale(), { weekday: "short" }).format(date);
+  return new Intl.DateTimeFormat(dateLocale(), { month: "short", day: "numeric" }).format(date);
 }
 
 /**
@@ -88,13 +89,13 @@ export function buildFeed({ history, web, goalMetToday, lastSeen, now }: {
     const [year, month, day] = entry.local_date.split("-").map(Number);
     const at = new Date(year, month - 1, day, 12).getTime();
     if (!Number.isFinite(at)) continue;
-    items.push({ key: `web-${entry.local_date}-${entry.kind}`, kind: entry.kind, ...webCopy[entry.kind],
-      when: entry.local_date === todayKey ? "Today" : whenLabel(at, now), unread: entry.local_date > dayKey(new Date(lastSeen)),
+    items.push({ key: `web-${entry.local_date}-${entry.kind}`, kind: entry.kind, title: t(webCopy[entry.kind].title), body: t(webCopy[entry.kind].body),
+      when: entry.local_date === todayKey ? t("Today") : whenLabel(at, now), unread: entry.local_date > dayKey(new Date(lastSeen)),
       to: destination(entry.kind), today: entry.local_date === todayKey, sortAt: at });
   }
   if (goalMetToday) {
-    items.push({ key: `done-${todayKey}`, kind: "done", title: "You reached your daily goal", body: "Nice work. See you tomorrow.",
-      when: "Today", unread: false, to: "learn", today: true, sortAt: now.getTime() });
+    items.push({ key: `done-${todayKey}`, kind: "done", title: t("You reached your daily goal"), body: t("Nice work. See you tomorrow."),
+      when: t("Today"), unread: false, to: "learn", today: true, sortAt: now.getTime() });
   }
   items.sort((a, b) => b.sortAt - a.sortAt);
   return { today: items.filter((item) => item.today), earlier: items.filter((item) => !item.today) };
