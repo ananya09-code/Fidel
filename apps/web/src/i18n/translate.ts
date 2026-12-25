@@ -28,6 +28,14 @@ export function supportedLanguage(value: string | null | undefined): AppLanguage
   return appLanguages.find((language) => language === code);
 }
 
+/**
+ * The account's saved language, or the page's own when they differ, such as after a choice on the front page.
+ * A saved language the website doesn't have yet shows as English and is kept.
+ */
+export function shownLanguage<T extends string>(saved: T): T | AppLanguage {
+  return (supportedLanguage(saved) ?? "en") === currentLanguage() ? saved : currentLanguage();
+}
+
 function lookup(text: string) {
   const language = currentLanguage();
   return language === "en" ? undefined : lists[language][text];

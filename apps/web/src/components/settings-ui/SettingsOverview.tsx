@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useAuth, useClerk, useUser } from "@clerk/tanstack-react-start";
+import { useQueryClient } from "@tanstack/react-query";
 import { Check, LoaderCircle, LogOut } from "lucide-react";
 import { PageState } from "@/components/common-ui/PageState";
 import { FidelTeacherMark } from "@/components/common-ui/FidelTeacherMark";
@@ -17,7 +18,7 @@ import { LeaderboardSettings } from "@/components/leaderboard-ui/LeaderboardSett
 import { PushDeviceControls } from "@/components/settings-ui/PushDeviceControls";
 import { disablePushOnThisDevice } from "@/lib/push-device";
 import "@/components/common-ui/app-ui.css";
-import { appLanguageNames, appLanguages, errorText, supportedLanguage, t } from "@/i18n/translate";
+import { appLanguageNames, appLanguages, currentLanguage, errorText, shownLanguage, supportedLanguage, t } from "@/i18n/translate";
 import { chooseAppLanguage } from "@/i18n/app-language";
 
 export type Settings = Pick<
@@ -400,6 +401,7 @@ export default function SettingsOverview() {
   const { user } = useUser();
   const preferences = usePreferences();
   const update = useUpdatePreferences();
+  const queryClient = useQueryClient();
   const [draft, setDraft] = useState<{
     userId: string;
     settings: Settings;
@@ -408,7 +410,12 @@ export default function SettingsOverview() {
   const [deleting, setDeleting] = useState(false);
   const [accountError, setAccountError] = useState<string | null>(null);
   const settings =
-    draft && draft.userId === userId ? draft.settings : preferences.data;
+    draft && draft.userId === userId
+      ? draft.settings
+      : preferences.data && {
+          ...preferences.data,
+          interface_language: shownLanguage(preferences.data.interface_language),
+        };
 
   function change<K extends keyof Settings>(key: K, value: Settings[K]) {
     if (!userId || !settings) return;
@@ -447,7 +454,11 @@ export default function SettingsOverview() {
       });
       setSaved(true);
       const language = supportedLanguage(interface_language);
-      if (language && interface_language !== preferences.data?.interface_language) chooseAppLanguage(language);
+      if (language && language !== currentLanguage()) {
+        // Changing language reloads the page, and some browsers report a refresh the reload cuts off as an error.
+        await queryClient.cancelQueries();
+        chooseAppLanguage(language);
+      }
     } catch {
       /* Render the mutation error beside the save action. */
     }
