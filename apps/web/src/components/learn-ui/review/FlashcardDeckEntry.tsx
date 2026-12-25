@@ -14,7 +14,7 @@ export function FlashcardDeckEntry() {
     <span className="deck-entry-stack" aria-hidden="true"><span /><span /><span>ፊ</span></span>
     <div className="deck-entry-copy">
       <h2>Your flashcards</h2>
-      <p>{count ? learnedWordsLabel(count) + ". Flip through them, or hide the meaning and test yourself." : "Words you get right in lessons and reviews collect here."}</p>
+      <p>{count ? learnedWordsLabel(count) : "Words you get right in lessons and reviews collect here."}</p>
     </div>
     <span className="deck-entry-cta"><span>Browse cards</span><ArrowRight size={16} aria-hidden="true" /></span>
   </Link>;

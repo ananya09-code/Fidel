@@ -69,7 +69,6 @@ export function PushDeviceControls({
     <section className="settings-section">
       <div className="settings-section-title">
         <h2>Notifications</h2>
-        <p>A nudge when it helps.</p>
       </div>
       <div className="settings-panel">
         <div className="settings-row">

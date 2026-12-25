@@ -8,7 +8,6 @@ type WordOfTheDayProps = {
   meaning: string;
   amharicMeaning?: string;
   audioSrc?: string;
-  language?: string;
 };
 
 export function WordOfTheDay({
@@ -17,7 +16,6 @@ export function WordOfTheDay({
   meaning,
   amharicMeaning,
   audioSrc,
-  language = "Afaan Oromoo",
 }: WordOfTheDayProps) {
   const [playing, setPlaying] = useState(false);
   const [audioError, setAudioError] = useState(false);
@@ -66,7 +64,7 @@ export function WordOfTheDay({
 
   return (
     <section>
-      <div className="home-word-title"><h2>Word of the day</h2><span className="home-word-language">{language}</span></div>
+      <div className="home-word-title"><h2>Word of the day</h2></div>
       <div className="home-word-entry">
         <div><h3 className="home-word-text">{word}</h3>
         {pronunciation && <p className="home-word-pronunciation">{pronunciation}</p>}</div>

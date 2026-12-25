@@ -56,7 +56,6 @@ export function ProfileView({
       <header className="app-page-title">
         <div>
           <h1>Your profile</h1>
-          <p>Look how far your words have taken you.</p>
         </div>
         <div className="profile-title-links">
           <Link to="/settings" className="app-text-link">
@@ -112,13 +111,6 @@ export function ProfileView({
             max={dashboard.daily_word_goal}
             aria-label="Today's learned words toward daily goal"
           />
-          <span>
-            {dashboard.words_learned_today >= dashboard.daily_word_goal
-              ? "Today’s goal reached. Nicely done."
-              : dashboard.daily_word_goal -
-                dashboard.words_learned_today +
-                " more words to reach your goal."}
-          </span>
           <Link to="/Learn" className="app-text-link">
             Keep learning
             <ArrowRight size={16} aria-hidden="true" />

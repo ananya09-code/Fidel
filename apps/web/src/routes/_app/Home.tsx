@@ -53,7 +53,6 @@ function HomePage() {
           meaning={dailyWord.data.translations.find((item) => item.language_code === "en")?.meaning ?? dailyWord.data.meaning ?? "Translation unavailable"}
           amharicMeaning={dailyWord.data.translations.find((item) => item.language_code === "am")?.meaning}
           audioSrc={dailyWord.data.audio.url ?? undefined}
-          language={learningLanguages[languageCode].name}
         />
       ) : (
         <PageState kind="empty" title="No daily word available" description="Approved vocabulary will appear here when it is ready." compact />

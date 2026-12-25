@@ -140,7 +140,7 @@ export function DictionaryOverview({
   const showFeatured = !loading && !failed && featuredWord && !query && !favoritesOnly && activeCategory === "All words";
 
   return <div className="fidel-dictionary">
-    <DictionaryHeader languageCode={languageCode} />
+    <DictionaryHeader />
     {showIntro && <NoelAside step={2} className="dict-noel">{dictionaryIntroLine}</NoelAside>}
     <DictionaryFilters query={query} onQueryChange={setQuery} activeCategory={activeCategory} onCategoryChange={changeCategory} categories={categories.data?.data ?? []} guideReady={!loading && !failed} />
     {updateVocabulary.isError && <p className="dict-error" role="alert">{updateVocabulary.error.message}</p>}
@@ -157,6 +157,5 @@ export function DictionaryOverview({
       />}
       {showFeatured && <FeaturedWord word={featuredWord} isFavorite={favorites.includes(featuredWord.id)} onToggleFavorite={toggleFavorite} onPlayAudio={playAudio} isUpdating={updateVocabulary.isPending} />}
     </div>
-    <p className="dict-save-note">Favorites and word progress are saved to your account.</p>
   </div>;
 }

@@ -11,7 +11,6 @@ import {
   SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -51,19 +50,12 @@ export function AppSidebar() {
             <span className="text-lg font-bold text-[var(--sea-ink)]">
               Fidel
             </span>
-            <p className="text-xs text-[var(--sea-ink)]/60">
-              Learn Ethiopian languages
-            </p>
           </div>
         </Link>
       </SidebarHeader>
 
       <SidebarContent className="py-4">
         <SidebarGroup>
-          <SidebarGroupLabel className="px-4 text-[var(--sea-ink)]/60 group-data-[collapsible=icon]:hidden">
-            Learning
-          </SidebarGroupLabel>
-
           <SidebarGroupContent>
             <SidebarMenu className="gap-2">
               {mainLinks.filter((item) => showLeaderboard || item.url !== "/leaderboard").map((item) => {

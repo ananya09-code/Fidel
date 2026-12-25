@@ -16,9 +16,6 @@ body:has(.fidel-dictionary) nav[aria-label="Mobile navigation"] { background:#ed
 body:has(.fidel-dictionary) nav[aria-label="Mobile navigation"] li > a > span:last-child { font-size:11px; }
 .dict-header { display:flex; align-items:flex-start; justify-content:space-between; gap:24px; margin-bottom:28px; }
 .dict-header h1 { font-size:26px; line-height:1.25; letter-spacing:-.04em; font-weight:500; margin:0; }
-.dict-header p { margin:8px 0 0; color:var(--dict-muted); }
-.dict-header .dict-language { margin:0; color:var(--dict-ink); font-size:14px; text-align:right; }
-.dict-language > span { display:block; font-size:12px; color:var(--dict-muted); margin-top:5px; }
 .fidel-dictionary :is(button,input,select) { font:inherit; }
 .fidel-dictionary button { cursor:pointer; }
 .fidel-dictionary button:disabled { cursor:default; }
@@ -92,7 +89,6 @@ body:has(.fidel-dictionary) nav[aria-label="Mobile navigation"] li > a > span:la
 .dict-empty h3 { font-size:16px; font-weight:500; margin:0; }
 .dict-empty p { margin:10px 0 20px; color:var(--dict-muted); }
 .dict-load-more { display:flex; justify-content:center; padding:24px 0 0; }
-.dict-save-note { color:var(--dict-muted); font-size:12px; margin:28px 0 0; }
 .dict-error { margin:0 0 20px; color:var(--dict-error); font-size:14px; }
 .dict-spinner { animation:dict-spin 800ms linear infinite; }
 @keyframes dict-spin { to { transform:rotate(360deg); } }
@@ -112,9 +108,6 @@ body:has(.fidel-dictionary) nav[aria-label="Mobile navigation"] li > a > span:la
  .fidel-dictionary { padding:24px 18px; }
  .dict-header { gap:16px; margin-bottom:24px; }
  .dict-header h1 { font-size:24px; }
- .dict-header > div > p { max-width:26ch; font-size:13px; }
- .dict-header .dict-language { font-size:12px; max-width:110px; }
- .dict-language > span { font-size:11px; }
  .dict-filters { grid-template-columns:minmax(0,1fr); gap:12px; margin-bottom:24px; }
  .dict-category select { height:44px; }
  .dict-entry { grid-template-columns:minmax(0,1fr) 16px; gap:12px; padding:16px 0; min-height:126px; }

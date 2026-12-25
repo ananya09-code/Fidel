@@ -55,7 +55,7 @@ export function StudyActivityCalendar({ activity }: { activity: StudyActivity })
 
   return <section aria-labelledby="study-activity-title" className="profile-activity study-weave">
     <div className="study-weave-intro">
-      <div><h2 id="study-activity-title">Your practice pattern.</h2><p>Each mark is a day you came back to practise.</p></div>
+      <h2 id="study-activity-title">Your practice pattern.</h2>
       <div className="study-weave-totals" aria-label="Your activity in the selected period">
         <p><strong>{activeDays}</strong><span>active {activeDays === 1 ? "day" : "days"}</span></p>
         <p><strong>{total.toLocaleString("en-US")}</strong><span>practice {total === 1 ? "answer" : "answers"}</span></p>
@@ -87,9 +87,9 @@ export function StudyActivityCalendar({ activity }: { activity: StudyActivity })
       </div>}
     <p className="study-weave-date-span">{activityDateLabel(startDate)} – {activityDateLabel(activity.end_date)}</p>
     <div className="study-weave-foot">
-      <p className="study-weave-selected" aria-live="polite">{selected ? <><strong>{activityDateLabel(selected.date)}</strong><span>{selected.answers} practice {selected.answers === 1 ? "answer" : "answers"}</span></> : <><strong>Choose a day</strong><span>Tap a mark, or use the arrow keys.</span></>}</p>
+      <p className="study-weave-selected" aria-live="polite">{selected && <><strong>{activityDateLabel(selected.date)}</strong><span>{selected.answers} practice {selected.answers === 1 ? "answer" : "answers"}</span></>}</p>
       <div className="study-weave-legend" aria-label="A fuller mark means more practice answers"><span>Fewer answers</span><div>{levels.map((label, level) => <span key={label} className="study-weave-swatch" data-level={level} title={label} aria-label={label} />)}</div><span>More answers</span></div>
     </div>
-    <p className="study-weave-note">{total === 0 ? "Your first saved answer will start the pattern. " : "Saved lesson and review answers build this pattern. "}Dates use {activity.timezone.replaceAll("_", " ")} time.</p>
+    {total === 0 && <p className="study-weave-note">Your first saved answer will start the pattern.</p>}
   </section>;
 }

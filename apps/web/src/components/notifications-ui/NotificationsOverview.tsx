@@ -21,7 +21,6 @@ function NoticeRow({ notice }: { notice: Notice }) {
     <span className="notice-icon" data-kind={notice.kind}><Icon size={18} aria-hidden="true" /></span>
     <span className="notice-text">
       <strong>{notice.unread && <span className="sr-only">New. </span>}{notice.title}{notice.unread && <span className="notice-dot" aria-hidden="true" />}</strong>
-      <span>{notice.body}</span>
     </span>
     {notice.action && <span className="notice-action">{notice.action}<ArrowRight size={15} aria-hidden="true" /></span>}
     {notice.when !== "Today" && <time dateTime={notice.date}>{notice.when}</time>}
@@ -51,14 +50,13 @@ function ReminderSection({ prefs }: { prefs: Reminders }) {
     <div className="settings-section-title"><h2 id="notices-reminders">Reminders</h2></div>
     <div className="settings-panel">
       <div className="settings-row">
-        <span>{on ? `Daily reminder at ${prefs.reminder_time}` : "Reminders are off"}<span>{on ? "At most one a day, only when it helps." : "Choose which reminders you want in Settings."}</span></span>
+        <span>{on ? `Daily reminder at ${prefs.reminder_time}` : "Reminders are off"}</span>
         <Link to="/settings" className="app-secondary">{on ? "Change" : "Turn on"}</Link>
       </div>
       {on && device.checked && !device.enabled && <div className="settings-row">
-        <span>Notifications are off in this browser<span>{!device.available
+        <span>Notifications are off in this browser{!(device.available && device.configured) && <span>{!device.available
           ? "Push needs a supported browser. On iPhone, open Fidel from your Home Screen."
-          : !device.configured ? "They are unavailable right now. Please try again later."
-            : "Turn them on to get your daily reminder here."}</span></span>
+          : "They are unavailable right now. Please try again later."}</span>}</span>
         {device.available && device.configured && <button type="button" className="app-primary" disabled={device.busy} onClick={() => void device.toggle()}>{device.busy ? "Turning on…" : "Turn on"}</button>}
       </div>}
       {device.error && <p className="app-error" role="alert">{device.error}</p>}
@@ -80,7 +78,7 @@ function NoticeFeed({ items }: { items: NotificationInboxItem[] }) {
 
   return <>
     <header className="app-page-title notices-title">
-      <div><h1>Notifications</h1><p>Your recent reminders, all in one place.</p></div>
+      <h1>Notifications</h1>
       {[...today, ...earlier].some((notice) => notice.unread) && <button type="button" className="app-text-link notices-read" onClick={() => setSeenAtOpen(items.map(noticeKey))}><Check size={16} aria-hidden="true" />Mark all read</button>}
     </header>
     {today.length > 0 && <NoticeSection title="Today" notices={today} />}

@@ -34,7 +34,6 @@
 .onboarding-guide { position:relative; z-index:1; width:clamp(182px,21vw,275px); animation:guide-arrive 700ms cubic-bezier(.22,1,.36,1) both; }
 .onboarding-scene-detail { margin-top:-1px; min-height:28px; font-family:"Fidel Onboarding Ethiopic","Fidel Onboarding Serif",serif; font-size:16px; font-weight:700; letter-spacing:.02em; opacity:.8; animation:guide-speech-in 450ms 120ms both; }
 .onboarding-story-bottom { position:relative; z-index:2; } .onboarding-story-bottom h2 { max-width:500px; margin:0; font-family:"Fidel Onboarding Serif",Georgia,serif; font-size:clamp(34px,3.5vw,53px); line-height:1.15; letter-spacing:-.045em; }
-.onboarding-story-bottom p { margin:11px 0 0; font-size:14px; opacity:.76; }
 .onboarding-story--paused :is(.guide-figure,.guide-eye,.guide-arm,.guide-hand,.guide-page,.onboarding-guide,.onboarding-speech,.onboarding-scene-detail) { animation-play-state:paused !important; }
 .onboarding-work { display:flex; flex-direction:column; min-width:0; min-height:100svh; }
 .fidel-onboarding .onboarding-header { width:100%; max-width:none; margin:0; padding:27px clamp(28px,5vw,76px); }
@@ -44,21 +43,19 @@
 .fidel-onboarding .onboarding-progress::-webkit-progress-value { background:var(--ui-gold); } .fidel-onboarding .onboarding-progress::-moz-progress-bar { background:var(--ui-gold); }
 .fidel-onboarding .onboarding-title { margin:36px 0 27px; }
 .fidel-onboarding .onboarding-title h1,.fidel-onboarding .onboarding-complete h1 { max-width:550px; font-family:"Fidel Onboarding Serif",Georgia,serif; font-size:clamp(30px,3vw,42px); font-weight:700; line-height:1.18; letter-spacing:-.04em; }
-.fidel-onboarding .onboarding-title p,.fidel-onboarding .onboarding-complete > p { margin-top:13px; color:var(--ui-muted); font-size:15px; line-height:1.5; }
+.fidel-onboarding .onboarding-complete > p { margin-top:13px; color:var(--ui-muted); font-size:15px; line-height:1.5; }
 .fidel-onboarding .onboarding-options { gap:9px; }
 .fidel-onboarding .app-choice { min-height:75px; padding:12px 16px; border:1px solid var(--ui-line); border-radius:10px; background:var(--ui-paper); color:var(--ui-ink); transition:background-color 150ms ease,border-color 150ms ease,transform 150ms ease; }
 .fidel-onboarding .app-choice:hover { border-color:#8fa696; transform:translateY(-2px); }
 .fidel-onboarding .app-choice[aria-pressed="true"] { outline:none; border-color:#4b7858; background:var(--onboarding-selected); }
 .dark .fidel-onboarding .app-choice[aria-pressed="true"] { border-color:var(--ui-gold); }
 .fidel-onboarding .app-choice strong { font-size:14px; font-weight:600; }
-.fidel-onboarding .app-choice > span:first-of-type > span { color:var(--ui-muted); font-size:12px; line-height:1.35; }
 .fidel-onboarding .app-choice-character { width:43px; height:52px; }
 .fidel-onboarding .choice-check { width:23px; height:23px; border-color:#65796c; }
 .fidel-onboarding .app-choice[aria-pressed="true"] .choice-check { border-color:var(--ui-gold); background:var(--ui-gold); color:#152d22; }
 .fidel-onboarding .onboarding-options--2,.fidel-onboarding .onboarding-options--3 { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .fidel-onboarding .onboarding-options--2 .onboarding-select-note { grid-column:1/-1; }
 .fidel-onboarding .onboarding-options--2 .app-choice,.fidel-onboarding .onboarding-options--3 .app-choice { min-height:73px; }
-.fidel-onboarding .onboarding-options--2 .app-choice > span:first-of-type > span,.fidel-onboarding .onboarding-options--3 .app-choice > span:first-of-type > span { display:none; }
 .fidel-onboarding .onboarding-options--3 .app-choice strong { font-family:"Fidel Onboarding Serif",Georgia,serif; font-size:20px; }
 .fidel-onboarding .onboarding-actions { margin-top:25px; } .fidel-onboarding .onboarding-actions button { min-height:49px; }
 .fidel-onboarding .app-primary { border-radius:9px; padding-inline:22px; background:var(--onboarding-action); color:var(--onboarding-action-ink); }
@@ -85,7 +82,7 @@
   .onboarding-guide { position:absolute; right:9%; bottom:-25px; width:185px; }
   .onboarding-speech { position:absolute; top:70px; left:26px; max-width:205px; margin:0; font-size:13px; }
   .onboarding-speech::after { left:auto; right:-8px; top:55%; bottom:auto; transform:rotate(-90deg); }
-  .onboarding-story-bottom { align-self:end; max-width:48%; } .onboarding-story-bottom h2 { font-size:24px; } .onboarding-story-bottom p { display:none; }
+  .onboarding-story-bottom { align-self:end; max-width:48%; } .onboarding-story-bottom h2 { font-size:24px; }
   .onboarding-work { min-height:0; } .fidel-onboarding .onboarding-header { padding:19px 28px; }
   .fidel-onboarding .onboarding-content { width:min(100%,650px); margin:0 auto; padding-top:28px; }
 }

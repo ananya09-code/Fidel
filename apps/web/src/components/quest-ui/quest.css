@@ -35,6 +35,7 @@
   --quest-path: #4b4937;
 }
 .quest-header {
+  margin-bottom: 24px;
   display: flex;
   justify-content: space-between;
   align-items: end;
@@ -49,10 +50,6 @@
 }
 .quest-header h1 > span {
   color: var(--ui-gold);
-}
-.quest-header p {
-  margin: 6px 0 0;
-  color: var(--ui-muted);
 }
 .quest-back {
   display: inline-flex;
@@ -81,13 +78,6 @@
   font-size: 14px;
   max-width: 100%;
 }
-.quest-preview {
-  margin: 20px 0;
-  padding: 10px 0;
-  border-block: 1px solid var(--ui-line);
-  color: var(--ui-muted);
-  font-size: 12px;
-}
 .quest-layout {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(270px, 1fr);
@@ -105,21 +95,10 @@
 }
 .quest-world-heading {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 16px;
   padding: 22px 24px 16px;
   align-items: start;
-}
-.quest-world-heading h2 {
-  font-size: 20px;
-  font-weight: 600;
-  margin: 0 0 4px;
-  letter-spacing: -0.025em;
-}
-.quest-world-heading p {
-  font-size: 13px;
-  color: var(--ui-muted);
-  margin: 0;
 }
 .quest-world-heading > span {
   white-space: nowrap;
@@ -178,21 +157,6 @@
   --quest-roof-line: #d2b780;
   --quest-wall-side: #566146;
   --quest-window: #9eae82;
-}
-.quest-map-ribbon {
-  position: absolute;
-  top: 3%;
-  left: 50%;
-  transform: translateX(-50%);
-  margin: 0;
-  padding: 7px 28px;
-  background: var(--ui-ink);
-  color: var(--ui-ground);
-  font-size: 18px;
-  font-weight: 600;
-  letter-spacing: -0.025em;
-  white-space: nowrap;
-  clip-path: polygon(0 0, 100% 0, 97% 50%, 100% 100%, 0 100%, 3% 50%);
 }
 .quest-map-landscape {
   position: absolute;
@@ -310,13 +274,6 @@
 .quest-map-guide b {
   font-weight: 500;
   color: var(--ui-ink);
-}
-.quest-map-note {
-  padding: 16px 24px;
-  margin: 0;
-  font-size: 12px;
-  color: var(--ui-muted);
-  border-top: 1px solid var(--ui-line);
 }
 .quest-map.quest-map-static {
   --quest-roof: #d6ac60;
@@ -766,13 +723,9 @@
 .quest-bank h2 {
   margin-bottom: 8px;
 }
-.quest-bank header > span,
-.quest-bank > p {
+.quest-bank header > span {
   font-size: 12px;
   color: var(--ui-muted);
-}
-.quest-bank > p {
-  margin: 0 0 12px;
 }
 .quest-bank-empty {
   padding: 12px 0;
@@ -799,12 +752,6 @@
 .quest-map-static .quest-house-stop.is-locked .quest-house-character { filter:grayscale(1); opacity:.7; }
 .quest-map-static .quest-house-stop small { display:block; color:var(--ui-ink); background:var(--ui-paper); padding:0 5px 3px; border-radius:0 0 4px 4px; line-height:1.15; }
 @media(max-width:580px) { .quest-map-static .quest-house-stop .quest-house-character { width:22px; height:30px; left:4%; top:12%; } .quest-map-static .quest-house-stop small { font-size:11px; } }
-.quest-journal-header > div > span {
-  display: block;
-  font-size: 12px;
-  color: var(--ui-muted);
-  margin-bottom: 3px;
-}
 .quest-journal-header h2 {
   font-size: 19px;
   font-weight: 600;
@@ -1134,9 +1081,6 @@
   .quest-language select {
     width: 100%;
   }
-  .quest-preview {
-    margin: 16px 0;
-  }
   .quest-notebook {
     display: block;
   }
@@ -1196,9 +1140,6 @@
     flex-wrap: wrap;
     gap: 4px;
   }
-  .quest-world-heading h2 {
-    font-size: 18px;
-  }
   .quest-world-heading > span {
     padding: 0;
   }
@@ -1225,10 +1166,6 @@
     right: 20%;
     font-size: 13px;
   }
-  .quest-map-ribbon {
-    font-size: 15px;
-    padding: 6px 24px;
-  }
   .quest-house-stop strong {
     font-size: 13px;
   }
@@ -1251,9 +1188,6 @@
   .quest-map-guide b {
     display: none;
   }
-  .quest-map-note {
-    padding: 12px 16px;
-  }
   .quest-word-choice {
     padding: 10px;
   }
@@ -1263,19 +1197,12 @@
     align-items: end;
     gap: 12px;
   }
-  .quest-header p {
-    display: none;
-  }
   .quest-language {
     font-size: 11px;
   }
   .quest-language select {
     padding-inline: 6px;
     font-size: 12px;
-  }
-  .quest-preview {
-    margin: 12px 0;
-    padding-block: 8px;
   }
   .quest-village {
     height: 108px;
@@ -1399,11 +1326,6 @@
   width: 144px;
   height: 180px;
 }
-.quest-chat-character > span {
-  font-size: 12px;
-  margin-top: 8px;
-  color: var(--ui-muted);
-}
 .quest-chat-log {
   max-height: 300px;
   overflow: auto;
@@ -1510,10 +1432,6 @@
   .quest-chat-character img {
     width: 56px;
     height: 70px;
-  }
-  .quest-chat-character > span {
-    font-size: 10px;
-    text-align: center;
   }
   .quest-chat-log {
     max-height: 245px;

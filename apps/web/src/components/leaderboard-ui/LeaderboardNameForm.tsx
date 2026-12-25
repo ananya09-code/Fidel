@@ -10,10 +10,11 @@ type Props = {
   submitLabel: string;
   onSaved?: (profile: LeaderboardProfile) => void;
   idPrefix: string;
+  showPreview?: boolean;
 };
 
 /** Choose the name others see, or hide from the leaderboard. Used by the first-visit prompt and Settings. */
-export function LeaderboardNameForm({ profile, submitLabel, onSaved, idPrefix }: Props) {
+export function LeaderboardNameForm({ profile, submitLabel, onSaved, idPrefix, showPreview = true }: Props) {
   const [name, setName] = useState(profile.public_name);
   const [visibility, setVisibility] = useState<LeaderboardVisibility>(profile.visibility);
   const [saved, setSaved] = useState(false);
@@ -42,12 +43,12 @@ export function LeaderboardNameForm({ profile, submitLabel, onSaved, idPrefix }:
     <p id={`${idPrefix}-name-help`} className="leaderboard-name-help">
       3 to 24 characters. Your full name and email are never shown. Suggested: {profile.default_name}
     </p>
-    <div className="lb-preview" aria-live="polite">
+    {showPreview && <div className="lb-preview" aria-live="polite">
       <span className="lb-preview-label">How you’ll appear</span>
       {visibility === "everyone"
         ? <span className="lb-preview-row"><Diamond name={trimmed || profile.default_name} size="sm" /><span>{trimmed || profile.default_name}</span></span>
         : <span className="lb-preview-row is-hidden">Hidden from the leaderboard</span>}
-    </div>
+    </div>}
     <label className="leaderboard-visibility">
       <span>Show me on the leaderboard<span>Turn off to hide. You keep every word you learn.</span></span>
       <input
