@@ -19,6 +19,7 @@ from sqlalchemy import bindparam, text
 from app.core.config import get_settings
 from app.schemas.words import WordAudio, WordTranslation
 from app.services import storage
+from app.services.lesson_order import lesson_sort_key
 from app.db.database import SessionLocal
 
 router = APIRouter(prefix="/learning", tags=["Learning"])
@@ -184,7 +185,7 @@ def get_learning_path(
 
         sorted_categories = sorted(
             categories.items(),
-            key=lambda item: item[1]["title"].lower(),
+            key=lambda item: lesson_sort_key(item[0]),
         )
 
         for lesson_index, (category_key, category_data) in enumerate(

@@ -22,8 +22,8 @@ export function activityDate(key: string) {
   return new Date(`${key}T00:00:00Z`);
 }
 
-export function activityDateLabel(key: string) {
-  return activityDate(key).toLocaleDateString("en-US", {
+export function activityDateLabel(key: string, locale = "en-US") {
+  return activityDate(key).toLocaleDateString(locale, {
     timeZone: "UTC", month: "long", day: "numeric", year: "numeric",
   });
 }
@@ -36,7 +36,7 @@ export function activityLevel(answers: number) {
   return 4;
 }
 
-export function activityWeeks(days: StudyActivityDay[]) {
+export function activityWeeks(days: StudyActivityDay[], locale = "en-US") {
   const padded: (StudyActivityDay | null)[] = [];
   if (days.length) {
     padded.push(...Array<null>(activityDate(days[0].date).getUTCDay()).fill(null));
@@ -50,7 +50,7 @@ export function activityWeeks(days: StudyActivityDay[]) {
     const monthStart = week.find((day) => day && activityDate(day.date).getUTCDate() === 1);
     let month = "";
     if (monthStart && index / 7 - lastLabelColumn >= 3) {
-      month = activityDate(monthStart.date).toLocaleDateString("en-US", { timeZone: "UTC", month: "short" });
+      month = activityDate(monthStart.date).toLocaleDateString(locale, { timeZone: "UTC", month: "short" });
       lastLabelColumn = index / 7;
     }
     weeks.push({ days: week, month });

@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Pressable, View } from "react-native";
 import { getDashboard, type DashboardSummary } from "@/lib/api/dashboard";
 import { getLearningPath, getProgress } from "@/lib/api/learning";
+import { homeNextLesson } from "@/lib/lesson-path";
 import { getQuests } from "@/lib/api/quests";
 import { getSpacedReviews } from "@/lib/api/reviews";
 import { getDailyWord } from "@/lib/api/words";
@@ -15,6 +16,8 @@ import { HomeScreen } from "./HomeScreen";
 import { LearnScreen } from "../lesson/LearnScreen";
 import { startupIssue, startupRequest } from "../startup/startup-state";
 import { Button, Card, Copy, grow, Heading, Icon, Label, Loading, PageHeading, Press, Problem, Progress, row, Title, usePalette } from "../ui";
+import { studyDayLabel } from "../i18n/labels";
+import { t, tn } from "../i18n/translate";
 
 export type Course = { token: ApiToken; language: LearningLanguage };
 export const topicName = (category: string) => category.replace(/[_-]/g, " ").replace(/^./, (first) => first.toUpperCase());
@@ -22,12 +25,12 @@ export const topicName = (category: string) => category.replace(/[_-]/g, " ").re
 export function WordGoal({ data }: { data: DashboardSummary }) {
   const remaining = Math.max(0, data.daily_word_goal - data.words_learned_today);
   return <View style={{ gap: 6 }}>
-    <Heading>Today’s word goal</Heading>
+    <Heading>{t("Today’s word goal")}</Heading>
     <Label size={30} strong style={{ fontVariant: ["tabular-nums"] }}>
-      {data.words_learned_today} <Label size={14} muted>/ {data.daily_word_goal} words</Label>
+      {data.words_learned_today} <Label size={14} muted>{t("/ {goal} words", { goal: data.daily_word_goal })}</Label>
     </Label>
-    <Progress value={data.words_learned_today} total={data.daily_word_goal} label="Today’s word goal" />
-    <Label size={13} muted>{remaining ? `${remaining} more ${remaining === 1 ? "word" : "words"} to reach your goal.` : "Today’s goal reached. Nicely done."}</Label>
+    <Progress value={data.words_learned_today} total={data.daily_word_goal} label={t("Today’s word goal")} />
+    <Label size={13} muted>{remaining ? tn(remaining, "{count} more word to reach your goal.", "{count} more words to reach your goal.") : t("Today’s goal reached. Nicely done.")}</Label>
   </View>;
 }
 
@@ -36,14 +39,14 @@ export function Streak({ data, onProfile }: { data: DashboardSummary; onProfile:
   const week = studyWeek(data.weekly_activity);
   return <View style={{ borderTopWidth: 1, borderColor: color.line, paddingTop: 14, gap: 9 }}>
     <View style={row}>
-      <View style={grow}><Heading>Study streak</Heading></View>
-      <Button kind="quiet" title="Activity" icon="arrow" onPress={onProfile} style={{ paddingHorizontal: 0 }} />
+      <View style={grow}><Heading>{t("Study streak")}</Heading></View>
+      <Button kind="quiet" title={t("Activity")} icon="arrow" onPress={onProfile} style={{ paddingHorizontal: 0 }} />
     </View>
-    <Label size={24} strong>{data.streak_days} <Label muted size={14}>{data.streak_days === 1 ? "day" : "days"}</Label></Label>
+    <Label size={24} strong>{data.streak_days} <Label muted size={14}>{tn(data.streak_days, "day", "days")}</Label></Label>
     {week.length > 0 && <View style={[row, { justifyContent: "space-between", gap: 4 }]}>
-      {week.map((day) => <View key={day.date} accessible accessibilityLabel={`${day.fullLabel}: ${day.state === "studied" ? "studied" : day.state === "upcoming" ? "upcoming" : "no study recorded"}`}
+      {week.map((day) => <View key={day.date} accessible accessibilityLabel={studyDayLabel(day)}
         style={{ flex: 1, alignItems: "center", gap: 7 }}>
-        <Label size={11} muted strong={day.isToday}>{day.label}</Label>
+        <Label size={11} muted strong={day.isToday}>{t(day.label)}</Label>
         <View style={{ width: 14, height: 14, marginVertical: 4, borderRadius: 2, borderWidth: day.isToday ? 2 : 1,
           opacity: day.state === "upcoming" ? 0.55 : 1, transform: [{ rotate: "45deg" }],
           borderColor: day.isToday ? color.gold : day.state === "studied" ? color.ink : color.line,
@@ -69,21 +72,24 @@ export function Home({ token, language, name, offline, openLesson, goLearn, goRe
     queryKey: ["daily-word", language], staleTime: 60 * 60_000,
     queryFn: ({ signal }) => getDailyWord(language, signal),
   });
+  const path = useQuery({ queryKey: ["path", language], enabled: !offline, queryFn: ({ signal }) => getLearningPath(language, signal) });
+  const progress = useQuery({ queryKey: ["progress", language], enabled: !offline, queryFn: ({ signal }) => getProgress(token, language, signal) });
   if (!dashboard.data) {
     if (!offline && (dashboard.isPending || dashboard.isFetching)) return <HomeLoading />;
     const issue = startupIssue(dashboard.error, offline);
-    const title = issue === "offline" ? "You’re offline" : "Your day couldn’t load";
-    const detail = issue === "offline" ? "Reconnect to see today’s goal and lessons."
-      : issue === "connection" ? "Check your connection and try again."
-        : "Try again to load your goal and next lesson.";
+    const title = issue === "offline" ? t("You’re offline") : t("Your day couldn’t load");
+    const detail = issue === "offline" ? t("Reconnect to see today’s goal and lessons.")
+      : issue === "connection" ? t("Check your connection and try again.")
+        : t("Try again to load your goal and next lesson.");
     return <Card><PageHeading title={title} detail={detail} />
-      <Button title="Try again" onPress={() => void dashboard.refetch()} busy={dashboard.isFetching} />
+      <Button title={t("Try again")} onPress={() => void dashboard.refetch()} busy={dashboard.isFetching} />
     </Card>;
   }
   return <>
     {celebrationUserId && !offline && !dashboard.isFetching && !dashboard.error &&
       <HomeCelebration userId={celebrationUserId} data={dashboard.data} language={language} />}
     <HomeScreen data={dashboard.data} language={language} name={name}
+    nextLesson={path.data && progress.data ? homeNextLesson(path.data, progress.data) : undefined}
     word={{ data: word.data, pending: word.isPending, error: word.error, retry: () => void word.refetch() }}
     quiz={{ data: quiz.data, pending: quiz.isPending, error: quiz.error, retry: () => void quiz.refetch() }}
     quest={quests.data?.quests.find((item) => !item.state?.completed)} goQuest={goQuest}
@@ -112,7 +118,7 @@ function HomeLoading() {
 export function Learn({ token, language, openLesson, goReview, leaderboard }: Course & { openLesson: (id: string) => void; goReview: () => void; goDictionary: () => void; leaderboard?: ReactNode }) {
   const path = useQuery({ queryKey: ["path", language], queryFn: ({ signal }) => getLearningPath(language, signal) });
   const progress = useQuery({ queryKey: ["progress", language], queryFn: ({ signal }) => getProgress(token, language, signal) });
-  if (path.isPending || progress.isPending) return <Loading label="Loading your learning path" />;
+  if (path.isPending || progress.isPending) return <Loading label={t("Loading your learning path")} />;
   if (path.error || progress.error || !path.data || !progress.data) return <Problem error={path.error ?? progress.error} retry={() => { void path.refetch(); void progress.refetch(); }} />;
   return <LearnScreen path={path.data} progress={progress.data} openLesson={openLesson} goReview={goReview} leaderboard={leaderboard} />;
 }

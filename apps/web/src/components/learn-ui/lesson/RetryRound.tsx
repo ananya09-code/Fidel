@@ -1,12 +1,14 @@
 import { useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, X } from "lucide-react";
-import { topicLabel } from "@/components/homepage-ui/labels";
 import { answerRetry, retryFinished, startRetryRound } from "@/lib/pass-mark";
 import { playFeedbackSound } from "@/lib/feedback-sounds";
 import { playFeedbackHaptic } from "@/lib/feedback-haptics";
 import type { FlashcardWord } from "./Flashcard";
 import { choiceOptions, shuffleExercise } from "./exercise-plan";
 import { TeacherFeedback } from "./TeacherFeedback";
+import { t } from "@/i18n/translate";
+import { topicText } from "@/i18n/labels";
+import { MeaningOrder } from "@/i18n/parts";
 
 type RetryRoundProps = {
   missedWords: FlashcardWord[];
@@ -81,33 +83,33 @@ export function RetryRound({ missedWords, choicePool, category, soundEnabled, so
 
   // Same layout as a normal practice question, so retrying feels like practice.
   return <div className="fidel-study">
-    <header className="study-header"><button type="button" className="study-text-button" disabled={saving} onClick={onExit}><ArrowLeft size={18} aria-hidden="true" />Back to results</button><span>{topicLabel(category)}</span></header>
-    <div className="study-progress-label"><h1>Find the matching word</h1><span>{fixed} of {total}</span></div>
-    <progress className="study-progress" value={fixed} max={total} aria-label="Missed words fixed" />
+    <header className="study-header"><button type="button" className="study-text-button" disabled={saving} onClick={onExit}><ArrowLeft size={18} aria-hidden="true" />{t("Back to results")}</button><span>{topicText(category)}</span></header>
+    <div className="study-progress-label"><h1>{t("Find the matching word")}</h1><span>{t("{fixed} of {count}", { fixed, count: total })}</span></div>
+    <progress className="study-progress" value={fixed} max={total} aria-label={t("Missed words fixed")} />
     <div className="study-feedback-space" aria-live="polite" aria-atomic="true">
       {answered && <TeacherFeedback event={{ id: `${word.id}-${round.turn}`, outcome: correct ? "correct" : "incorrect", turn: round.turn }}>
         <p>{word.meaning} — <strong>{word.word}</strong></p>
-        <p lang="am">{word.amharic ?? "Amharic translation unavailable"}</p>
+        <p lang="am">{word.amharic ?? t("Amharic translation unavailable")}</p>
       </TeacherFeedback>}
     </div>
-    <section className="study-question" aria-label="Word to translate">
-      <dl className="study-translations"><div><dt>English</dt><dd>{word.meaning}</dd></div><div><dt>Amharic</dt><dd lang="am">{word.amharic ?? "Translation unavailable"}</dd></div></dl>
+    <section className="study-question" aria-label={t("Word to translate")}>
+      <dl className="study-translations"><MeaningOrder amharic={word.amharic}><div><dt>{t("English")}</dt><dd>{word.meaning}</dd></div><div><dt>{t("Amharic")}</dt><dd lang="am">{word.amharic ?? t("Translation unavailable")}</dd></div></MeaningOrder></dl>
     </section>
-    <div className="study-options" role="group" aria-label="Choose the matching word">
+    <div className="study-options" role="group" aria-label={t("Choose the matching word")}>
       {options.map((option, index) => {
         const isCorrect = option.id === word.id;
         const isSelected = selectedId === option.id;
         const status = answered && isCorrect ? " is-correct" : answered && isSelected ? " is-incorrect" : "";
         return <button type="button" key={option.id} disabled={answered} onClick={() => choose(option.id)} className={"study-option" + status}>
           <span className="study-option-letter">{String.fromCharCode(65 + index)}</span><span>{option.word}</span>
-          {answered && isCorrect && <Check size={20} aria-label="Correct answer" />}
-          {answered && isSelected && !isCorrect && <X size={20} aria-label="Incorrect answer" />}
+          {answered && isCorrect && <Check size={20} aria-label={t("Correct answer")} />}
+          {answered && isSelected && !isCorrect && <X size={20} aria-label={t("Incorrect answer")} />}
         </button>;
       })}
     </div>
     <div className="study-practice-actions">
-      <span className="study-save-status" role="status">{error ? "Couldn’t save. Try again." : saving ? "Saving…" : ""}</span>
-      <button type="button" className="study-primary" disabled={!answered || saving} onClick={next}>{round.queue.length === 1 && correct ? "See my results" : "Continue"}<ArrowRight size={18} aria-hidden="true" /></button>
+      <span className="study-save-status" role="status">{error ? t("Couldn’t save. Try again.") : saving ? t("Saving…") : ""}</span>
+      <button type="button" className="study-primary" disabled={!answered || saving} onClick={next}>{round.queue.length === 1 && correct ? t("See my results") : t("Continue")}<ArrowRight size={18} aria-hidden="true" /></button>
     </div>
   </div>;
 }

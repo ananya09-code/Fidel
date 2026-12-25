@@ -21,7 +21,11 @@ import { PreferenceThemeSync, ThemeProvider } from "@/components/theme/ThemeProv
 import { themeInitScript } from "@/lib/theme";
 import { defaultSeoMeta, sessionHintScript } from "@/lib/seo";
 
+import { clerkAmharic } from "@/i18n/clerk-am";
+import "@/i18n/app-language";
 import "../styles.css";
+import { currentLanguage, t } from "@/i18n/translate";
+import { AccountLanguageSync } from "@/components/language/AccountLanguageSync";
 
 export const Route = createRootRoute({
   head: () => ({
@@ -43,8 +47,8 @@ export const Route = createRootRoute({
   }),
   component: RootComponent,
   pendingComponent: AuthLoading,
-  notFoundComponent: () => <main className="app-standalone"><span className="app-standalone-noel" aria-hidden="true"><NoelGuide step={4} /></span><h1>That page wandered off.</h1><p>Let’s find your way back.</p><Link to="/" className="app-primary">Back to Fidel</Link></main>,
-  errorComponent: ({ reset }) => <main className="app-standalone"><h1>A small pause.</h1><PageState kind="error" title="We couldn’t open this page" description="Please try again." actionLabel="Try again" onAction={reset} /><Link to="/" className="app-text-link">Back to Fidel</Link></main>,
+  notFoundComponent: () => <main className="app-standalone"><span className="app-standalone-noel" aria-hidden="true"><NoelGuide step={4} /></span><h1>{t("That page wandered off.")}</h1><p>{t("Let’s find your way back.")}</p><Link to="/" className="app-primary">{t("Back to Fidel")}</Link></main>,
+  errorComponent: ({ reset }) => <main className="app-standalone"><h1>{t("A small pause.")}</h1><PageState kind="error" title={t("We couldn’t open this page")} description={t("Please try again.")} actionLabel={t("Try again")} onAction={reset} /><Link to="/" className="app-text-link">{t("Back to Fidel")}</Link></main>,
 });
 
 function RootComponent() {
@@ -66,8 +70,10 @@ function RootComponent() {
       ? publishableKey
       : null;
 
+  const clerkText = currentLanguage() === "am" ? clerkAmharic : {};
+
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang={currentLanguage()} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <script dangerouslySetInnerHTML={{ __html: sessionHintScript }} />
@@ -77,12 +83,14 @@ function RootComponent() {
       <body>
         {clerkKey ? (
           <ClerkProvider publishableKey={clerkKey} localization={{
-            signIn: { start: { title: "Welcome back.", subtitle: "Sign in to continue learning." } },
-            signUp: { start: { title: "Begin with a hello.", subtitle: "Create your Fidel account." } },
+            ...clerkText,
+            signIn: { ...clerkText.signIn, start: { ...clerkText.signIn?.start, title: t("Welcome back."), subtitle: t("Sign in to continue learning.") } },
+            signUp: { ...clerkText.signUp, start: { ...clerkText.signUp?.start, title: t("Begin with a hello."), subtitle: t("Create your Fidel account.") } },
           }}>
             <QueryClientProvider client={queryClient}>
               <ThemeProvider>
                 <PreferenceThemeSync />
+                <AccountLanguageSync />
                 <Analytics />
                 <InstallFidelProvider><Outlet /></InstallFidelProvider>
               </ThemeProvider>
@@ -100,5 +108,5 @@ function RootComponent() {
 }
 
 function MissingClerkConfig() {
-  return <main className="app-standalone"><FidelTeacherMark className="auth-wait-teacher" /><h1>Fidel needs a moment of setup.</h1><PageState kind="error" title="Sign-in is not configured" description="Add the Clerk publishable key to the web environment, then restart the app." /></main>;
+  return <main className="app-standalone"><FidelTeacherMark className="auth-wait-teacher" /><h1>{t("Fidel needs a moment of setup.")}</h1><PageState kind="error" title={t("Sign-in is not configured")} description={t("Add the Clerk publishable key to the web environment, then restart the app.")} /></main>;
 }

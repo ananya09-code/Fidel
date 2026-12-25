@@ -6,6 +6,7 @@ import { encouragementFor, type EncouragementEvent } from "../../../web/src/comp
 import { Character } from "../shared/Character";
 import { useReducedLessonMotion } from "../shared/lesson-motion";
 import { grow, Icon, Label, row, usePalette } from "../ui";
+import { t } from "../i18n/translate";
 
 const teacherHead = require("../../assets/ui/teacher-head.png");
 const teacherBody = require("../../assets/ui/teacher-body.png");
@@ -23,13 +24,15 @@ export function TeacherFeedback({ event, children, companion, role, animate = tr
   const check = useAnimatedValue(1);
   const whisk = useAnimatedValue(1);
   const book = useAnimatedValue(1);
-  const message = encouragementFor(event);
+  const copy = encouragementFor(event);
+  const message = { tone: copy.tone, text: t(copy.text),
+    title: copy.tone === "streak" ? t("{count} right in a row!", { count: event.streak ?? 0 }) : t(copy.title) };
   const missed = event.outcome === "incorrect" || event.outcome === "retry";
   const positive = !missed && event.outcome !== "ready";
   const streak = message.tone === "streak";
   const accent = missed ? color.error : positive ? color.success : color.line;
   const background = missed ? color.errorBg : positive ? color.dark ? "#23382a" : "#eaf3ec" : color.panel;
-  const label = missed ? "Not quite" : event.outcome === "recovered" ? "Pair found" : event.outcome === "complete" ? "Round complete" : "Correct";
+  const label = missed ? t("Not quite") : event.outcome === "recovered" ? t("Pair found") : event.outcome === "complete" ? t("Round complete") : t("Correct");
   const width = compact ? 44 : companion ? 64 : 54;
   const height = compact ? 54 : companion ? 78 : 66;
 

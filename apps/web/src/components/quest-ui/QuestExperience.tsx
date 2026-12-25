@@ -21,6 +21,8 @@ import type {
 } from "@/lib/api/quests";
 import { QuestVillageMap } from "@/components/quest-ui/QuestVillageMap";
 import "./quest.css";
+import { currentLanguage, errorText, msg, t } from "@/i18n/translate";
+import { amharicLeads, courseName } from "@/i18n/labels";
 
 type Props = {
   overview: QuestOverview;
@@ -29,6 +31,8 @@ type Props = {
   onReply: (key: string, reply: QuestReply) => Promise<QuestReplyResult>;
   onRefresh: () => void;
 };
+// The "Find the missing words" link already says this one.
+const MISSING_WORDS_REASON = "Collect the required words in Learn or the dictionary.";
 const families = [
   "ሀሁሂሃሄህሆ",
   "ለሉሊላሌልሎ",
@@ -103,7 +107,7 @@ export function QuestExperience({
       .find((answer) => answer.step_id === "name")?.text ??
     state?.answers.find((answer) => answer.step_id === "name")?.text ??
     "";
-  const prompt = (text: string) => text.replaceAll("{name}", ownName);
+  const prompt = (text: string) => t(text).replaceAll("{name}", ownName);
   const next =
     overview.quests.find((q) => !q.state?.completed) ??
     overview.quests[overview.quests.length - 1];
@@ -132,9 +136,7 @@ export function QuestExperience({
       setName("");
     } catch (error) {
       setError(
-        error instanceof Error
-          ? error.message
-          : "Couldn’t open this conversation. Try again.",
+        errorText(error, "Couldn’t open this conversation. Try again."),
       );
     } finally {
       busy.current = false;
@@ -167,14 +169,12 @@ export function QuestExperience({
         setName("");
         setHint(false);
       } else {
-        setFeedback(result.feedback ?? "Hmm? Let’s try that together.");
+        setFeedback(t(result.feedback ?? msg("Hmm? Let’s try that together.")));
         setHint(true);
       }
     } catch (error) {
       setError(
-        error instanceof Error
-          ? error.message
-          : "Your reply wasn’t saved. Try again.",
+        errorText(error, "Your reply wasn’t saved. Try again."),
       );
     } finally {
       busy.current = false;
@@ -200,11 +200,11 @@ export function QuestExperience({
     audio.current?.pause();
     const player = new Audio(word.audio_url);
     audio.current = player;
-    player.onerror = () => setError("That recording couldn’t play. Try again.");
+    player.onerror = () => setError(t("That recording couldn’t play. Try again."));
     try {
       await player.play();
     } catch {
-      setError("That recording couldn’t play. Try again.");
+      setError(t("That recording couldn’t play. Try again."));
     }
   }
 
@@ -214,15 +214,14 @@ export function QuestExperience({
         <div>
           <Link to="/Learn" className="quest-back">
             <ArrowLeft size={15} />
-            Back to Learn
+            {t("Back to Learn")}
           </Link>
-          <h1>
-            Fidel Quest<span>.</span>
+          <h1 data-guide-target="Quest">
+            {t("Fidel Quest")}<span>.</span>
           </h1>
-          <p>A few words. A new place to belong.</p>
         </div>
         <label className="quest-language">
-          Your adventure language
+          {t("Your adventure language")}
           <select
             value={language}
             disabled={pending}
@@ -232,42 +231,29 @@ export function QuestExperience({
           >
             {Object.entries(learningLanguages).map(([key, value]) => (
               <option key={key} value={key}>
-                {value.name} · {value.nativeName}
+                {currentLanguage() === "am" || courseName(key as LearningLanguage) === value.nativeName ? courseName(key as LearningLanguage) : `${courseName(key as LearningLanguage)} · ${value.nativeName}`}
               </option>
             ))}
           </select>
         </label>
       </header>
-      <p className="quest-preview">
-        Five little adventures · Your conversations are saved as you go.
-      </p>
       {error && (
         <PageState
           compact
           kind="error"
-          title="Something needs another try"
+          title={t("Something needs another try")}
           description={error}
-          actionLabel={chatting ? "Back to village" : "Reload quests"}
+          actionLabel={chatting ? t("Back to village") : t("Reload quests")}
           onAction={chatting ? leave : onRefresh}
         />
       )}
       <div className={`quest-layout${chatting ? " is-chatting" : ""}`}>
         <div className="quest-play-area">
           {!chatting ? (
-            <section className="quest-world" aria-labelledby="quest-map-title">
-              <div className="quest-world-heading" data-guide-target="Quest">
-                <div>
-                  <h2 id="quest-map-title">
-                    A village of little conversations
-                  </h2>
-                  <p>
-                    Follow the path. Knock on a door. Let your words take you
-                    inside.
-                  </p>
-                </div>
+            <section className="quest-world" aria-label={t("Village map")}>
+              <div className="quest-world-heading">
                 <span>
-                  {overview.quests.filter((q) => q.state?.completed).length} /{" "}
-                  {overview.quests.length} visited
+                  {t("{count} / {count2} visited", { count: overview.quests.filter((q) => q.state?.completed).length, count2: overview.quests.length })}
                 </span>
               </div>
               <QuestVillageMap
@@ -276,15 +262,11 @@ export function QuestExperience({
                 onEnter={(quest) => void enter(quest)}
                 disabled={pending}
               />
-              <p className="quest-map-note">
-                Each door opens with the previous conversation and its collected
-                words. Words awaiting approved audio stay locked.
-              </p>
               {pending && (
                 <PageState
                   compact
                   kind="loading"
-                  title="Opening your conversation"
+                  title={t("Opening your conversation")}
                 />
               )}
             </section>
@@ -300,7 +282,7 @@ export function QuestExperience({
                   disabled={pending}
                   className="quest-return quest-text-button"
                   onClick={leave}
-                  aria-label="Back to the village"
+                  aria-label={t("Back to the village")}
                 >
                   <ArrowLeft size={18} />
                 </button>
@@ -312,7 +294,7 @@ export function QuestExperience({
                 />
                 <div>
                   <strong>{character.name}</strong>
-                  <span>{item!.title}</span>
+                  <span>{t(item!.title)}</span>
                 </div>
                 <span>
                   {state!.step_index} / {item!.steps.length}
@@ -323,7 +305,7 @@ export function QuestExperience({
                   className="quest-progress"
                   value={state!.step_index}
                   max={item!.steps.length}
-                  aria-label="Conversation progress"
+                  aria-label={t("Conversation progress")}
                 />
                 <div className="quest-chat-stage">
                   <div className="quest-chat-character" aria-hidden="true">
@@ -333,12 +315,11 @@ export function QuestExperience({
                       width="144"
                       height="180"
                     />
-                    <span>{character.name}</span>
                   </div>
                   <div
                     className="quest-chat-log"
                     role="log"
-                    aria-label="Conversation history"
+                    aria-label={t("Conversation history")}
                     aria-live="polite"
                     aria-relevant="additions"
                   >
@@ -352,9 +333,9 @@ export function QuestExperience({
                           )}
                         </p>
                         <p className="quest-your-reply">
-                          <span>You</span>
+                          <span>{t("You")}</span>
                           <b lang={language}>{answer.text}</b>
-                          <Check size={14} aria-label="Saved" />
+                          <Check size={14} aria-label={t("Saved")} />
                         </p>
                       </div>
                     ))}
@@ -366,7 +347,7 @@ export function QuestExperience({
                     >
                       {step
                         ? prompt(step.prompt)
-                        : "A little conversation, a new connection. Come back any time."}
+                        : t("A little conversation, a new connection. Come back any time.")}
                     </h2>
                     {feedback && (
                       <p className="quest-chat-gentle" role="status">
@@ -378,13 +359,13 @@ export function QuestExperience({
                 </div>
                 {state!.completed ? (
                   <div className="quest-ending">
-                    <p>Conversation completed and saved.</p>
+                    <p>{t("Conversation completed and saved.")}</p>
                     <button
                       className="quest-primary"
                       type="button"
                       onClick={leave}
                     >
-                      Back to the village
+                      {t("Back to the village")}
                       <ArrowRight size={16} />
                     </button>
                   </div>
@@ -399,9 +380,9 @@ export function QuestExperience({
                     {step?.kind === "name" ? (
                       <>
                         <label htmlFor="quest-answer">
-                          Your name in {language === "om" ? "Qubee" : "fidel"}
+                          {language === "om" ? t("Your name in Qubee") : t("Your name in fidel")}
                         </label>
-                        <p>Your own spelling is welcome.</p>
+                        <p>{t("Your own spelling is welcome.")}</p>
                         <div className="quest-input-row">
                           <input
                             id="quest-answer"
@@ -423,15 +404,15 @@ export function QuestExperience({
                             className="quest-primary"
                             disabled={pending || !name.trim()}
                           >
-                            Reply
+                            {t("Reply")}
                             <ArrowRight size={16} />
                           </button>
                         </div>
                         {language !== "om" && (
                           <details className="quest-keyboard">
-                            <summary>Fidel character keyboard</summary>
+                            <summary>{t("Fidel character keyboard")}</summary>
                             <label htmlFor="quest-family">
-                              Choose a letter family
+                              {t("Choose a letter family")}
                             </label>
                             <select
                               id="quest-family"
@@ -449,7 +430,7 @@ export function QuestExperience({
                                   type="button"
                                   disabled={pending}
                                   onClick={() => insert(letter)}
-                                  aria-label={`Insert ${letter}`}
+                                  aria-label={t("Insert {letter}", { letter })}
                                 >
                                   {letter}
                                 </button>
@@ -460,7 +441,7 @@ export function QuestExperience({
                               className="quest-text-button"
                               onClick={() => insert(" ")}
                             >
-                              Insert a space
+                              {t("Insert a space")}
                             </button>
                           </details>
                         )}
@@ -468,14 +449,12 @@ export function QuestExperience({
                     ) : (
                       <>
                         <p className="quest-choice-label">
-                          Reply from your word bank · {overview.bank.length}{" "}
-                          words
+                          {t("Reply from your word bank · {count} words", { count: overview.bank.length })}
                         </p>
-                        <p>Choose a collected word. No typing needed.</p>
                         <div
                           className="quest-reply-choices"
                           role="group"
-                          aria-label="Choose your reply"
+                          aria-label={t("Choose your reply")}
                         >
                           {overview.bank.slice(0, limit).map((word) => (
                             <button
@@ -500,7 +479,7 @@ export function QuestExperience({
                               className="quest-secondary"
                               onClick={() => setLimit((n) => n + 12)}
                             >
-                              More bank words
+                              {t("More bank words")}
                             </button>
                           )}
                         </div>
@@ -510,7 +489,7 @@ export function QuestExperience({
                             className="quest-text-button"
                             onClick={() => setHint((v) => !v)}
                           >
-                            A little hint
+                            {t("A little hint")}
                             <ChevronRight size={14} />
                           </button>
                           {hint && (
@@ -535,7 +514,7 @@ export function QuestExperience({
                       <PageState
                         compact
                         kind="loading"
-                        title="Saving your reply"
+                        title={t("Saving your reply")}
                       />
                     )}
                   </form>
@@ -547,27 +526,24 @@ export function QuestExperience({
         {!chatting && (
           <aside
             className="quest-notebook"
-            aria-label="Your journey and word bank"
+            aria-label={t("Your journey and word bank")}
           >
             <section className="quest-trail quest-journal">
               <header className="quest-journal-header">
                 <img src={nextCharacter.image} alt="" width="42" height="54" />
                 <div>
-                  <span>A note from {nextCharacter.name}</span>
                   <h2>
                     {next.state?.completed
-                      ? "You know your way around."
-                      : next.title}
+                      ? t("You know your way around.")
+                      : t(next.title)}
                   </h2>
                 </div>
               </header>
-              <p>{next.description}</p>
               <details className="quest-packing-list" open>
                 <summary>
-                  <span>Pack for this conversation</span>
+                  <span>{t("Pack for this conversation")}</span>
                   <span>
-                    {next.required.length - next.missing_words.length} /{" "}
-                    {next.required.length} words
+                    {t("{count} / {count2} words", { count: next.required.length - next.missing_words.length, count2: next.required.length })}
                     <ChevronRight size={15} />
                   </span>
                 </summary>
@@ -583,9 +559,9 @@ export function QuestExperience({
                       <div>
                         <strong lang={language}>{word.text}</strong>
                         <small>
-                          {word.english} · <span lang="am">{word.amharic}</span>
+                          <MeaningLine english={word.english} amharic={word.amharic} />
                           {next.unavailable_words.includes(word.key)
-                            ? " · Audio pending"
+                            ? ` · ${t("Audio pending")}`
                             : ""}
                         </small>
                       </div>
@@ -598,9 +574,9 @@ export function QuestExperience({
                   ))}
                 </ul>
               </details>
-              {next.reasons.map((reason) => (
+              {next.reasons.filter((reason) => reason !== MISSING_WORDS_REASON).map((reason) => (
                 <p className="quest-journal-footnote" key={reason}>
-                  {reason}
+                  {t(reason)}
                 </p>
               ))}
               <button
@@ -610,10 +586,10 @@ export function QuestExperience({
                 onClick={() => void enter(next)}
               >
                 {next.state?.completed
-                  ? "Revisit conversation"
+                  ? t("Revisit conversation")
                   : next.state
-                    ? "Continue conversation"
-                    : "Start conversation"}
+                    ? t("Continue conversation")
+                    : t("Start conversation")}
                 <ArrowRight size={16} />
               </button>
               {next.missing_words.length > 0 && (
@@ -622,23 +598,22 @@ export function QuestExperience({
                   to="/dictionary"
                   search={{ category: undefined }}
                 >
-                  Find the missing words
+                  {t("Find the missing words")}
                   <ArrowRight size={14} />
                 </Link>
               )}
             </section>
             <section className="quest-bank quest-pouch">
               <header>
-                <h2>Words in your pouch</h2>
-                <span>{overview.bank.length} collected</span>
+                <h2>{t("Words in your pouch")}</h2>
+                <span>{t("{count} collected", { count: overview.bank.length })}</span>
               </header>
-              <p>Tap a word to unpack its meaning and hear it.</p>
               {overview.bank.length === 0 ? (
                 <PageState
                   compact
                   kind="empty"
-                  title="Room for your first word"
-                  description="Collect a word in Learn or the dictionary, then return."
+                  title={t("Room for your first word")}
+                  description={t("Collect a word in Learn or the dictionary, then return.")}
                 />
               ) : (
                 <>
@@ -650,7 +625,7 @@ export function QuestExperience({
                   />
                   {overview.bank.length > 8 && (
                     <details className="quest-bank-more">
-                      <summary>Unpack all {overview.bank.length} words</summary>
+                      <summary>{t("Unpack all {count} words", { count: overview.bank.length })}</summary>
                       <Pouch
                         words={overview.bank.slice(8)}
                         language={language}
@@ -673,13 +648,13 @@ export function QuestExperience({
                       {inspectedWord.audio_url ? (
                         <button
                           className="quest-audio"
-                          aria-label={`Listen to ${inspectedWord.text}`}
+                          aria-label={t("Listen to {text}", { text: inspectedWord.text })}
                           onClick={() => void play(inspectedWord)}
                         >
                           <Volume2 size={18} />
                         </button>
                       ) : (
-                        <small>No approved recording yet</small>
+                        <small>{t("No approved recording yet")}</small>
                       )}
                     </div>
                   )}
@@ -691,6 +666,12 @@ export function QuestExperience({
       </div>
     </div>
   );
+}
+
+function MeaningLine({ english, amharic }: { english: string; amharic: string | null }) {
+  return amharicLeads(amharic)
+    ? <><span lang="am">{amharic}</span> · {english}</>
+    : <>{english} · <span lang="am">{amharic ?? "የአማርኛ ትርጉም የለም"}</span></>;
 }
 
 function Pouch({
@@ -715,8 +696,7 @@ function Pouch({
           >
             <span lang={language}>{word.text}</span>
             <small>
-              {word.meaning} ·{" "}
-              <span lang="am">{word.amharic ?? "የአማርኛ ትርጉም የለም"}</span>
+              <MeaningLine english={word.meaning} amharic={word.amharic} />
             </small>
           </button>
         </li>

@@ -25,6 +25,7 @@ import {
 } from "@/lib/api/learning";
 import { learningLanguageCodes, type LearningLanguage } from "@/lib/languages";
 import { reviewDeckKey } from "@/hooks/use-review-deck";
+import { errorText, t } from "@/i18n/translate";
 
 export const Route = createFileRoute("/_app/Learn/$lessonId")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -146,23 +147,23 @@ function LessonPage() {
   }
 
   if ((lesson.isPending && !progress.isError) || savedProgress.isPending || progress.isPending) {
-    return <PageState kind="loading" title="Preparing your lesson" />;
+    return <PageState kind="loading" title={t("Preparing your lesson")} />;
   }
 
   if (lesson.isError || savedProgress.isError || progress.isError) {
     const error = lesson.error ?? savedProgress.error ?? progress.error;
-    return <PageState kind="error" title="Couldn't load your lesson" description={error instanceof Error ? error.message : "Something went wrong while loading the lesson."} actionLabel="Try again" onAction={() => { void lesson.refetch(); void savedProgress.refetch(); void progress.refetch(); }} />;
+    return <PageState kind="error" title={t("Couldn't load your lesson")} description={errorText(error, "Something went wrong while loading the lesson.")} actionLabel={t("Try again")} onAction={() => { void lesson.refetch(); void savedProgress.refetch(); void progress.refetch(); }} />;
   }
 
   if (attempt?.stage === "practice" && choices.isPending) {
-    return <PageState kind="loading" title="Preparing your practice" />;
+    return <PageState kind="loading" title={t("Preparing your practice")} />;
   }
   if (attempt?.stage === "practice" && choices.isError) {
-    return <PageState kind="error" title="Couldn't load practice choices" description={choices.error instanceof Error ? choices.error.message : "Please try again."} actionLabel="Try again" onAction={() => { void choices.refetch(); }} />;
+    return <PageState kind="error" title={t("Couldn't load practice choices")} description={errorText(choices.error, "Please try again.")} actionLabel={t("Try again")} onAction={() => { void choices.refetch(); }} />;
   }
 
   if (!lesson.data || lesson.data.words.length === 0) {
-    return <PageState kind="empty" title="No words available yet" description="This lesson doesn't have any approved vocabulary words yet." actionLabel="Back to learning" onAction={goBack} />;
+    return <PageState kind="empty" title={t("No words available yet")} description={t("This lesson doesn't have any approved vocabulary words yet.")} actionLabel={t("Back to learning")} onAction={goBack} />;
   }
 
   const practicedIds = new Set(progress.data?.practiced_word_ids_by_lesson[lessonId] ?? []);
@@ -181,7 +182,7 @@ function LessonPage() {
       id: item.id,
       word: item.text,
       transliteration: item.transliteration,
-      meaning: item.meaning ?? english?.meaning ?? item.translations[0]?.meaning ?? "Meaning not available yet",
+      meaning: item.meaning ?? english?.meaning ?? item.translations[0]?.meaning ?? t("Meaning not available yet"),
       amharic: amharic?.meaning ?? null,
       example: english?.context_note ?? null,
       audioUrl: item.audio?.available ? item.audio.url ?? null : null,

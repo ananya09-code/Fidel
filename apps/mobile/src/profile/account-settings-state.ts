@@ -1,4 +1,5 @@
 import type { UserPreferences } from "@/lib/api/preferences";
+import { msg } from "../i18n/translate.ts";
 
 export function settingsDraft(prefs: UserPreferences) {
   const { learning_language, interface_language, proficiency_level, daily_goal_words, reminders_enabled, quiz_notifications_enabled,
@@ -23,12 +24,12 @@ export function canAdvanceSetup(step: number, choices: Pick<SetupPreferences, "p
 
 // Same wording as onboarding, so a learner sees one name for their level everywhere.
 export const proficiencyOptions = {
-  beginner: "Complete beginner", some: "I know a little", conversational: "I can have simple conversations", improving: "I want to improve",
+  beginner: msg("Complete beginner"), some: msg("I know a little"), conversational: msg("I can have simple conversations"), improving: msg("I want to improve"),
 } as const satisfies Record<NonNullable<UserPreferences["proficiency_level"]>, string>;
 
 /** Short level names for the value column of a settings row. */
 export const proficiencyShort = {
-  beginner: "Beginner", some: "A little", conversational: "Conversational", improving: "Improving",
+  beginner: msg("Beginner"), some: msg("A little"), conversational: msg("Conversational"), improving: msg("Improving"),
 } as const satisfies Record<NonNullable<UserPreferences["proficiency_level"]>, string>;
 
 export function hasReminders(settings: AccountSettingsDraft) {

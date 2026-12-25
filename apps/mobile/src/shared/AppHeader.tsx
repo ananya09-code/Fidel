@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 import { grow, Icon, Press, row, Teacher, usePalette } from "../ui";
+import { t } from "../i18n/translate";
 
 /**
  * The learner app bar: the Fidel mark and the bell. The bell opens the notifications page and shows a
@@ -12,12 +13,12 @@ export function AppHeader({ onHome, onNotifications, unread = false }: {
 }) {
   const color = usePalette();
   return <View style={[row, styles.bar]}>
-    <Press label="Fidel home" onPress={onHome} style={[row, styles.wordmark]}>
+    <Press label={t("Fidel home")} onPress={onHome} style={[row, styles.wordmark]}>
       <Teacher size={27} />
       <Text style={[styles.wordmarkText, { color: color.ink }]}>Fidel<Text style={{ color: color.gold }}>.</Text></Text>
     </Press>
     <View style={grow} />
-    <Press label={unread ? "Notifications, new reminders" : "Notifications"} onPress={onNotifications} style={styles.iconButton}>
+    <Press label={unread ? t("Notifications, new reminders") : t("Notifications")} onPress={onNotifications} style={styles.iconButton}>
       <Icon name="bell" size={21} />
       {unread && <View style={[styles.dot, { backgroundColor: color.gold, borderColor: color.frame }]} />}
     </Press>

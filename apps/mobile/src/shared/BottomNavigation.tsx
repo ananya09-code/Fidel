@@ -2,11 +2,12 @@ import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { AccessibilityInfo, Animated, Easing, StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Icon, Label, Press, usePalette, type IconName } from "../ui";
+import { msg, t } from "../i18n/translate";
 
 // [destination, icon, short label shown under the icon]
 const destinations = [
-  ["Home", "home", "Home"], ["Learn", "learn", "Learn"], ["Review", "review", "Review"],
-  ["Dictionary", "search", "Words"], ["Profile", "profile", "Me"],
+  ["Home", "home", msg("Home")], ["Learn", "learn", msg("Learn")], ["Review", "review", msg("Review")],
+  ["Dictionary", "search", msg("Words")], ["Profile", "profile", msg("Me")],
 ] as const satisfies ReadonlyArray<readonly [string, IconName, string]>;
 
 export type BottomTab = typeof destinations[number][0];
@@ -57,7 +58,7 @@ export function BottomNavigation({ active, onSelect, onLayout }: {
 
   return <SafeAreaView edges={["bottom"]} onLayout={onLayout}
     style={[styles.footer, { backgroundColor: color.panel, borderColor: color.line }]}>
-    <View accessibilityRole="tablist" accessibilityLabel="Main navigation" style={styles.tabs}
+    <View accessibilityRole="tablist" accessibilityLabel={t("Main navigation")} style={styles.tabs}
       onLayout={(event) => setWidth(event.nativeEvent.layout.width - 12)}>
       {width > 0 && <Animated.View pointerEvents="none" style={[styles.pill, { backgroundColor: color.gold, transform: [{ translateX: left }] }]} />}
       {destinations.map(([name, icon, title], at) => <Tab key={name} name={name} icon={icon} title={title} selected={at === index}
@@ -81,11 +82,11 @@ function Tab({ name, icon, title, selected, reduced, onPress }: { name: BottomTa
     motion.start();
     return () => motion.stop();
   }, [lift, reduced, selected]);
-  return <View ref={box} onLayout={measure} style={styles.tabBox}><Press tab selected={selected} label={title} onPress={onPress} style={styles.tab}>
+  return <View ref={box} onLayout={measure} style={styles.tabBox}><Press tab selected={selected} label={t(title)} onPress={onPress} style={styles.tab}>
     <Animated.View style={[styles.iconSlot, { transform: [{ scale: lift.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] }) }] }]}>
       <Icon name={icon} size={21} tint={selected ? color.goldInk : color.muted} />
     </Animated.View>
-    <Label size={12} strong={selected} muted={!selected} style={styles.label}>{title}</Label>
+    <Label size={12} strong={selected} muted={!selected} style={styles.label}>{t(title)}</Label>
   </Press></View>;
 }
 

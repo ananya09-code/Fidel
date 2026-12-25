@@ -1,6 +1,8 @@
+import { msg, t } from "../i18n/translate.ts";
+
 /** Pure scheduling rules for the full-screen alarm. Weekday bits: Monday = 1 ... Sunday = 64. */
 
-export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
+export const WEEKDAYS = [msg("Mon"), msg("Tue"), msg("Wed"), msg("Thu"), msg("Fri"), msg("Sat"), msg("Sun")] as const;
 export const EVERY_DAY = 127;
 
 /** Monday-first index (0..6) of a date in the device's time zone. */
@@ -43,9 +45,9 @@ export function planAlarms(mask: number, time: string, now: Date, skipToday = fa
 }
 
 export function daysLabel(mask: number): string {
-  if (mask === EVERY_DAY) return "Every day";
-  if (mask === 31) return "Weekdays";
-  if (mask === 96) return "Weekends";
-  if (mask === 0) return "No days";
-  return WEEKDAYS.filter((_, index) => ringsOn(mask, index)).join(", ");
+  if (mask === EVERY_DAY) return t("Every day");
+  if (mask === 31) return t("Weekdays");
+  if (mask === 96) return t("Weekends");
+  if (mask === 0) return t("No days");
+  return WEEKDAYS.filter((_, index) => ringsOn(mask, index)).map((day) => t(day)).join(", ");
 }

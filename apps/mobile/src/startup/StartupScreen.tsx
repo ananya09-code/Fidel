@@ -3,24 +3,25 @@ import { Animated, Easing, ScrollView, StyleSheet, Text, View, useAnimatedValue 
 import { useReducedLessonMotion } from "../shared/lesson-motion";
 import { startupSlowMs, startupTimeoutMs, type StartupIssue } from "./startup-state";
 import { Button, grow, Label, Press, row, Teacher, usePalette } from "../ui";
+import { errorText, msg, t } from "../i18n/translate";
 
 type StartupState = "loading" | "slow" | "configuration" | StartupIssue;
 type StartupPhase = "opening" | "account" | "setup";
 
 const startupCopy = {
-  opening: { title: "Opening Fidel", detail: "Getting your next page ready." },
-  account: { title: "Checking your account", detail: "We’ll pick up where you left off." },
-  setup: { title: "Getting your plan ready", detail: "We’re loading your language and preferences." },
+  opening: { title: msg("Opening Fidel"), detail: msg("Getting your next page ready.") },
+  account: { title: msg("Checking your account"), detail: msg("We’ll pick up where you left off.") },
+  setup: { title: msg("Getting your plan ready"), detail: msg("We’re loading your language and preferences.") },
 } satisfies Record<StartupPhase, { title: string; detail: string }>;
 
 const stateCopy = {
-  slow: { title: "Taking a little longer", detail: "Fidel is still connecting. We’ll keep trying." },
-  offline: { title: "You’re offline", detail: "Reconnect to Wi-Fi or mobile data, then try again." },
-  connection: { title: "Couldn’t connect", detail: "Check your connection and try again." },
-  timeout: { title: "Fidel took too long", detail: "Try again to finish opening the app." },
-  "session-expired": { title: "Sign in again", detail: "Your session expired. Sign in to get back to your learning plan." },
-  error: { title: "Fidel couldn’t get ready", detail: "Try again in a moment. Your saved progress is in your account." },
-  configuration: { title: "This build can’t sign in yet", detail: "You can keep learning on the Fidel website." },
+  slow: { title: msg("Taking a little longer"), detail: msg("Fidel is still connecting. We’ll keep trying.") },
+  offline: { title: msg("You’re offline"), detail: msg("Reconnect to Wi-Fi or mobile data, then try again.") },
+  connection: { title: msg("Couldn’t connect"), detail: msg("Check your connection and try again.") },
+  timeout: { title: msg("Fidel took too long"), detail: msg("Try again to finish opening the app.") },
+  "session-expired": { title: msg("Sign in again"), detail: msg("Your session expired. Sign in to get back to your learning plan.") },
+  error: { title: msg("Fidel couldn’t get ready"), detail: msg("Try again in a moment. Your saved progress is in your account.") },
+  configuration: { title: msg("This build can’t sign in yet"), detail: msg("You can keep learning on the Fidel website.") },
 } satisfies Record<Exclude<StartupState, "loading">, { title: string; detail: string }>;
 
 // Matches the native splash (app.json): same background, same centred teacher mark, so launch feels continuous.
@@ -104,7 +105,7 @@ function LaunchMark({ fontsReady, reduced }: { fontsReady: boolean; reduced: boo
   </View>;
 }
 
-export function StartupScreen({ phase = "opening", state = "loading", onRetry, actionLabel = "Try again",
+export function StartupScreen({ phase = "opening", state = "loading", onRetry, actionLabel = t("Try again"),
   secondary, fontsReady = true, handleDeadline = false }: {
   phase?: StartupPhase;
   state?: StartupState;
@@ -124,6 +125,8 @@ export function StartupScreen({ phase = "opening", state = "loading", onRetry, a
   const visibleState = state !== "loading" || elapsed === "initial" ? state : elapsed;
   const waiting = visibleState === "loading" || visibleState === "slow";
   const copy = visibleState === "loading" ? startupCopy[phase] : stateCopy[visibleState];
+  const title = t(copy.title);
+  const detail = t(copy.detail);
 
   useEffect(() => {
     setElapsed("initial");
@@ -152,7 +155,7 @@ export function StartupScreen({ phase = "opening", state = "loading", onRetry, a
     try {
       await onRetry();
     } catch (error) {
-      setRetryError(error instanceof Error ? error.message : "Fidel couldn’t try again. Please wait a moment.");
+      setRetryError(errorText(error, "Fidel couldn’t try again. Please wait a moment."));
     } finally {
       retryInFlight.current = false;
       setRetrying(false);
@@ -164,15 +167,15 @@ export function StartupScreen({ phase = "opening", state = "loading", onRetry, a
     return <View style={[styles.launch, { backgroundColor: color.frame }]}>
       <LaunchMark fontsReady={fontsReady} reduced={reduced} />
       <View style={styles.launchFoot} accessibilityLiveRegion="polite">
-        <View accessibilityRole="progressbar" accessibilityLabel={copy.title} style={[styles.track, { backgroundColor: color.line }]}>
+        <View accessibilityRole="progressbar" accessibilityLabel={title} style={[styles.track, { backgroundColor: color.line }]}>
           {reduced ? <View style={[styles.bar, { backgroundColor: color.gold, width: trackWidth }]} /> :
             <Animated.View style={[styles.bar, { backgroundColor: color.gold, transform: [{
               translateX: motion.interpolate({ inputRange: [0, 1], outputRange: [-barWidth, trackWidth] }),
             }] }]} />}
         </View>
         {visibleState === "slow" && <View style={styles.slow}>
-          <Text style={[styles.slowTitle, { color: color.ink }, fontsReady && styles.sansBold]}>{copy.title}</Text>
-          <Text style={[styles.detail, { color: color.muted }, fontsReady && styles.sans]}>{copy.detail}</Text>
+          <Text style={[styles.slowTitle, { color: color.ink }, fontsReady && styles.sansBold]}>{title}</Text>
+          <Text style={[styles.detail, { color: color.muted }, fontsReady && styles.sans]}>{detail}</Text>
         </View>}
       </View>
     </View>;
@@ -182,8 +185,8 @@ export function StartupScreen({ phase = "opening", state = "loading", onRetry, a
     <View style={styles.center}>
       <Teacher size={64} />
       <View style={styles.copy} accessibilityLiveRegion="assertive" accessibilityRole="alert">
-        <Text accessibilityRole="header" style={[styles.title, { color: color.ink }, fontsReady && styles.serif]}>{copy.title}</Text>
-        <Text style={[styles.detail, { color: color.muted }, fontsReady && styles.sans]}>{copy.detail}</Text>
+        <Text accessibilityRole="header" style={[styles.title, { color: color.ink }, fontsReady && styles.serif]}>{title}</Text>
+        <Text style={[styles.detail, { color: color.muted }, fontsReady && styles.sans]}>{detail}</Text>
       </View>
       <View style={styles.actions}>
         {onRetry && <Button primary title={actionLabel} onPress={() => void retry()} busy={retrying} />}
@@ -201,7 +204,7 @@ export function StartupPreview({ onExit }: { onExit: () => void }) {
   const [state, setState] = useState<StartupState>("loading");
   return <View style={[grow, { backgroundColor: color.paper }]}>
     <StartupScreen state={state} phase="setup" onRetry={async () => setState("loading")}
-      actionLabel={state === "session-expired" ? "Sign in again" : "Try again"} />
+      actionLabel={state === "session-expired" ? t("Sign in again") : t("Try again")} />
     <View style={[styles.preview, { backgroundColor: color.frame, borderColor: color.line }]}>
       <View style={row}><Label size={12} muted style={grow}>Launch preview</Label>
         <Button title="Close preview" kind="quiet" onPress={onExit} /></View>

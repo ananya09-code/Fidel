@@ -16,6 +16,7 @@ import { DictionaryHeader } from "./DictionaryHeader";
 import { DictionaryFilters } from "./DictionaryFilters";
 import { FeaturedWord } from "./FeaturedWord";
 import { VocabularyList } from "./VocabularyList";
+import { errorText, t } from "@/i18n/translate";
 
 type DictionaryOverviewProps = {
   initialCategory?: string;
@@ -119,7 +120,7 @@ export function DictionaryOverview({
     audioPlayer.current = player;
     setAudioNotice(null);
     void player.play().catch(() => {
-      if (audioPlayer.current === player) setAudioNotice("Couldn’t play " + word.text + ". Try listening again.");
+      if (audioPlayer.current === player) setAudioNotice(t("Couldn’t play {word}. Try listening again.", { word: word.text }));
     });
   }
 
@@ -140,13 +141,13 @@ export function DictionaryOverview({
   const showFeatured = !loading && !failed && featuredWord && !query && !favoritesOnly && activeCategory === "All words";
 
   return <div className="fidel-dictionary">
-    <DictionaryHeader languageCode={languageCode} />
-    {showIntro && <NoelAside step={2} className="dict-noel">{dictionaryIntroLine}</NoelAside>}
+    <DictionaryHeader />
+    {showIntro && <NoelAside step={2} className="dict-noel">{t(dictionaryIntroLine)}</NoelAside>}
     <DictionaryFilters query={query} onQueryChange={setQuery} activeCategory={activeCategory} onCategoryChange={changeCategory} categories={categories.data?.data ?? []} guideReady={!loading && !failed} />
-    {updateVocabulary.isError && <p className="dict-error" role="alert">{updateVocabulary.error.message}</p>}
+    {updateVocabulary.isError && <p className="dict-error" role="alert">{errorText(updateVocabulary.error, "Couldn’t save that change. Please try again.")}</p>}
     {audioNotice && <p className="dict-error" role="alert">{audioNotice}</p>}
     <div className={"dict-layout" + (showFeatured ? " has-feature" : "")}>
-      {loading ? <PageState kind="loading" title="Loading your vocabulary" /> : failed ? <PageState kind="error" title="Couldn't load your dictionary" description={loadError instanceof Error ? loadError.message : "Something went wrong while loading vocabulary."} actionLabel="Try again" onAction={() => void Promise.all([refetch(), preferences.refetch(), categories.refetch(), vocabulary.refetch()])} /> : <VocabularyList
+      {loading ? <PageState kind="loading" title={t("Loading your vocabulary")} /> : failed ? <PageState kind="error" title={t("Couldn't load your dictionary")} description={errorText(loadError, "Something went wrong while loading vocabulary.")} actionLabel={t("Try again")} onAction={() => void Promise.all([refetch(), preferences.refetch(), categories.refetch(), vocabulary.refetch()])} /> : <VocabularyList
         words={filteredWords} favorites={favorites} favoritesOnly={favoritesOnly} states={states}
         onToggleFavoritesOnly={() => setFavoritesOnly((current) => !current)}
         onToggleFavorite={toggleFavorite} onSetLearningState={setLearningState} onPlayAudio={playAudio}
@@ -157,6 +158,5 @@ export function DictionaryOverview({
       />}
       {showFeatured && <FeaturedWord word={featuredWord} isFavorite={favorites.includes(featuredWord.id)} onToggleFavorite={toggleFavorite} onPlayAudio={playAudio} isUpdating={updateVocabulary.isPending} />}
     </div>
-    <p className="dict-save-note">Favorites and word progress are saved to your account.</p>
   </div>;
 }

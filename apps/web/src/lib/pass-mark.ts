@@ -42,20 +42,13 @@ export function retryFinished(round: RetryRound): boolean {
   return round.queue.length === 0;
 }
 
-/** Only the original score determines a pass. Clearing retries unlocks progress. */
+/** Message keys only. Each client formats the score and retry count in its UI language. */
 export function lessonFeedback(correct: number, total: number, pending: number, retried: boolean, complete: boolean) {
-  if (pending > 0) return {
-    title: "Session finished",
-    detail: `You needed ${passMarkFor(total)} of ${total} to pass. Get ${pending === 1 ? "the last word" : `these ${pending} words`} right to continue.`,
-  };
-  const reminder = complete ? " Keep reviewing to build mastery." : "";
-  if (retried) return {
-    title: complete ? "Lesson complete!" : "Retry complete!",
-    detail: "You got every missed word right. Your first score stays the same." + reminder,
-  };
+  if (pending > 0) return { title: "Session finished", detail: null };
   return {
-    title: complete ? "Lesson complete!" : "Session passed!",
-    detail: (correct === total ? "You got every word right on your first try."
-      : "You passed. You can practise the missed words now or keep going.") + reminder,
+    title: complete ? "Lesson complete!" : retried ? "Retry complete!" : "Session passed!",
+    detail: retried ? "You got every missed word right. Your first score stays the same."
+      : correct === total ? "You got every word right on your first try."
+      : "You passed. You can practise the missed words now or keep going.",
   };
 }

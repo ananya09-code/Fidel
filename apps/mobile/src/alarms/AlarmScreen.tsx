@@ -17,6 +17,7 @@ import { useAlarmSettings } from "./alarmStore";
 import { alarmReason, wordOfTheDay, type AlarmReason } from "./alarmToday";
 import { ALARM_START_LINK } from "./useAlarmSync";
 import { Button, Label, Loading, palettes, Teacher, Theme, usePalette, WordText } from "../ui";
+import { t } from "../i18n/translate";
 
 type AlarmWord = { text: string; transliteration: string | null; meaning: string; amharic: string | null; audio: string | null };
 
@@ -29,7 +30,7 @@ export function AlarmRoot() {
   return <SafeAreaProvider><Theme.Provider value={palette}><QueryClientProvider client={client}>
     <SafeAreaView style={{ flex: 1, backgroundColor: palette.paper }}>
       <StatusBar barStyle={dark ? "light-content" : "dark-content"} />
-      {!ready && !fontError ? <Loading label="Opening your alarm" /> :
+      {!ready && !fontError ? <Loading label={t("Opening your alarm")} /> :
         publicKey ? <ClerkProvider publishableKey={publicKey} tokenCache={tokenCache}><SignedInAlarm /></ClerkProvider> :
           <Alarm snoozeMinutes={10} />}
     </SafeAreaView>
@@ -60,7 +61,7 @@ function SignedInAlarm() {
         amharic: first.translations.find((entry) => entry.language_code === "am")?.meaning ?? null, audio: first.audio.url } : null;
     },
   });
-  if (!auth.isLoaded || (signedIn && (prefs.isPending || (!!language && dashboard.isPending)))) return <Loading label="Opening your alarm" />;
+  if (!auth.isLoaded || (signedIn && (prefs.isPending || (!!language && dashboard.isPending)))) return <Loading label={t("Opening your alarm")} />;
   const reason = signedIn && dashboard.data ? alarmReason(dashboard.data, spaced.data?.due_count ?? 0) : undefined;
   return <Alarm reason={reason} word={word.data ?? undefined} snoozeMinutes={settings?.snooze ?? 10} />;
 }
@@ -79,8 +80,8 @@ function Alarm({ reason, word, snoozeMinutes }: { reason?: AlarmReason | null; w
     const timer = setInterval(() => setNow(new Date()), 15_000);
     return () => clearInterval(timer);
   }, []);
-  const title = reason?.title ?? (reason === null ? "Today’s goal is done" : "Time for your Fidel words");
-  const body = reason?.body ?? (reason === null ? "You can still hear one word before you go." : "Noel has a word ready for you.");
+  const title = reason?.title ?? (reason === null ? t("Today’s goal is done") : t("Time for your Fidel words"));
+  const body = reason?.body ?? (reason === null ? t("You can still hear one word before you go.") : t("Noel has a word ready for you."));
   const destination = reason?.kind === "review" ? "review" : "learn";
 
   async function act(action: () => Promise<void>, link: string | null = null) {
@@ -95,7 +96,7 @@ function Alarm({ reason, word, snoozeMinutes }: { reason?: AlarmReason | null; w
 
   return <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "space-between", padding: 24, gap: 28 }}>
     <View style={{ alignItems: "center", gap: 6, paddingTop: 12 }}>
-      <Label muted size={13}>Fidel alarm</Label>
+      <Label muted size={13}>{t("Fidel alarm")}</Label>
       <Label strong size={56} style={{ color: color.ink }}>{clock(now)}</Label>
     </View>
     <View style={{ alignItems: "center", gap: 14 }}>
@@ -108,14 +109,14 @@ function Alarm({ reason, word, snoozeMinutes }: { reason?: AlarmReason | null; w
       {!!word.transliteration && <Label muted size={13}>{word.transliteration}</Label>}
       <Label size={16}>{word.meaning}</Label>
       {!!word.amharic && <WordText size={15}>{word.amharic}</WordText>}
-      {word.audio ? <Button title="Hear it" icon="volume" onPress={() => void hear()} style={{ marginTop: 8 }} /> :
-        <Label muted size={12}>No approved recording yet.</Label>}
+      {word.audio ? <Button title={t("Hear it")} icon="volume" onPress={() => void hear()} style={{ marginTop: 8 }} /> :
+        <Label muted size={12}>{t("No approved recording yet.")}</Label>}
     </View>}
     <View style={{ gap: 10 }}>
-      <Button kind="gold" icon="arrow" title={destination === "review" ? "Start review" : "Start lesson"} busy={busy}
+      <Button kind="gold" icon="arrow" title={destination === "review" ? t("Start review") : t("Start lesson")} busy={busy}
         onPress={() => void act(doneForToday, `${ALARM_START_LINK}?to=${destination}`)} />
-      <Button title={`Snooze ${snoozeMinutes} min`} disabled={busy} onPress={() => void act(() => snooze(snoozeMinutes))} />
-      <Button kind="quiet" title="Done for today" disabled={busy} onPress={() => void act(doneForToday)} />
+      <Button title={t("Snooze {snoozeMinutes} min", { snoozeMinutes })} disabled={busy} onPress={() => void act(() => snooze(snoozeMinutes))} />
+      <Button kind="quiet" title={t("Done for today")} disabled={busy} onPress={() => void act(doneForToday)} />
     </View>
   </ScrollView>;
 }

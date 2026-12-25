@@ -2,6 +2,7 @@ import { Check, LockKeyhole } from "lucide-react";
 import type { QuestItem } from "@/lib/api/quests";
 import { characterForQuest } from "@/lib/character-cast";
 import type { LearningLanguage } from "@/lib/languages";
+import { t } from "@/i18n/translate";
 
 const trees = [
   [290, 110],
@@ -266,7 +267,6 @@ export function QuestVillageMap({ language, quests, onEnter, disabled }: Props) 
             <Tree key={i} x={x} y={y} index={i + 1} />
           ))}
         </svg>
-        <p className="quest-map-ribbon">The village trail</p>
         {quests.map((quest, index) => {
           const positions = [
             [2, 27],
@@ -286,7 +286,7 @@ export function QuestVillageMap({ language, quests, onEnter, disabled }: Props) 
               style={{ left: `${left}%`, top: `${top}%`, right: "auto" }}
               onClick={() => onEnter(quest)}
               disabled={disabled || (quest.locked && !completed)}
-              aria-label={`Enter ${quest.title} with ${character.name}`}
+              aria-label={t("Enter {title} with {name}", { title: t(quest.title), name: character.name })}
               aria-describedby={`quest-lock-${quest.id}`}
             >
               <House cafe={quest.character === "host"} />
@@ -300,7 +300,7 @@ export function QuestVillageMap({ language, quests, onEnter, disabled }: Props) 
                   index + 1
                 )}
               </span>
-              <strong>{quest.title}</strong>
+              <strong>{t(quest.title)}</strong>
               <small>{character.name}</small>
               <span id={`quest-lock-${quest.id}`} className="sr-only">
                 {quest.reasons.join(" ")}

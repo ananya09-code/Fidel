@@ -539,22 +539,45 @@ def lesson_results(
         raise HTTPException(status_code=404, detail="Lesson attempt not found.")
     row = _require_attempt(db, attempt_id, user_id, lock=True)
     answers = _answers(db, attempt_id, user_id)
-    if row["status"] == "completed":
-        result = _serialize(db, row, user_id, answers=answers)
-        return LessonResult(**result.model_dump(), pending_retry_ids=[])
-    if len(answers) != row["question_count"]:
+    if row["status"] != "completed" and len(answers) < row["question_count"]:
         raise HTTPException(status_code=409, detail="Answer every practice question first.")
 
-    missed = [answer.question_id for answer in answers if not answer.is_correct]
-    if 10 * (len(answers) - len(missed)) < 7 * len(answers):
+    # Reopening can replace a withdrawn word. Keep every stored answer, but
+    # score and retry only the targets still available to the learner.
+    targets: list[UUID] = []
+    for answer in answers:
+        try:
+            targets.append(UUID(answer.question_id))
+        except ValueError:
+            continue  # Legacy question keys are not word IDs.
+    available = {str(word_id) for word_id in db.execute(text("""
+        SELECT id FROM words
+        WHERE id IN :targets AND status = 'approved' AND content_type <> 'sentence'
+    """).bindparams(bindparam("targets", expanding=True)), {"targets": targets}).scalars()}
+    active = [answer for answer in answers if answer.question_id in available]
+
+    def report(result: LessonAttempt, pending: list[str]) -> LessonResult:
+        return LessonResult(
+            **result.model_dump(exclude={"answers", "correct_count", "question_count"}),
+            answers=active, correct_count=sum(answer.is_correct for answer in active),
+            question_count=len(active), pending_retry_ids=pending,
+        )
+
+    if row["status"] == "completed":
+        return report(_serialize(db, row, user_id, answers=answers), [])
+
+    missed = [answer.question_id for answer in active if not answer.is_correct]
+    if 10 * (len(active) - len(missed)) < 7 * len(active):
         if payload.retry_word_id is not None:
             question = str(payload.retry_word_id)
-            if question not in missed:
+            if not any(answer.question_id == question and not answer.is_correct for answer in answers):
                 raise HTTPException(status_code=422, detail="This word does not need a retry.")
-            db.execute(text("""
-                INSERT INTO lesson_retry_successes (attempt_id, question_id)
-                VALUES (:attempt, :question) ON CONFLICT DO NOTHING
-            """), {"attempt": attempt_id, "question": question})
+            # A word can also be withdrawn while its retry screen is open.
+            if question in available:
+                db.execute(text("""
+                    INSERT INTO lesson_retry_successes (attempt_id, question_id)
+                    VALUES (:attempt, :question) ON CONFLICT DO NOTHING
+                """), {"attempt": attempt_id, "question": question})
         cleared = set(db.execute(text("""
             SELECT question_id FROM lesson_retry_successes WHERE attempt_id = :attempt
         """), {"attempt": attempt_id}).scalars())
@@ -562,10 +585,10 @@ def lesson_results(
         if pending:
             result = _serialize(db, row, user_id, answers=answers)
             db.commit()
-            return LessonResult(**result.model_dump(), pending_retry_ids=pending)
+            return report(result, pending)
 
     result = _finish_attempt(db, row, user_id, answers)
-    return LessonResult(**result.model_dump(), pending_retry_ids=[])
+    return report(result, [])
 
 
 def _finish_attempt(db: Session, row: Mapping[str, Any], user_id: UUID,

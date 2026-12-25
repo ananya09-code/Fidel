@@ -3,6 +3,7 @@ import { SignIn, SignUp, useAuth } from "@clerk/tanstack-react-start";
 
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { getPostAuthTarget } from "@/lib/auth-redirect";
+import { t } from "@/i18n/translate";
 
 const appearance = {
   layout: {
@@ -69,14 +70,14 @@ export function ClerkAuthPage({ mode, redirect }: ClerkAuthPageProps) {
   // Same shape and position as the Clerk form, so nothing jumps when it mounts.
   const loading = (
     <div className="auth-form-loading" role="status">
-      <h1>{isSignIn ? "Welcome back." : "Begin with a hello."}</h1>
-      <p>{isSignIn ? "Sign in to continue learning." : "Create your Fidel account."}</p>
+      <h1>{isSignIn ? t("Welcome back.") : t("Begin with a hello.")}</h1>
+      <p>{isSignIn ? t("Sign in to continue learning.") : t("Create your Fidel account.")}</p>
       <span className="auth-skeleton" />
       <span className="auth-skeleton auth-skeleton-rule" />
       <span className="auth-skeleton auth-skeleton-label" />
       <span className="auth-skeleton" />
       <span className="auth-skeleton auth-skeleton-action" />
-      <span className="sr-only">Opening secure authentication</span>
+      <span className="sr-only">{t("Opening secure authentication")}</span>
     </div>
   );
 

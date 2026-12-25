@@ -5,6 +5,7 @@ import notifee, {
 import { alarmActivity, alarmSupported, canUseFullScreenIntent, openFullScreenIntentSettings } from "../../modules/fidel-alarm";
 import { planAlarms } from "./alarmPlan";
 import type { AlarmSettings } from "./alarmStore";
+import { t } from "../i18n/translate.ts";
 
 export { alarmSupported };
 
@@ -18,7 +19,7 @@ export type AlarmAccess = { notifications: boolean; exactAlarms: boolean; fullSc
 
 async function ensureChannel() {
   await notifee.createChannel({
-    id: CHANNEL, name: "Learning alarm", description: "Your daily Fidel alarm",
+    id: CHANNEL, name: t("Learning alarm"), description: t("Your daily Fidel alarm"),
     importance: AndroidImportance.HIGH, visibility: AndroidVisibility.PUBLIC,
     sound: "default", vibration: true, vibrationPattern: [400, 600, 400, 600],
   });
@@ -28,16 +29,16 @@ function alarmNotification(id: string, snoozeMinutes: number): Notification {
   const open = { id: "alarm", launchActivity: alarmActivity ?? "default" };
   return {
     id,
-    title: "Time for your Fidel words",
-    body: "Noel has a word ready for you.",
+    title: t("Time for your Fidel words"),
+    body: t("Noel has a word ready for you."),
     data: { fidel: "alarm", snooze: String(snoozeMinutes) },
     android: {
       channelId: CHANNEL, category: AndroidCategory.ALARM, importance: AndroidImportance.HIGH,
       visibility: AndroidVisibility.PUBLIC, loopSound: true, autoCancel: false, timeoutAfter: RING_FOR_MS,
       fullScreenAction: open, pressAction: open,
       actions: [
-        { title: `Snooze ${snoozeMinutes} min`, pressAction: { id: "snooze" } },
-        { title: "Done for today", pressAction: { id: "done" } },
+        { title: t("Snooze {snoozeMinutes} min", { snoozeMinutes }), pressAction: { id: "snooze" } },
+        { title: t("Done for today"), pressAction: { id: "done" } },
       ],
     },
   };

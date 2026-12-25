@@ -13,10 +13,27 @@ This Expo app is Fidel's Android app. It uses the same Fidel API, account, appro
 - `review`: the Review tab.
 - `profile`: Profile and Settings.
 - `alarms`, `notifications`: phone alarms, reminders, the notifications page and the new-version notice.
+- `i18n`: the app's own language, separate from the one being learned. See [Text and languages](#text-and-languages).
 - `shared`: pieces used by several screens, such as the header and bottom navigation.
 - `previews`: sample data and design previews for Expo Go.
 
 `App.tsx` holds startup and navigation, and `ui.tsx` the common controls. Keep `api.ts` and `analytics.ts` directly in `src`: `tsconfig.json` points the shared website code at them.
+
+## Text and languages
+
+Write text in English and wrap it in `t`, or `tn` when it depends on a count. The English is the key, and it is also what shows when a translation is missing.
+
+```ts
+t("Start lesson")
+t("Hello, {name}", { name })
+tn(words, "{count} word", "{count} words")
+```
+
+- Wrap constants defined outside a component in `msg`, and pass them to `t` where they are shown.
+- Show errors with `errorText`. The error itself keeps its English message for crash reports.
+- Keep anything saved on the server in English.
+
+Amharic goes in `i18n/am.ts`. Learners can choose a language once it is listed in `appLanguages` in `i18n/translate.ts`, and from then on `tests/translate.test.mjs` fails if any text is missing from its list. The App language setting stays hidden while only English is listed.
 
 ## Run on your phone
 

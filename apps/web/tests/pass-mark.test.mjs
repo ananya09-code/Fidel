@@ -40,10 +40,10 @@ test("duplicate missed words are retried once", () => {
 });
 
 test("session, retry and full lesson outcomes keep first-attempt meaning", () => {
-  assert.match(lessonFeedback(10, 10, 0, false, true).detail, /reviewing to build mastery/);
-  assert.match(lessonFeedback(2, 3, 1, false, false).detail, /3 of 3/);
+  assert.match(lessonFeedback(10, 10, 0, false, true).detail, /first try/);
+  assert.equal(lessonFeedback(2, 3, 1, false, false).detail, null);
   assert.equal(lessonFeedback(6, 10, 4, false, false).title, "Session finished");
-  assert.match(lessonFeedback(6, 10, 1, false, false).detail, /last word/);
+  assert.equal(lessonFeedback(6, 10, 1, false, false).title, "Session finished");
   assert.equal(lessonFeedback(7, 10, 0, false, false).title, "Session passed!");
   assert.equal(lessonFeedback(6, 10, 0, true, false).title, "Retry complete!");
   assert.equal(lessonFeedback(6, 10, 0, true, true).title, "Lesson complete!");

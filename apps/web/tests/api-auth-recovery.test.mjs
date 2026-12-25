@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import ts from "typescript";
+import { i18nModules } from "./i18n-modules.mjs";
 import * as zod from "zod";
 import { createRequire } from "node:module";
 import React from "react";
@@ -177,7 +178,7 @@ test("expired-session page states offer sign-in while ordinary errors keep retry
     "@/components/onboarding/NoelAside": { NoelAside: ({ children }) => React.createElement("aside", null, children) },
     "@/lib/noel": { noelStuckLine: () => "Noel stuck note" },
   };
-  new Function("require", "exports", code)(name => name === "@/lib/api" ? api : name in noel ? noel[name] : name.endsWith(".css") ? {} : realRequire(name), exports);
+  new Function("require", "exports", code)(name => name === "@/lib/api" ? api : name in i18nModules ? i18nModules[name] : name in noel ? noel[name] : name.endsWith(".css") ? {} : realRequire(name), exports);
   const render = description => renderToStaticMarkup(React.createElement(exports.PageState, {
     kind: "error", title: "Couldn’t load reviews", description, actionLabel: "Try again", onAction() {},
   }));

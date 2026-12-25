@@ -1,5 +1,5 @@
 // Isolated visual fixture: node tests/pass-mark-preview.mjs
-// Open http://127.0.0.1:4176/?score=5 (or ?score=8, add &dark).
+// Open http://127.0.0.1:4176/?score=5 (or ?score=8, add &dark or &am).
 // SAMPLE DATA ONLY: renders the real lesson practice and results screens without
 // Clerk, backend requests or saved data. The first ten answers are preset so the
 // last question leads straight to the results screen.
@@ -31,8 +31,11 @@ const server = await createServer({
         import { createRoot } from 'react-dom/client';
         import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
         import { LessonQuiz } from '/src/components/learn-ui/lesson/LessonQuiz.tsx';
+        import { setLanguageSource } from '/src/i18n/translate.ts';
         import '/src/styles.css';
         const params = new URLSearchParams(location.search);
+        setLanguageSource(() => params.has('am') ? 'am' : 'en');
+        document.documentElement.lang = params.has('am') ? 'am' : 'en';
         if (params.has('dark')) document.documentElement.classList.add('dark');
         const score = Number(params.get('score') ?? 5);
         const sample = [
@@ -57,7 +60,7 @@ const server = await createServer({
         function SampleResults() {
           const [remaining, setRemaining] = React.useState(complete ? 10 : 16);
           return React.createElement(LessonQuiz, {
-                words, category: 'body_parts', languageCode: 'om', initialAnswers, initialQuestionIndex: 9,
+                words, category: 'body', languageCode: 'om', initialAnswers, initialQuestionIndex: 9,
                 remainingWordCount: remaining, lessonWordCount: complete ? 10 : 16,
                 onAnswer: () => {}, onBack: () => {}, onContinue: () => alert('Continue lesson'),
                 onFinish: ({ retryWordId }) => {

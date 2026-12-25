@@ -7,6 +7,7 @@ import { pickSentenceSession } from "@/components/learn-ui/lesson/sentence-plan"
 import type { SentenceExercise } from "@/lib/api/sentences";
 import type { CastMember } from "@/lib/character-cast";
 import "./sentences.css";
+import { t, tn } from "@/i18n/translate";
 
 const SESSION_SIZE = 5;
 
@@ -27,12 +28,12 @@ export function SentenceSession({ exercises, character }: { exercises: SentenceE
     return <section className="fidel-study sentence-session-done" aria-labelledby="sentence-done-title">
       <img src={character.image} alt="" width={116} height={140} />
       <div>
-        <p className="sentence-session-kicker">Sentences · Your words</p>
-        <h1 id="sentence-done-title">{built > 0 ? `You built ${built} ${built === 1 ? "sentence" : "sentences"}.` : "Thanks for practising."}</h1>
-        <p>{built === 1 ? "It came from words you learned." : built > 1 ? "Every one came from words you learned." : "Sentences get easier with every word you learn. Come back any time."}</p>
+        <p className="sentence-session-kicker">{t("Sentences · Your words")}</p>
+        <h1 id="sentence-done-title">{built > 0 ? tn(built, "You built {count} sentence.", "You built {count} sentences.") : t("Thanks for practising.")}</h1>
+        <p>{built === 1 ? t("It came from words you learned.") : built > 1 ? t("Every one came from words you learned.") : t("Sentences get easier with every word you learn. Come back any time.")}</p>
         <div className="sentence-session-actions">
-          <button type="button" className="study-primary" onClick={() => { setSession(pickSentenceSession(exercises, SESSION_SIZE)); setIndex(0); setBuilt(0); setRound(round + 1); }}>Practise again<ArrowRight size={18} aria-hidden="true" /></button>
-          <Link to="/review" search={{ start: false }} className="study-secondary">Back to Review</Link>
+          <button type="button" className="study-primary" onClick={() => { setSession(pickSentenceSession(exercises, SESSION_SIZE)); setIndex(0); setBuilt(0); setRound(round + 1); }}>{t("Practise again")}<ArrowRight size={18} aria-hidden="true" /></button>
+          <Link to="/review" search={{ start: false }} className="study-secondary">{t("Back to Review")}</Link>
         </div>
       </div>
     </section>;
@@ -40,8 +41,8 @@ export function SentenceSession({ exercises, character }: { exercises: SentenceE
 
   const last = index === session.length - 1;
   return <SentenceRound key={`${round}-${session[index].id}`} exercise={session[index]} character={character}
-    kicker="Sentences · Your words" progress={`${index + 1} of ${session.length}`}
-    continueLabel={last ? "Finish" : "Next sentence"}
+    kicker={t("Sentences · Your words")} progress={t("{value} of {count}", { value: index + 1, count: session.length })}
+    continueLabel={last ? t("Finish") : t("Next sentence")}
     onBuilt={() => setBuilt((count) => count + 1)} onContinue={() => setIndex(index + 1)} />;
 }
 
@@ -51,15 +52,15 @@ function SentenceWaiting({ exercises, character }: { exercises: SentenceExercise
   return <section className="fidel-study sentence-session-done" aria-labelledby="sentence-waiting-title">
     <img src={character.image} alt="" width={116} height={140} />
     <div>
-      <p className="sentence-session-kicker">Sentences · Your words</p>
-      <h1 id="sentence-waiting-title">Your sentences are growing.</h1>
-      <p>A sentence opens once you’ve learned every word in it. Keep going with your lessons and they’ll appear here.</p>
+      <p className="sentence-session-kicker">{t("Sentences · Your words")}</p>
+      <h1 id="sentence-waiting-title">{t("Your sentences are growing.")}</h1>
+      <p>{t("A sentence opens once you’ve learned every word in it. Keep going with your lessons and they’ll appear here.")}</p>
       {close.length > 0 && <p className="sentence-session-close">
-        {close.length === 1 ? "One sentence is" : `${close.length} sentences are`} one word away:{" "}
+        {tn(close.length, "One sentence is one word away:", "{count} sentences are one word away:")}{" "}
         {[...new Set(close.flatMap((exercise) => exercise.missing_words))].slice(0, 4).map((word, position, list) =>
           <span key={word}><strong lang={exercises[0]?.language_code}>{word}</strong>{position < list.length - 1 ? ", " : "."}</span>)}
       </p>}
-      <div className="sentence-session-actions"><Link to="/Learn" className="study-primary">Go to lessons<ArrowRight size={18} aria-hidden="true" /></Link><Link to="/review" search={{ start: false }} className="study-secondary">Back to Review</Link></div>
+      <div className="sentence-session-actions"><Link to="/Learn" className="study-primary">{t("Go to lessons")}<ArrowRight size={18} aria-hidden="true" /></Link><Link to="/review" search={{ start: false }} className="study-secondary">{t("Back to Review")}</Link></div>
     </div>
   </section>;
 }

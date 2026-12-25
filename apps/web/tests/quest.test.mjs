@@ -5,6 +5,7 @@ import { test } from "node:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
+import { i18nModules } from "./i18n-modules.mjs";
 const nativeRequire = createRequire(import.meta.url);
 function load(path, overrides = {}) {
   const code = ts.transpileModule(
@@ -21,6 +22,8 @@ function load(path, overrides = {}) {
   const require = (name) => {
     if (name === "@/lib/analytics") return { trackLearning: () => {} };
     if (name in overrides) return overrides[name];
+    if (name in i18nModules) return i18nModules[name];
+    if (name === "../i18n/translate.ts") return i18nModules["@/i18n/translate"];
     if (name.endsWith(".css")) return {};
     if (name === "@tanstack/react-router")
       return {

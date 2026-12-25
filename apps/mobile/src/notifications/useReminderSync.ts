@@ -8,6 +8,7 @@ import type { ApiToken } from "../api";
 import { useAlarmSettings } from "../alarms/alarmStore";
 import { planReminders, type ReminderDestination, type ReminderProgress } from "./reminderPlan";
 import { askForNotificationsOnce, onReminderOpen, remindersSupported, syncReminders } from "./reminders";
+import { currentLanguage } from "../i18n/translate.ts";
 
 /**
  * Keeps this phone's daily notifications in line with the learner's reminder settings and progress.
@@ -40,7 +41,7 @@ export function useReminderSync(token: ApiToken, userId: string | null | undefin
     reminders_enabled: prefs.reminders_enabled, streak_notifications_enabled: prefs.streak_notifications_enabled,
     quiz_notifications_enabled: prefs.quiz_notifications_enabled, reminder_time: prefs.reminder_time,
   };
-  const signature = JSON.stringify([choices, progress, alarmDays, alarm === undefined]);
+  const signature = JSON.stringify([choices, progress, alarmDays, alarm === undefined, currentLanguage()]);
 
   // Replan on every change and whenever the app comes back to the front (a new day may have started).
   useEffect(() => {

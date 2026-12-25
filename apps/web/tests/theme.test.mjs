@@ -6,6 +6,7 @@ import { test } from "node:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
+import { i18nModules } from "./i18n-modules.mjs";
 
 const require = createRequire(import.meta.url);
 function load(path, environment = {}) {
@@ -14,7 +15,7 @@ function load(path, environment = {}) {
   const compiled = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
   }).outputText;
-  new Function("require", "exports", "window", "document", compiled)(require, exports, environment.window, environment.document);
+  new Function("require", "exports", "window", "document", compiled)((name) => i18nModules[name] ?? require(name), exports, environment.window, environment.document);
   return exports;
 }
 const { parseAppearance, resolveTheme, onboardingAppearance, readDeviceAppearance, themeInitScript } = load("../src/lib/theme.ts");

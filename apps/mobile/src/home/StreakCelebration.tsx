@@ -9,6 +9,8 @@ import { useReducedLessonMotion } from "../shared/lesson-motion";
 import { NoelFigure } from "../startup/NoelScene";
 import { celebrationKey, celebrationMilestone, milestoneCopy, milestoneTrack, shareText, type StreakMilestone } from "./streak-celebration";
 import { Button, IconButton, Label, Press, row, usePalette } from "../ui";
+import { studyDayLabel } from "../i18n/labels";
+import { t } from "../i18n/translate";
 
 const seen = new Set<string>();
 
@@ -110,10 +112,10 @@ export function CelebrationContent({ milestone, activity, language, onClose, onP
     </View>
     <View style={[row, { paddingHorizontal: 12, justifyContent: "space-between" }]}>
       <Label size={12} muted>{onPreview ? "Sample streak · design preview" : ""}</Label>
-      <IconButton name="close" label="Close celebration" onPress={onClose} />
+      <IconButton name="close" label={t("Close celebration")} onPress={onClose} />
     </View>
     <ScrollView contentContainerStyle={[styles.content, { gap: compact ? 10 : 18 }]}>
-      <Press label={reduced ? "Noel and your streak medal" : "Replay Noel’s celebration"} disabled={reduced} dimDisabled={false}
+      <Press label={reduced ? t("Noel and your streak medal") : t("Replay Noel’s celebration")} disabled={reduced} dimDisabled={false}
         onPress={() => setReplay((value) => value + 1)} style={{ width: size, height: size * 0.6 }}>
         {sparkles.map((spot, index) => <Animated.View key={index} style={[styles.sparkle, {
           left: spot.left, top: spot.top, width: spot.size, height: spot.size, backgroundColor: color.gold,
@@ -136,32 +138,32 @@ export function CelebrationContent({ milestone, activity, language, onClose, onP
           shadow={color.dark ? "rgba(0, 0, 0, 0.28)" : "rgba(23, 59, 48, 0.07)"} /></View>
       </Press>
       <View style={styles.center}>
-        <Text style={[styles.tag, { color: color.dark ? color.gold : color.goldInk }]}>{copy.tag.toUpperCase()}</Text>
-        <Text accessibilityRole="header" style={[styles.title, { color: color.ink, fontSize: compact ? 28 : 32 }]}>{milestone}-day streak!</Text>
+        <Text style={[styles.tag, { color: color.dark ? color.gold : color.goldInk }]}>{t(copy.tag).toUpperCase()}</Text>
+        <Text accessibilityRole="header" style={[styles.title, { color: color.ink, fontSize: compact ? 28 : 32 }]}>{t("{count}-day streak!", { count: milestone })}</Text>
       </View>
       <View style={[styles.bubble, { backgroundColor: color.tint }]}>
-        <Text style={[styles.speaker, { color: color.muted }]}>NOEL</Text>
+        <Text style={[styles.speaker, { color: color.muted }]}>{t("NOEL")}</Text>
         <Label size={16} style={{ lineHeight: 23 }}>{copy.line(name)}</Label>
       </View>
       <View style={[styles.card, { backgroundColor: color.panel, borderColor: color.line }, compact && { paddingVertical: 10, gap: 9 }]}>
         {!!week.length && <>
           <View style={[row, styles.cardHead]}>
-            <Text style={[styles.kicker, { color: color.muted }]}>THIS WEEK</Text>
-            <Label size={13} muted>{studied} of 7 days</Label>
+            <Text style={[styles.kicker, { color: color.muted }]}>{t("THIS WEEK")}</Text>
+            <Label size={13} muted>{t("{studied} of 7 days", { studied })}</Label>
           </View>
           <View style={row}>
-            {week.map((day, index) => <View key={day.date} accessible accessibilityLabel={day.fullLabel + ": " + day.state} style={[styles.center, { flex: 1 }]}>
+            {week.map((day, index) => <View key={day.date} accessible accessibilityLabel={studyDayLabel(day)} style={[styles.center, { flex: 1 }]}>
               <Animated.View style={[styles.day, { borderColor: day.isToday ? color.gold : day.state === "studied" ? color.success : color.line,
                 backgroundColor: day.state === "studied" ? color.success : color.panel,
                 transform: [{ rotate: "45deg" }, { scale: entrance.interpolate({ inputRange: [index / 10, index / 10 + 0.4], outputRange: [0.4, 1], extrapolate: "clamp" }) }] }]} />
-              <Label size={12} strong={day.isToday} muted={!day.isToday}>{day.label.charAt(0)}</Label>
+              <Label size={12} strong={day.isToday} muted={!day.isToday}>{t(day.label).charAt(0)}</Label>
             </View>)}
           </View>
           <View style={[styles.rule, { backgroundColor: color.line }]} />
         </>}
         <View style={[row, styles.cardHead]}>
-          <Text style={[styles.kicker, { color: color.muted }]}>MILESTONES</Text>
-          <Label size={13} muted>{track.next ? `Next: ${track.next} days` : "All reached"}</Label>
+          <Text style={[styles.kicker, { color: color.muted }]}>{t("MILESTONES")}</Text>
+          <Label size={13} muted>{track.next ? t("Next: {next} days", { next: track.next }) : t("All reached")}</Label>
         </View>
         <View style={[row, { gap: 0 }]}>
           <View style={[styles.rail, { backgroundColor: color.line }]}>
@@ -181,9 +183,9 @@ export function CelebrationContent({ milestone, activity, language, onClose, onP
           style={{ minWidth: 44, paddingHorizontal: 10 }} onPress={() => onPreview(days)} />)}
       </View>}
       <View style={{ width: "100%", gap: 6 }}>
-        <Button title="Keep going" primary style={styles.primary} onPress={onClose} />
-        {!onPreview && <Button title="Share my streak" kind="quiet" onPress={() => void share()} />}
-        {shareError && <Label style={{ color: color.error }}>Couldn’t share. Please try again.</Label>}
+        <Button title={t("Keep going")} primary style={styles.primary} onPress={onClose} />
+        {!onPreview && <Button title={t("Share my streak")} kind="quiet" onPress={() => void share()} />}
+        {shareError && <Label style={{ color: color.error }}>{t("Couldn’t share. Please try again.")}</Label>}
       </View>
     </ScrollView>
   </>;

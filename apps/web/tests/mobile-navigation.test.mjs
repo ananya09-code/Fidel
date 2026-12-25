@@ -5,6 +5,7 @@ import { test } from "node:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
+import { i18nModules } from "./i18n-modules.mjs";
 
 const realRequire = createRequire(import.meta.url);
 const source = readFileSync(new URL("../src/components/common-ui/MobileBottomNavigation.tsx", import.meta.url), "utf8");
@@ -17,7 +18,7 @@ function render(pathname) {
   const require = (name) => name === "@tanstack/react-router" ? {
     useRouterState: ({ select }) => select({ location: { pathname } }),
     Link: ({ to, ...props }) => React.createElement("a", { href: to, ...props }),
-  } : realRequire(name);
+  } : i18nModules[name] ?? realRequire(name);
   new Function("require", "exports", compiled)(require, exports);
   return renderToStaticMarkup(React.createElement(exports.MobileBottomNavigation));
 }

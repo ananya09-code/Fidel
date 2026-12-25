@@ -1,3 +1,4 @@
+import { t } from "@/i18n/translate";
 import { useEffect, useRef } from "react";
 import { portraits } from "./content";
 
@@ -108,8 +109,8 @@ export function ParticlePortrait({ index }: { index: number }) {
   },[index]);
 
   return <div className="particle-portrait">
-    <span className="sr-only" role="img" aria-label={portraits[index].alt} />
-    <noscript><img src={portraits[index].src} alt={portraits[index].alt} width="600" height="700" className="particle-photo-fallback" /></noscript>
+    <span className="sr-only" role="img" aria-label={t(portraits[index].alt)} />
+    <noscript><img src={portraits[index].src} alt={t(portraits[index].alt)} width="600" height="700" className="particle-photo-fallback" /></noscript>
     <canvas ref={canvas} aria-hidden="true" />
   </div>;
 }

@@ -3,6 +3,7 @@ import type { QuestItem } from "@/lib/api/quests";
 import { characterForQuest } from "@/lib/character-cast";
 import type { LearningLanguage } from "@/lib/languages";
 import { grow, Icon, Label, Press, row, usePalette } from "../ui";
+import { t, tn } from "../i18n/translate";
 
 export function QuestCard({ language, quest, onPress }: {
   language: LearningLanguage;
@@ -10,19 +11,19 @@ export function QuestCard({ language, quest, onPress }: {
   onPress: () => void;
 }) {
   const color = usePalette();
-  const title = quest?.title ?? "Visit the village";
+  const title = quest?.title ?? t("Visit the village");
   const missing = quest?.missing_words.length ?? 0;
-  let detail = "Explore village conversations";
+  let detail = t("Explore village conversations");
   if (quest) {
     const guide = characterForQuest(language, quest.id, quest.character).name;
-    detail = quest.locked ? `See how to visit ${guide}` : `${quest.state ? "Continue" : "Chat"} with ${guide}`;
-    if (missing) detail = `Collect ${missing} more ${missing === 1 ? "word" : "words"}`;
+    detail = quest.locked ? t("See how to visit {guide}", { guide }) : quest.state ? t("Continue with {guide}", { guide }) : t("Chat with {guide}", { guide });
+    if (missing) detail = tn(missing, "Collect {count} more word", "Collect {count} more words");
   }
 
-  return <Press label={`Fidel Quest. ${title}. ${detail}`} onPress={onPress}
+  return <Press label={t("Fidel Quest. {title}. {detail}", { title, detail })} onPress={onPress}
     style={[row, styles.card, { backgroundColor: color.paper, borderColor: color.line }]}>
     <View style={[grow, { gap: 3, paddingVertical: 14 }]}>
-      <Text style={[styles.kicker, { color: color.success }]}>FIDEL QUEST</Text>
+      <Text style={[styles.kicker, { color: color.success }]}>{t("FIDEL QUEST")}</Text>
       <Text style={[styles.title, { color: color.ink }]}>{title}</Text>
       <Label muted size={13}>{detail}</Label>
     </View>

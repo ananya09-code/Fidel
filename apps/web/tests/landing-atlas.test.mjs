@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import ts from "typescript";
+import { i18nModules } from "./i18n-modules.mjs";
 
 const map = JSON.parse(readFileSync(new URL("../src/components/landing-ui/map-data.json",import.meta.url),"utf8"));
 const content = {};
-new Function("exports",ts.transpileModule(readFileSync(new URL("../src/components/landing-ui/content.ts",import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText)(content);
+new Function("exports","require",ts.transpileModule(readFileSync(new URL("../src/components/landing-ui/content.ts",import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText)(content,()=>i18nModules["@/i18n/translate"]);
 
 test("the atlas covers all twelve regions and both city administrations",()=>{
   const expected=["ET01","ET02","ET03","ET04","ET05","ET06","ET07","ET08","ET11","ET12","ET13","ET14","ET15","ET16"];

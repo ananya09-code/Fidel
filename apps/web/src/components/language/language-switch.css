@@ -1,0 +1,23 @@
+.language-switch { display: inline-flex; align-items: center; gap: 2px; }
+.language-switch button {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+.language-switch button[aria-pressed="true"] {
+  font-weight: 700;
+  text-decoration: underline 2px;
+  text-decoration-color: #e9a033;
+  text-underline-offset: 6px;
+}
+/* A phone's header only has room for the language to change to. */
+@media (max-width: 640px) {
+  .editorial-header .language-switch button[aria-pressed="true"] { display: none; }
+}
+.language-switch button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }

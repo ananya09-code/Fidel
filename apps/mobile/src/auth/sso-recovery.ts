@@ -7,6 +7,7 @@ import { Linking, Platform } from "react-native";
 import { publicKey } from "../appConfig";
 import { reportError } from "../monitoring";
 import { finishAfterRestart, parsePendingSignIn } from "./sso-return";
+import { t } from "../i18n/translate.ts";
 
 const key = "fidel.pending-sign-in";
 const recoverForMs = 12_000;
@@ -39,7 +40,7 @@ async function recover(): Promise<string | undefined> {
   await forgetPendingSignIn();
   try {
     const url = await within(Linking.getInitialURL(), 2_000);
-    if (!url?.startsWith(ssoRedirectUrl())) return "Fidel restarted while you were signing in. Please try again. (restart-no-link)";
+    if (!url?.startsWith(ssoRedirectUrl())) return t("Fidel restarted while you were signing in. Please try again. (restart-no-link)");
     const clerk = getClerkInstance({ publishableKey: publicKey, tokenCache }) as unknown as {
       getFapiClient: () => { request: Parameters<typeof finishAfterRestart>[2] };
     };
@@ -47,7 +48,7 @@ async function recover(): Promise<string | undefined> {
     throw new Error("Sign-in returned without a session");
   } catch (cause) {
     reportError(cause, "sign-in:restart");
-    return "Fidel restarted while you were signing in and couldn’t finish. Please try again. (restart)";
+    return t("Fidel restarted while you were signing in and couldn’t finish. Please try again. (restart)");
   }
 }
 

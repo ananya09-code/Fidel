@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View } from "react-native";
 import type { DashboardSummary } from "@/lib/api/dashboard";
+import type { NextLesson } from "@/lib/lesson-path";
 import type { QuestItem } from "@/lib/api/quests";
 import type { DictionaryWord } from "@/lib/api/words";
 import { learningLanguages, type LearningLanguage } from "@/lib/languages";
@@ -8,12 +9,16 @@ import { studyWeek } from "@/lib/weekly-streak";
 import { Character } from "../shared/Character";
 import { QuestCard } from "../quest/QuestCard";
 import { Audio, Button, Icon, Label, Loading, Press, Problem, ProgressRing, row, usePalette, WordText } from "../ui";
+import { courseName, dayStreak, studyDayLabel, topicText, wordCount } from "../i18n/labels";
+import { currentLanguage, dateLocale, t, tn } from "../i18n/translate";
 
 type Loadable<T> = { data?: T; pending?: boolean; error?: unknown; retry?: () => void };
 type Props = {
   data: DashboardSummary;
   language: LearningLanguage;
   name?: string;
+  /** Suggested between lessons, once the learner has started the path. */
+  nextLesson?: NextLesson;
   word: Loadable<DictionaryWord | null>;
   quiz: Loadable<{ due_count: number; active_session?: unknown }>;
   /** Leaderboard card, shown when the leaderboard is switched on. */
@@ -59,9 +64,19 @@ export function DiamondBand() {
   </View>;
 }
 
-export function HomeScreen({ data, language, name, word, quiz, leaderboard, quest, goQuest, openLesson, goLearn, goReview, goProfile, onPreviewStreak }: Props) {
+export function HomeScreen({ data, language, name, nextLesson, word, quiz, leaderboard, quest, goQuest, openLesson, goLearn, goReview, goProfile, onPreviewStreak }: Props) {
   const color = usePalette();
   const current = data.current_lesson;
+  const upNext = nextLesson?.kind === "lesson" ? nextLesson : undefined;
+  const isNew = !nextLesson && !data.lessons_completed && !data.learned_words && !data.needs_review_words;
+  const lead = current ? {
+    eyebrow: current.stage === "practice" ? t("PRACTICE") : t("NEW WORDS"), title: topicText(topicName(current.title)),
+    detail: t("{question_index} of {question_count} completed", { question_index: current.question_index, question_count: current.question_count }),
+    button: t("Continue lesson"), open: () => openLesson(current.lesson_key),
+  } : upNext ? { eyebrow: t("UP NEXT"), title: topicText(upNext.title), detail: wordCount(upNext.word_count), button: t("Start lesson"), open: () => openLesson(upNext.id) }
+    : nextLesson ? { eyebrow: t("PATH COMPLETE"), title: t("Look how far you’ve come."), detail: t("Keep familiar words fresh with a review."), button: t("Review words"), open: goReview }
+    : isNew ? { eyebrow: t("START HERE"), title: t("Your first words"), detail: t("Choose a topic and start learning."), button: t("Start learning"), open: goLearn }
+    : { eyebrow: t("UP NEXT"), title: t("Keep learning"), detail: undefined, button: t("Start learning"), open: goLearn };
   const goal = Math.max(1, data.daily_word_goal);
   const week = studyWeek(data.weekly_activity);
   const hello = language === "om" ? "Akkam" : "ሰላም";
@@ -81,7 +96,7 @@ export function HomeScreen({ data, language, name, word, quiz, leaderboard, ques
         <Text accessibilityRole="header" style={[styles.greeting, { color: color.ink }]}>
           {firstName ? `${hello}, ${firstName}` : `${hello}.`}
         </Text>
-        <Label muted size={13}>{learningLanguages[language].name} · {data.learned_words} {data.learned_words === 1 ? "word" : "words"} learned</Label>
+        <Label muted size={13}>{courseName(language)} · {tn(data.learned_words, "{count} word learned", "{count} words learned")}</Label>
       </View>
     </Rise>
 
@@ -90,20 +105,18 @@ export function HomeScreen({ data, language, name, word, quiz, leaderboard, ques
         <DiamondBand />
         <View style={[row, { gap: 12 }]}>
           <View style={{ flex: 1, gap: 4 }}>
-            <Text style={styles.eyebrow}>{current ? current.stage === "practice" ? "PRACTICE" : "NEW WORDS" : "START HERE"}</Text>
-            <Text accessibilityRole="header" style={[styles.heroTitle, { color: heroInk }]}>{current ? topicName(current.title) : "Your first words"}</Text>
-            <Label size={13} style={{ color: heroMuted }}>
-              {current ? `${current.question_index} of ${current.question_count} completed` : "Choose a topic and start learning."}
-            </Label>
+            <Text style={styles.eyebrow}>{lead.eyebrow}</Text>
+            <Text accessibilityRole="header" style={[styles.heroTitle, { color: heroInk }]}>{lead.title}</Text>
+            {!!lead.detail && <Label size={13} style={{ color: heroMuted }}>{lead.detail}</Label>}
           </View>
-          <View style={styles.heroPortrait}><Character language={language} topic={current?.title ?? "greetings"} width={70} /></View>
+          <View style={styles.heroPortrait}><Character language={language} topic={current?.title ?? upNext?.title ?? "greetings"} width={70} /></View>
         </View>
-        {current && <View accessibilityRole="progressbar" accessibilityLabel="Lesson progress"
+        {current && <View accessibilityRole="progressbar" accessibilityLabel={t("Lesson progress")}
           accessibilityValue={{ min: 0, max: Math.max(1, current.question_count), now: Math.min(current.question_index, current.question_count) }}
           style={styles.heroTrack}>
           <View style={[styles.heroFill, { width: `${sessionFraction * 100}%` }]} />
         </View>}
-        <Button kind="gold" title={current ? "Continue lesson" : "Start learning"} icon="arrow" onPress={() => current ? openLesson(current.lesson_key) : goLearn()}
+        <Button kind="gold" title={lead.button} icon="arrow" onPress={lead.open}
           style={styles.heroButton} />
       </View>
     </Rise>
@@ -111,21 +124,21 @@ export function HomeScreen({ data, language, name, word, quiz, leaderboard, ques
     <Rise order={2}>
       <View style={[row, styles.card, card, { alignItems: "stretch", gap: 14 }]}>
         <View style={[styles.goalCard, { borderRightColor: color.line }]}>
-          <ProgressRing value={data.words_learned_today} total={goal} label="Today’s word goal" tint={gold}>
+          <ProgressRing value={data.words_learned_today} total={goal} label={t("Today’s word goal")} tint={gold}>
             <Label strong size={15} style={{ fontVariant: ["tabular-nums"] }}>{Math.min(data.words_learned_today, 999)}/{goal}</Label>
           </ProgressRing>
-          <Label strong size={13} style={{ textAlign: "center" }}>{data.words_learned_today >= goal ? "Goal met" : "Today"}</Label>
+          <Label strong size={13} style={{ textAlign: "center" }}>{data.words_learned_today >= goal ? t("Goal met") : t("Today")}</Label>
         </View>
-        <Press label={onPreviewStreak ? "Preview streak celebration" : `${data.streak_days}-day streak. Open activity`}
+        <Press label={onPreviewStreak ? "Preview streak celebration" : `${dayStreak(data.streak_days)}. ${t("Open activity")}`}
           onPress={onPreviewStreak ?? goProfile} style={{ flex: 1, gap: 10, justifyContent: "center" }}>
           <View style={[row, { justifyContent: "space-between" }]}>
-            <Label strong size={14}>{data.streak_days}-day streak</Label>
+            <Label strong size={14}>{dayStreak(data.streak_days)}</Label>
             <View style={[styles.streakMark, { backgroundColor: gold }]} />
           </View>
           <View style={[row, { justifyContent: "space-between", gap: 0 }]}>
-            {week.map((day) => <View key={day.date} accessible accessibilityLabel={`${day.fullLabel}: ${day.state === "studied" ? "studied" : day.state === "upcoming" ? "upcoming" : "no study recorded"}`}
+            {week.map((day) => <View key={day.date} accessible accessibilityLabel={studyDayLabel(day)}
               style={{ alignItems: "center", gap: 7, flex: 1 }}>
-              <Label size={12} strong={day.isToday} muted={!day.isToday}>{day.label.slice(0, 1)}</Label>
+              <Label size={12} strong={day.isToday} muted={!day.isToday}>{t(day.label).slice(0, 1)}</Label>
               <View style={[styles.dayDiamond, {
                 backgroundColor: day.state === "studied" ? gold : "transparent",
                 borderColor: day.state === "studied" || day.isToday ? gold : color.line,
@@ -139,7 +152,7 @@ export function HomeScreen({ data, language, name, word, quiz, leaderboard, ques
     </Rise>
 
     {quizReady && <Rise order={3}>
-      <Press label={quiz.data?.active_session ? "Continue your quiz" : `Start your quiz. ${quiz.data?.due_count ?? 0} words ready`} onPress={goReview}
+      <Press label={quiz.data?.active_session ? t("Continue your quiz") : tn(quiz.data?.due_count ?? 0, "Start your quiz. {count} word ready", "Start your quiz. {count} words ready")} onPress={goReview}
         style={[styles.quizCard, card]}>
         <View accessible={false} style={[styles.quizAccent, { backgroundColor: gold }]} />
         <View style={[styles.quizIcon, { backgroundColor: color.tint }]}>
@@ -149,11 +162,11 @@ export function HomeScreen({ data, language, name, word, quiz, leaderboard, ques
           </View>}
         </View>
         <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-          <Text style={[styles.quizKicker, { color: color.success }]}>{quiz.data?.active_session ? "QUIZ IN PROGRESS" : "REVIEW TIME"}</Text>
+          <Text style={[styles.quizKicker, { color: color.success }]}>{quiz.data?.active_session ? t("QUIZ IN PROGRESS") : t("REVIEW TIME")}</Text>
           <Text style={[styles.quizTitle, { color: color.ink }]}>
-            {quiz.data?.active_session ? "Pick up your quiz" : `${quiz.data?.due_count} ${quiz.data?.due_count === 1 ? "word" : "words"} to revisit`}
+            {quiz.data?.active_session ? t("Pick up your quiz") : tn(quiz.data?.due_count ?? 0, "{count} word to revisit", "{count} words to revisit")}
           </Text>
-          <Label muted size={13}>A quick quiz keeps them with you.</Label>
+          <Label muted size={13}>{t("A quick quiz keeps them with you.")}</Label>
         </View>
         <View style={[styles.quizGo, { backgroundColor: gold }]}><Icon name="arrow" size={17} tint={color.goldInk} /></View>
       </Press>
@@ -172,30 +185,30 @@ export function HomeScreen({ data, language, name, word, quiz, leaderboard, ques
             borderColor: index % 2 ? color.success : gold,
           }]} />)}
         </View>
-        <Text style={[styles.kicker, { color: color.dark ? "#efbc76" : "#85521a" }]}>WORD OF THE DAY</Text>
-        {word.pending ? <Loading label="Loading word of the day" /> : word.error ? <Problem error={word.error} retry={word.retry} /> : word.data ? <>
+        <Text style={[styles.kicker, { color: color.dark ? "#efbc76" : "#85521a" }]}>{t("WORD OF THE DAY")}</Text>
+        {word.pending ? <Loading label={t("Loading word of the day")} /> : word.error ? <Problem error={word.error} retry={word.retry} /> : word.data ? <>
           <View style={{ gap: 3 }}>
             <WordText size={27} style={language === "om" ? styles.dailyTitle : undefined}>{word.data.text}</WordText>
             {word.data.transliteration && <Label muted size={14}>{word.data.transliteration}</Label>}
           </View>
           <View style={[row, styles.meanings, { borderColor: color.dark ? "#594f3b" : "#e8d6b7" }]}>
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-              <Label strong size={16}>{english ?? "Translation unavailable"}</Label>
+              <Label strong size={16}>{english ?? t("Translation unavailable")}</Label>
               {amharic && <WordText regular size={16} style={{ color: color.muted }}>{amharic}</WordText>}
             </View>
             {word.data.audio.url ? <View style={[styles.audio, { backgroundColor: color.panel }]}>
               <Audio compact url={word.data.audio.url} label={word.data.text} />
-            </View> : <Label muted size={12} style={styles.noAudio}>No audio yet</Label>}
+            </View> : <Label muted size={12} style={styles.noAudio}>{t("No audio yet")}</Label>}
           </View>
-        </> : <Label muted>No daily word available yet.</Label>}
+        </> : <Label muted>{t("No daily word available yet.")}</Label>}
       </View>
     </Rise>
 
     <Rise order={6}>
       <View style={[row, styles.recentHeader]}>
-        <Text accessibilityRole="header" style={[styles.sectionTitle, { color: color.ink }]}>Recent learning</Text>
-        <Press label="View your activity" onPress={goProfile} style={[row, { minHeight: 44, gap: 5 }]}>
-          <Label strong size={13} style={{ color: color.success }}>Activity</Label>
+        <Text accessibilityRole="header" style={[styles.sectionTitle, { color: color.ink }]}>{t("Recent learning")}</Text>
+        <Press label={t("View your activity")} onPress={goProfile} style={[row, { minHeight: 44, gap: 5 }]}>
+          <Label strong size={13} style={{ color: color.success }}>{t("Activity")}</Label>
           <Icon name="arrow" size={15} tint={color.success} />
         </Press>
       </View>
@@ -207,8 +220,8 @@ export function HomeScreen({ data, language, name, word, quiz, leaderboard, ques
         const accent = lesson ? color.gold : color.success;
         return <View key={`${item.occurred_at}-${index}`} style={[row, styles.recent]}>
           <View style={styles.date}>
-            {firstOfDay && <View accessible accessibilityLabel={date.toLocaleDateString(undefined, { dateStyle: "long" })} style={{ alignItems: "center" }}>
-              <Text style={[styles.month, { color: color.muted }]}>{date.toLocaleDateString("en-US", { month: "short" }).toUpperCase()}</Text>
+            {firstOfDay && <View accessible accessibilityLabel={date.toLocaleDateString(currentLanguage() === "en" ? undefined : dateLocale(), { dateStyle: "long" })} style={{ alignItems: "center" }}>
+              <Text style={[styles.month, { color: color.muted }]}>{date.toLocaleDateString(dateLocale(), { month: "short" }).toUpperCase()}</Text>
               <Text style={[styles.day, { color: color.ink }]}>{date.getDate()}</Text>
             </View>}
           </View>
@@ -221,18 +234,18 @@ export function HomeScreen({ data, language, name, word, quiz, leaderboard, ques
           </View>
           <View style={[row, styles.entry, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: color.line }]}>
             <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-              <Label size={16} strong>{topicName(item.title)}</Label>
-              <Label muted size={13}>{lesson ? "Lesson" : "Review"}</Label>
+              <Label size={16} strong>{topicText(topicName(item.title))}</Label>
+              <Label muted size={13}>{lesson ? t("Lesson") : t("Review")}</Label>
             </View>
-            {item.total_count > 0 && <View accessible accessibilityLabel={`${item.correct_count} of ${item.total_count} correct`} style={styles.score}>
+            {item.total_count > 0 && <View accessible accessibilityLabel={t("{correct_count} of {total_count} correct", { correct_count: item.correct_count, total_count: item.total_count })} style={styles.score}>
               <Label strong size={16} style={{ fontVariant: ["tabular-nums"], color: color.success }}>{item.correct_count}/{item.total_count}</Label>
-              <Label size={12} muted>correct</Label>
+              <Label size={12} muted>{t("correct")}</Label>
             </View>}
           </View>
         </View>;
       }) : <View style={{ paddingVertical: 12, gap: 4 }}>
-        <Label strong>No activity yet</Label>
-        <Label muted size={14}>Your finished lessons and reviews will appear here.</Label>
+        <Label strong>{t("No activity yet")}</Label>
+        <Label muted size={14}>{t("Your finished lessons and reviews will appear here.")}</Label>
       </View>}
     </Rise>
   </View>;

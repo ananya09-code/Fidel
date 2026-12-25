@@ -17,6 +17,8 @@ import { LeaderboardSettings } from "@/components/leaderboard-ui/LeaderboardSett
 import { PushDeviceControls } from "@/components/settings-ui/PushDeviceControls";
 import { disablePushOnThisDevice } from "@/lib/push-device";
 import "@/components/common-ui/app-ui.css";
+import { appLanguageNames, appLanguages, errorText, supportedLanguage, t } from "@/i18n/translate";
+import { chooseAppLanguage } from "@/i18n/app-language";
 
 export type Settings = Pick<
   UserPreferences,
@@ -64,8 +66,7 @@ export function SettingsForm({
     <div className="fidel-settings">
       <header className="app-page-title">
         <div>
-          <h1>Settings</h1>
-          <p>A routine that feels like yours.</p>
+          <h1>{t("Settings")}</h1>
         </div>
         <FidelTeacherMark className="app-title-teacher" />
       </header>
@@ -78,13 +79,12 @@ export function SettingsForm({
         <fieldset className="settings-fields" disabled={isSaving}>
           <section className="settings-section">
             <div className="settings-section-title">
-              <h2>Languages</h2>
-              <p>Choose what you’re learning.</p>
+              <h2>{t("Languages")}</h2>
             </div>
             <div className="settings-panel">
               <label className="settings-row">
                 <span>
-                  Learning language<span>Your current course</span>
+                  {t("Learning language")}
                 </span>
                 <select
                   value={settings.learning_language}
@@ -95,18 +95,17 @@ export function SettingsForm({
                     )
                   }
                 >
-                  <option value="om">Afaan Oromoo</option>
-                  <option value="am">Amharic</option>
-                  <option value="ti">Tigrinya</option>
+                  <option value="om">{t("Afaan Oromoo")}</option>
+                  <option value="am">{t("Amharic")}</option>
+                  <option value="ti">{t("Tigrinya")}</option>
                 </select>
               </label>
               <label className="settings-row">
                 <span>
-                  Interface preference
-                  <span>Your saved language preference</span>
+                  {t("Website language")}
                 </span>
                 <select
-                  value={settings.interface_language}
+                  value={supportedLanguage(settings.interface_language) ?? "en"}
                   onChange={(event) =>
                     onChange(
                       "interface_language",
@@ -114,22 +113,18 @@ export function SettingsForm({
                     )
                   }
                 >
-                  <option value="en">English</option>
-                  <option value="om">Afaan Oromoo</option>
-                  <option value="am">Amharic</option>
-                  <option value="ti">Tigrinya</option>
+                  {appLanguages.map((code) => <option key={code} value={code} lang={code}>{appLanguageNames[code]}</option>)}
                 </select>
               </label>
             </div>
           </section>
           <section className="settings-section">
             <div className="settings-section-title">
-              <h2>Daily goal</h2>
-              <p>A few words, every day.</p>
+              <h2>{t("Daily goal")}</h2>
             </div>
             <div className="settings-panel">
               <fieldset className="settings-goals">
-                <legend>Words to learn each day</legend>
+                <legend>{t("Words to learn each day")}</legend>
                 <div>
                   {([5, 10, 15, 20] as const).map((count) => (
                     <button
@@ -138,7 +133,7 @@ export function SettingsForm({
                       aria-pressed={settings.daily_goal_words === count}
                       onClick={() => onChange("daily_goal_words", count)}
                     >
-                      <span>{count}</span> words
+                      <span>{count}</span> {t("words")}
                       {settings.daily_goal_words === count && (
                         <Check size={15} aria-hidden="true" />
                       )}
@@ -146,21 +141,17 @@ export function SettingsForm({
                   ))}
                 </div>
               </fieldset>
-              <p className="settings-goal-caption">
-                {settings.daily_goal_words} new words. One small daily habit.
-              </p>
             </div>
           </section>
           <section className="settings-section">
             <div className="settings-section-title">
-              <h2>Make it comfortable</h2>
-              <p>Your time, feedback and appearance.</p>
+              <h2>{t("Make it comfortable")}</h2>
             </div>
             <div className="settings-panel">
               <label className="settings-row">
                 <span>
-                  Daily word goal
-                  <span>Remind me when I have words left to learn</span>
+                  {t("Daily word goal")}
+                  <span>{t("Remind me when I have words left to learn")}</span>
                 </span>
                 <input
                   className="app-switch"
@@ -174,7 +165,7 @@ export function SettingsForm({
               </label>
               <label className="settings-row">
                 <span>
-                  Word quiz<span>Tell me when a spaced quiz is due</span>
+                  {t("Word quiz")}<span>{t("Tell me when a spaced quiz is due")}</span>
                 </span>
                 <input
                   className="app-switch"
@@ -188,8 +179,8 @@ export function SettingsForm({
               </label>
               <label className="settings-row">
                 <span>
-                  Learning streak
-                  <span>Remind me if I studied yesterday but not today</span>
+                  {t("Learning streak")}
+                  <span>{t("Remind me if I studied yesterday but not today")}</span>
                 </span>
                 <input
                   className="app-switch"
@@ -209,7 +200,7 @@ export function SettingsForm({
                 settings.streak_notifications_enabled) && (
                 <label className="settings-row">
                   <span>
-                    Reminder time<span>A time that suits your day</span>
+                    {t("Reminder time")}
                   </span>
                   <input
                     type="time"
@@ -222,9 +213,9 @@ export function SettingsForm({
               )}
               <label className="settings-row">
                 <span>
-                  Practice sounds
+                  {t("Practice sounds")}
                   <span>
-                    Answer and completion cues. Word audio plays separately.
+                    {t("Answer and completion cues. Word audio plays separately.")}
                   </span>
                 </span>
                 <input
@@ -240,10 +231,7 @@ export function SettingsForm({
               <div className="settings-volume">
                 <div className="settings-volume-heading">
                   <label htmlFor="practice-sound-volume">
-                    Feedback volume
-                    <span>
-                      Adjust the answer sounds, not word pronunciation.
-                    </span>
+                    {t("Feedback volume")}
                   </label>
                   <output htmlFor="practice-sound-volume">
                     {settings.sound_volume}%
@@ -281,16 +269,15 @@ export function SettingsForm({
                       );
                     }}
                   >
-                    Hear sample
+                    {t("Hear sample")}
                   </button>
                 </div>
               </div>
               <label className="settings-row">
                 <span>
-                  Touch feedback
+                  {t("Touch feedback")}
                   <span>
-                    Gentle taps on supported phones. Device settings still
-                    apply.
+                    {t("Gentle taps on supported phones. Device settings still apply.")}
                   </span>
                 </span>
                 <input
@@ -304,22 +291,17 @@ export function SettingsForm({
                 />
               </label>
               <div className="settings-appearance">
-                <h3>Appearance</h3>
+                <h3>{t("Appearance")}</h3>
                 <AppearancePicker
                   value={settings.appearance}
                   onChange={onAppearance}
                 />
-                <p>Preview now. Save changes to remember it.</p>
               </div>
             </div>
           </section>
         </fieldset>
         <div className="settings-save">
-          <p role="status">
-            {saved
-              ? "Your preferences are saved."
-              : "Save when you’re happy with your choices."}
-          </p>
+          <p role="status">{saved ? t("Your preferences are saved.") : ""}</p>
           <button className="app-primary" type="submit" disabled={isSaving}>
             {isSaving ? (
               <LoaderCircle
@@ -330,8 +312,8 @@ export function SettingsForm({
             ) : saved ? (
               <Check size={17} aria-hidden="true" />
             ) : null}
-            {saved ? "Saved" : "Save changes"}
-            {isSaving && <span className="sr-only">Saving preferences</span>}
+            {saved ? t("Saved") : t("Save changes")}
+            {isSaving && <span className="sr-only">{t("Saving preferences")}</span>}
           </button>
         </div>
         {error && (
@@ -345,15 +327,14 @@ export function SettingsForm({
       {!installed && (
         <section className="settings-section settings-install-section">
           <div className="settings-section-title">
-            <h2>Install Fidel</h2>
-            <p>Keep learning close.</p>
+            <h2>{t("Install Fidel")}</h2>
           </div>
           <div className="settings-panel">
             <div className="settings-row">
               <span>
-                Fidel on this device
+                {t("Fidel on this device")}
                 <span>
-                  Open it from your home screen. Lessons still need internet.
+                  {t("Open it from your home screen. Lessons still need internet.")}
                 </span>
               </span>
               <InstallFidel />
@@ -363,13 +344,12 @@ export function SettingsForm({
       )}
       <section className="settings-section settings-account">
         <div className="settings-section-title">
-          <h2>Account</h2>
-          <p>Your account and this device.</p>
+          <h2>{t("Account")}</h2>
         </div>
         <div className="settings-panel">
           <div className="settings-row">
             <span>
-              Sign out<span>End your session on this device</span>
+              {t("Sign out")}
             </span>
             <button
               type="button"
@@ -378,14 +358,13 @@ export function SettingsForm({
               disabled={deleting || isSaving}
             >
               <LogOut size={16} aria-hidden="true" />
-              Sign out
+              {t("Sign out")}
             </button>
           </div>
           <details className="settings-delete">
-            <summary>Delete account</summary>
+            <summary>{t("Delete account")}</summary>
             <p>
-              Permanently delete your Clerk account and Fidel profile. This
-              cannot be undone.
+              {t("Permanently delete your Clerk account and Fidel profile. This cannot be undone.")}
             </p>
             <button
               type="button"
@@ -400,7 +379,7 @@ export function SettingsForm({
                   aria-hidden="true"
                 />
               )}
-              Delete account
+              {t("Delete account")}
             </button>
           </details>
           {accountError && (
@@ -467,6 +446,8 @@ export default function SettingsOverview() {
         appearance,
       });
       setSaved(true);
+      const language = supportedLanguage(interface_language);
+      if (language && interface_language !== preferences.data?.interface_language) chooseAppLanguage(language);
     } catch {
       /* Render the mutation error beside the save action. */
     }
@@ -476,7 +457,7 @@ export default function SettingsOverview() {
       !user ||
       deleting ||
       !window.confirm(
-        "Delete your Fidel account and local profile? This cannot be undone.",
+        t("Delete your Fidel account and local profile? This cannot be undone."),
       )
     )
       return;
@@ -489,9 +470,7 @@ export default function SettingsOverview() {
       await signOut({ redirectUrl: "/" });
     } catch (error) {
       setAccountError(
-        error instanceof Error
-          ? error.message
-          : "Unable to delete your account. Please try again.",
+        errorText(error, "Unable to delete your account. Please try again."),
       );
     } finally {
       setDeleting(false);
@@ -501,22 +480,22 @@ export default function SettingsOverview() {
     return (
       <div className="fidel-settings">
         <header className="app-page-title">
-          <h1>Settings</h1>
+          <h1>{t("Settings")}</h1>
         </header>
-        <PageState kind="loading" title="Loading your settings" />
+        <PageState kind="loading" title={t("Loading your settings")} />
       </div>
     );
   if (preferences.isError || !settings)
     return (
       <div className="fidel-settings">
         <header className="app-page-title">
-          <h1>Settings</h1>
+          <h1>{t("Settings")}</h1>
         </header>
         <PageState
           kind="error"
-          title="Couldn't load your settings"
-          description={preferences.error?.message}
-          actionLabel="Try again"
+          title={t("Couldn't load your settings")}
+          description={errorText(preferences.error, "Please try again.")}
+          actionLabel={t("Try again")}
           onAction={() => void preferences.refetch()}
         />
       </div>
@@ -539,7 +518,7 @@ export default function SettingsOverview() {
       isSaving={update.isPending}
       saved={saved}
       deleting={deleting}
-      error={update.error?.message}
+      error={update.error ? errorText(update.error, "Couldn’t save your settings.") : null}
       accountError={accountError}
     />
   );
