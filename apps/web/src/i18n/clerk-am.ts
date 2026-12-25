@@ -139,7 +139,6 @@ export const clerkAmharic: NonNullable<ComponentProps<typeof ClerkProvider>["loc
     form_password_pwned__sign_in: "ይህ የይለፍ ቃል ከዚህ በፊት በኢንተርኔት ሾልኮ ወጥቷል። እባክዎ ይቀይሩት።",
     external_account_not_found: "መለያው አልተገኘም። ይመዝገቡ፣ ወይም በሌላ መለያ ይግቡ።",
     oauth_access_denied: "መለያዎን እንድንጠቀም አልፈቀዱም።",
-    something_went_wrong: "ችግር አጋጥሟል። እባክዎ እንደገና ይሞክሩ።",
     passwordComplexity: {
       sentencePrefix: "የይለፍ ቃልዎ ሊኖረው የሚገባ፦",
       minimumLength: "{{length}} ወይም ከዚያ በላይ ፊደላት",
