@@ -157,7 +157,8 @@ function DeckCard({ word, position, playing, listen, revealed, reduced, riffle, 
 }) {
   const color = usePalette();
   const tones = color.dark ? cardColors.dark : cardColors.light;
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  const compact = height < 680;
   const away = Math.min(width, 560) * 1.2;
   const spread = Math.min(width, 560) * (position === 0 ? -0.3 : position === 1 ? 0.3 : 0);
   // A card joining the stack starts one step further back; one coming back from the left starts there.
@@ -213,6 +214,7 @@ function DeckCard({ word, position, playing, listen, revealed, reduced, riffle, 
       { scale: turn.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.07, 1], extrapolate: "clamp" }) }],
   });
   const size = word.text.length > 22 ? 30 : word.text.length > (ethiopic(word.text) ? 7 : 11) ? 38 : 52;
+  const meaningSize = word.meaning.length > 40 || (compact && word.meaning.length > 14) ? 28 : 38;
   const translation = word.amharic && word.amharic !== word.text ? word.amharic : undefined;
   // Cards underneath stay blank until they rise, so the next word never shows early.
   const rising = { opacity: place.interpolate({ inputRange: [0, 1], outputRange: [1, 0], extrapolate: "clamp" }) };
@@ -221,13 +223,17 @@ function DeckCard({ word, position, playing, listen, revealed, reduced, riffle, 
     pointerEvents: facing ? "box-none" as const : "none" as const, "aria-hidden": !facing,
     accessibilityElementsHidden: !facing, importantForAccessibility: facing ? "auto" as const : "no-hide-descendants" as const,
   });
-  const corners = <View style={styles.corners}>
-    <View style={[styles.topic, { backgroundColor: color.tint }]}><Label muted size={12}>{topicText(topicLabel(word.category))}</Label></View>
-    <Press disabled={!word.audio_url} label={!word.audio_url ? t("No recording yet") : playing ? t("Pause {text}", { text: word.text }) : t("Listen to {text}", { text: word.text })} onPress={listen}
-      style={[styles.listen, { borderColor: playing ? color.gold : color.line, backgroundColor: playing ? color.gold : color.panel }]}>
-      <Icon name={playing ? "pause" : "volume"} size={19} tint={playing ? color.goldInk : color.ink} />
+  const topic = <View style={[styles.topic, { backgroundColor: color.tint }]}><Label muted size={12}>{topicText(topicLabel(word.category))}</Label></View>;
+  // Sits with the word on both sides. The wrapper keeps every touch on it, even when it is off, from turning the card.
+  const sound = <View onStartShouldSetResponder={() => true}>
+    <Press disabled={!word.audio_url} label={!word.audio_url ? t("No recording yet") : playing ? t("Pause {text}", { text: word.text }) : t("Listen to {text}", { text: word.text })} onPress={sounded}
+      style={[styles.listen, compact && styles.smallListen, { borderColor: playing ? color.gold : color.line, backgroundColor: playing ? color.gold : color.panel }]}>
+      <Icon name={playing ? "pause" : "volume"} size={24} tint={playing ? color.goldInk : color.ink} />
     </Press>
   </View>;
+
+  // A swipe can start here, and the second tap of a double tap can land here once the card has turned. Neither plays the recording.
+  function sounded() { if (!swiped.current && Date.now() - turnedAt.current >= doubleTap) listen(); }
 
   // One tap and a double tap both turn the card once: the second tap of a pair is ignored.
   function press() {
@@ -256,17 +262,19 @@ function DeckCard({ word, position, playing, listen, revealed, reduced, riffle, 
     <Pressable accessibilityRole="button" onPress={press} style={{ flex: 1 }}
       accessibilityLabel={revealed ? [word.text, word.meaning, translation].filter(Boolean).join(", ") : t("{text}. Reveal meaning", { text: word.text })}>
       <Animated.View {...side(!revealed)} style={[surface, { backgroundColor: color.panel, borderColor: color.line }, face(0)]}>
-        <Animated.View style={[styles.content, rising]}>
-          {corners}
+        <Animated.View style={[styles.content, compact && styles.compact, rising]}>
+          {topic}
           <Text style={[styles.centered, wordFont(word.text), { color: color.ink, fontSize: size, lineHeight: Math.round(size * 1.25) }]}>{word.text}</Text>
+          {sound}
           <Label muted size={13} style={styles.centered}>{t("Tap the card to see the meaning")}</Label>
         </Animated.View>
       </Animated.View>
       <Animated.View {...side(revealed)} style={[surface, { backgroundColor: tones.back, borderColor: tones.edge }, face(1)]}>
-        <Animated.View style={[styles.content, rising]}>
-          {corners}
+        <Animated.View style={[styles.content, compact && styles.compact, rising]}>
+          {topic}
           <Label muted size={17} style={[styles.centered, ethiopic(word.text) && { fontFamily: "Ethiopic" }]}>{word.text}</Label>
-          <Text style={[styles.centered, wordFont(word.meaning), { color: color.ink, fontSize: 38, lineHeight: 47 }]}>{word.meaning}</Text>
+          {sound}
+          <Text style={[styles.centered, wordFont(word.meaning), { color: color.ink, fontSize: meaningSize, lineHeight: Math.round(meaningSize * 1.24) }]}>{word.meaning}</Text>
           {translation && <Text style={[styles.centered, wordFont(translation), { color: color.ink, fontSize: 22, lineHeight: 33 }]}>{translation}</Text>}
         </Animated.View>
       </Animated.View>
@@ -281,10 +289,11 @@ const styles = StyleSheet.create({
   stack: { flexGrow: 1, maxHeight: 580 },
   card: { position: "absolute", top: 0, left: 0, right: 0, bottom: 34, transformOrigin: "50% 100%" },
   face: { ...StyleSheet.absoluteFill, borderRadius: 22, borderWidth: 1 },
-  content: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, paddingHorizontal: 22, paddingTop: 60, paddingBottom: 28 },
-  corners: { ...row, position: "absolute", top: 14, left: 16, right: 14, minHeight: 44, justifyContent: "space-between" },
-  topic: { paddingHorizontal: 11, paddingVertical: 4, borderRadius: 999 },
-  listen: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  content: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, paddingHorizontal: 22, paddingVertical: 48 },
+  compact: { gap: 8, paddingTop: 48, paddingBottom: 14 },
+  topic: { position: "absolute", top: 20, left: 16, paddingHorizontal: 11, paddingVertical: 4, borderRadius: 999 },
+  listen: { width: 56, height: 56, borderRadius: 28, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  smallListen: { width: 44, height: 44 },
   previous: { width: 56, height: 54, borderRadius: 14, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   next: { flex: 1, minHeight: 54, borderRadius: 14 },
   message: { flexGrow: 1, alignItems: "center", justifyContent: "center", gap: 12, padding: 20 },
