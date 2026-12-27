@@ -166,10 +166,10 @@ function PracticeChart({ history }: { history: Session[] }) {
 type Props = {
   data: ReviewData; spaced?: SpacedReviewOverview; spacedLoading?: boolean; spacedError?: string;
   starting?: Mode; error?: string; onStart: (mode: Mode) => void; onRetryQuiz: () => void;
-  goLearn: () => void; goDictionary: () => void;
+  goLearn: () => void; goDictionary: () => void; goFlashcards: () => void;
 };
 
-export function ReviewOverview({ data, spaced, spacedLoading, spacedError, starting, error, onStart, onRetryQuiz, goLearn, goDictionary }: Props) {
+export function ReviewOverview({ data, spaced, spacedLoading, spacedError, starting, error, onStart, onRetryQuiz, goLearn, goDictionary, goFlashcards }: Props) {
   const color = usePalette();
   const { width, fontScale } = useWindowDimensions();
   const sideBySide = width >= 850 && fontScale <= 1.2;
@@ -231,9 +231,19 @@ export function ReviewOverview({ data, spaced, spacedLoading, spacedError, start
           onPress={active || count ? () => onStart("manual") : goLearn} />
       </View>
     </Rise>
+    <Rise order={3}>
+      <Press label={t("Flashcards")} onPress={goFlashcards} style={[row, styles.card, card, { gap: 12 }]}>
+        <View style={[styles.badge, { backgroundColor: color.tint }]}><Icon name="cards" size={22} /></View>
+        <View style={[grow, { gap: 2 }]}>
+          <ReviewTitle size={18} strong>{t("Flashcards")}</ReviewTitle>
+          <Label size={13} muted>{t("Flip through the words you’ve learned.")}</Label>
+        </View>
+        <Icon name="arrow" size={18} tint={color.muted} />
+      </Press>
+    </Rise>
     {error && <View accessibilityRole="alert"><Label size={14} style={{ color: color.error }}>{error}</Label></View>}
 
-    <Rise order={3}>
+    <Rise order={4}>
       <View style={sideBySide ? [row, { alignItems: "flex-start", gap: 24 }] : { gap: 18 }}>
         <View style={[{ gap: 8 }, sideBySide && { flex: 1.4, minWidth: 0 }]}>
           <View style={[row, { justifyContent: "space-between", flexWrap: "wrap", gap: 6, paddingHorizontal: 2 }]}>

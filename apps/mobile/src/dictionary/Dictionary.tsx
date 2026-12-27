@@ -32,6 +32,7 @@ export function Dictionary({ token, language, initialTopic, questWords, goReview
       } : old);
       void client.invalidateQueries({ queryKey: key });
       void client.invalidateQueries({ queryKey: ["quests", language] });
+      void client.invalidateQueries({ queryKey: ["flashcards", language] });
       void client.invalidateQueries({ queryKey: ["reviews", language] });
       void client.invalidateQueries({ queryKey: ["spaced", language] });
       void client.invalidateQueries({ queryKey: ["dashboard", language] });

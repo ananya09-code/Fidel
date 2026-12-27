@@ -26,6 +26,7 @@ import type { EncouragementEvent } from "../../../web/src/components/learn-ui/le
 import { useFeedback } from "../shared/feedback";
 import { answerRetry, hasPassed, retryFinished, startRetryRound } from "@/lib/pass-mark";
 import { ReviewHeader, ReviewOverview } from "../review/ReviewOverview";
+import { flashcardsQuery } from "../review/Flashcards";
 import { Button, Card, Copy, grow, Icon, Label, Loading, Press, Problem, row, usePalette, WordText } from "../ui";
 import { resultCopy, topicText, wordCount } from "../i18n/labels";
 import { errorText, t, tn } from "../i18n/translate";
@@ -169,6 +170,7 @@ export function Lesson({ token, language, lessonId, back, onStepChange }: Course
         void client.invalidateQueries({ queryKey: ["reviews", language] });
         void client.invalidateQueries({ queryKey: ["spaced", language] });
         void client.invalidateQueries({ queryKey: ["vocabulary", language] });
+        void client.invalidateQueries({ queryKey: ["flashcards", language] });
       }
       if (result.status === "completed") void client.invalidateQueries({ queryKey: ["progress", language] });
     }} />;
@@ -510,13 +512,15 @@ function RetryRound({ words, pool, title, onSave, onDone, playFeedback, onStepCh
   </>;
 }
 
-export function Review({ token, language, goLearn, goDictionary, onStepChange, startImmediately = false, onAutoStartHandled }: Course & {
-  goLearn: () => void; goDictionary: () => void; onStepChange: () => void;
+export function Review({ token, language, goLearn, goDictionary, goFlashcards, onStepChange, startImmediately = false, onAutoStartHandled }: Course & {
+  goLearn: () => void; goDictionary: () => void; goFlashcards: () => void; onStepChange: () => void;
   startImmediately?: boolean; onAutoStartHandled: () => void;
 }) {
   const client = useQueryClient();
   const overview = useQuery({ queryKey: ["reviews", language], queryFn: ({ signal }) => getReviews(token, language, signal) });
   const spaced = useQuery({ queryKey: ["spaced", language], queryFn: ({ signal }) => getSpacedReviews(token, language, signal) });
+  // Fetched ahead, so the flashcards open without a spinner.
+  useEffect(() => { void client.prefetchInfiniteQuery(flashcardsQuery(token, language)); }, [client, token, language]);
   const [session, setSession] = useState<{ mode: "manual" | "spaced"; value: ReviewSession }>();
   const autoStartAttempted = useRef(false);
   const begin = useMutation({
@@ -571,6 +575,7 @@ export function Review({ token, language, goLearn, goDictionary, onStepChange, s
         }
         void client.invalidateQueries({ queryKey: ["dashboard", language] });
         void client.invalidateQueries({ queryKey: ["vocabulary", language] });
+        void client.invalidateQueries({ queryKey: ["flashcards", language] });
       }} />;
   }
 
@@ -579,7 +584,7 @@ export function Review({ token, language, goLearn, goDictionary, onStepChange, s
   return <ReviewOverview data={overview.data} spaced={spaced.data} spacedLoading={spaced.isPending}
     spacedError={spaced.error ? errorText(spaced.error, "Fidel couldn’t load this screen.") : undefined} starting={begin.isPending ? begin.variables : undefined} error={begin.error ? errorText(begin.error, "Fidel couldn’t load this screen.") : undefined}
     onStart={(mode) => { if (!begin.isPending) begin.mutate(mode); }} onRetryQuiz={() => void spaced.refetch()}
-    goLearn={goLearn} goDictionary={goDictionary} />;
+    goLearn={goLearn} goDictionary={goDictionary} goFlashcards={goFlashcards} />;
 }
 
 type ReviewPracticeProps = {

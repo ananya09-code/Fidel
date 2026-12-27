@@ -10,7 +10,7 @@ This Expo app is Fidel's Android app. It uses the same Fidel API, account, appro
 - `startup`: launch screen, first-time setup and the app tour.
 - `home`, `quest`, `dictionary`, `leaderboard`: those screens. `home/LearnerScreens.tsx` loads the data for both Home and Learn.
 - `lesson`: the Learn tab and lesson sessions. `lesson/Study.tsx` also runs review sessions.
-- `review`: the Review tab.
+- `review`: the Review tab and the flashcards. The deck’s rules are shared with the website in `apps/web/src/lib/deck-state.ts`.
 - `profile`: Profile and Settings.
 - `alarms`, `notifications`: phone alarms, reminders, the notifications page and the new-version notice.
 - `i18n`: the app's own language, separate from the one being learned. See [Text and languages](#text-and-languages).
