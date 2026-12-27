@@ -20,9 +20,9 @@ const cardTones = {
   light: { paper: "#ffffff", base: "#ffffff", ink: "#22302a", muted: "#6b7570", line: "#e3e7e4", stack: "#ffffff", deep: "#ffffff" },
   dark: { paper: "#2c2a26", base: "#252422", ink: "#fff5e5", muted: "#cdc3b4", line: "#47423a", stack: "#302d29", deep: "#2a2825" },
 };
-const shadow = { shadowColor: "#2b1d0a", shadowOpacity: 0.08, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 3 } as const;
+export const shadow = { shadowColor: "#2b1d0a", shadowOpacity: 0.08, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 3 } as const;
 const actionStyle = { minHeight: 52, borderRadius: 15 } as const;
-const ethiopic = (text: string) => /[ሀ-፿]/.test(text);
+export const ethiopic = (text: string) => /[ሀ-፿]/.test(text);
 
 export function DoneMark() {
   const color = usePalette();

@@ -22,6 +22,7 @@ import { ProfileLinks } from "./profile/ProfileScreen";
 import { Leaderboard, LeaderboardEntry, showLeaderboard } from "./leaderboard/Leaderboard";
 import { Lesson, Review } from "./lesson/Study";
 import { Quest } from "./quest/Quest";
+import { Flashcards } from "./review/Flashcards";
 import { HomePreview } from "./previews/HomePreview";
 import { FeedbackContext } from "./shared/feedback";
 import { FeedbackControl } from "./shared/FeedbackControl";
@@ -258,10 +259,11 @@ function Learner({ userId, token, onSignOut, offline }: { userId: string; token:
   const [quest, setQuest] = useState(false);
   const [settings, setSettings] = useState(false);
   const [leaderboard, setLeaderboard] = useState(false);
+  const [flashcards, setFlashcards] = useState(false);
   const [notifications, setNotifications] = useState(false);
   const [appearanceDraft, setAppearanceDraft] = useState<"light" | "dark" | "system">();
   const [topic, setTopic] = useState<string>();
-  const screenPath = settings ? "/settings" : leaderboard ? "/leaderboard" : notifications ? "/notifications" : feedbackPagePath(quest ? "Quest" : tab, lesson);
+  const screenPath = settings ? "/settings" : leaderboard ? "/leaderboard" : flashcards ? "/review/flashcards" : notifications ? "/notifications" : feedbackPagePath(quest ? "Quest" : tab, lesson);
   useEffect(() => { trackPage(screenPath); }, [screenPath]);
   const [startReviewFromDictionary, setStartReviewFromDictionary] = useState(false);
   const [tourAgain, setTourAgain] = useState(false);
@@ -277,10 +279,10 @@ function Learner({ userId, token, onSignOut, offline }: { userId: string; token:
   const ready = prefs.data?.onboarding_completed;
   const tourPreferences = account?.onboarding_completed && !prefs.error && account.tour_completed_version < TOUR_VERSION ? account : undefined;
   const pastTour = !!account?.onboarding_completed && !tourPreferences;
-  const hasBottomNavigation = !!ready && !lesson && !settings && !quest && !leaderboard && !notifications;
+  const hasBottomNavigation = !!ready && !lesson && !settings && !quest && !leaderboard && !flashcards && !notifications;
   const openLesson = (id: string) => { setLesson(id); setTab("Learn"); };
   const openDictionary = (category?: string) => { setTopic(category); setTab("Dictionary"); };
-  const back = () => { if (questWords) setQuestWords(undefined); else if (lesson) setLesson(undefined); else if (quest) setQuest(false); else if (leaderboard) setLeaderboard(false); else if (notifications) setNotifications(false); else { setSettings(false); setAppearanceDraft(undefined); } };
+  const back = () => { if (questWords) setQuestWords(undefined); else if (lesson) setLesson(undefined); else if (quest) setQuest(false); else if (leaderboard) setLeaderboard(false); else if (flashcards) setFlashcards(false); else if (notifications) setNotifications(false); else { setSettings(false); setAppearanceDraft(undefined); } };
   const scrollTop = () => scroll.current?.scrollTo({ y: 0, animated: false });
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -288,16 +290,17 @@ function Learner({ userId, token, onSignOut, offline }: { userId: string; token:
       if (lesson) { setLesson(undefined); return true; }
       if (quest) { setQuest(false); return true; }
       if (leaderboard) { setLeaderboard(false); return true; }
+      if (flashcards) { setFlashcards(false); return true; }
       if (notifications) { setNotifications(false); return true; }
       if (settings) { setSettings(false); setAppearanceDraft(undefined); return true; }
       if (tab !== "Home") { setTab("Home"); return true; }
       return false;
     });
     return () => sub.remove();
-  }, [lesson, quest, questWords, settings, leaderboard, notifications, tab]);
+  }, [lesson, quest, questWords, settings, leaderboard, flashcards, notifications, tab]);
   useAlarmSync(token, user?.id, account?.onboarding_completed ? account.learning_language : undefined, account?.reminder_time);
   const openFromReminder = (to: "learn" | "review") => {
-    setLesson(undefined); setQuest(false); setQuestWords(undefined); setSettings(false); setLeaderboard(false); setNotifications(false); setAppearanceDraft(undefined);
+    setLesson(undefined); setQuest(false); setQuestWords(undefined); setSettings(false); setLeaderboard(false); setFlashcards(false); setNotifications(false); setAppearanceDraft(undefined);
     setTab(to === "review" ? "Review" : "Learn");
   };
   useAlarmLink(openFromReminder);
@@ -343,24 +346,25 @@ function Learner({ userId, token, onSignOut, offline }: { userId: string; token:
     <View style={[styles.header, { borderColor: color.line }]}>
       <View style={styles.shellWidth}>
         <View style={[row, { minHeight: 52 }]}>
-          {lesson || settings || quest || leaderboard || notifications ? <>
-            <IconButton name="back" label={questWords ? t("Back to village") : lesson ? t("Back to Learn") : quest ? t("Back to Home") : leaderboard ? t("Close leaderboard") : notifications ? t("Close notifications") : t("Close settings")} onPress={back} />
-            <Label strong size={16} style={grow}>{lesson ? t("Lesson") : quest ? t("Fidel Quest") : leaderboard ? t("Leaderboard") : notifications ? "" : t("Settings")}</Label>
+          {lesson || settings || quest || leaderboard || flashcards || notifications ? <>
+            <IconButton name="back" label={questWords ? t("Back to village") : lesson ? t("Back to Learn") : quest ? t("Back to Home") : leaderboard ? t("Close leaderboard") : flashcards ? t("Back to Review") : notifications ? t("Close notifications") : t("Close settings")} onPress={back} />
+            <Label strong size={16} style={grow}>{lesson ? t("Lesson") : quest ? t("Fidel Quest") : leaderboard ? t("Leaderboard") : flashcards ? t("Flashcards") : notifications ? "" : t("Settings")}</Label>
           </> : <View style={grow}>
             <AppHeader onHome={() => setTab("Home")} onNotifications={() => setNotifications(true)} unread={feed.unread} />
           </View>}
         </View>
       </View>
     </View>
-    <ScrollView ref={scroll} key={lesson ?? (leaderboard ? "Leaderboard" : notifications ? "Notifications" : settings ? "Settings" : questWords ? "Quest words" : quest ? "Quest" : `${tab}-${topic ?? ""}`)} style={{ backgroundColor: color.paper }}
-      contentContainerStyle={[styles.body, ready && !lesson && !quest && (settings || leaderboard || tab === "Review" || tab === "Dictionary" || tab === "Profile") && styles.wideBody,
+    <ScrollView ref={scroll} key={lesson ?? (leaderboard ? "Leaderboard" : flashcards ? "Flashcards" : notifications ? "Notifications" : settings ? "Settings" : questWords ? "Quest words" : quest ? "Quest" : `${tab}-${topic ?? ""}`)} style={{ backgroundColor: color.paper }}
+      contentContainerStyle={[styles.body, ready && !lesson && !quest && !flashcards && (settings || leaderboard || tab === "Review" || tab === "Dictionary" || tab === "Profile") && styles.wideBody,
         hasBottomNavigation && { paddingBottom: styles.body.paddingBottom + navigationHeight },
-        !!lesson && { flexGrow: 1, paddingBottom: 18 },
+        (!!lesson || flashcards) && { flexGrow: 1, paddingBottom: 18 },
         tab === "Home" && !lesson && !settings && !quest && { flexGrow: 1 }]} keyboardShouldPersistTaps="handled">
       {lesson ? <Lesson key={lesson} token={token} language={language} lessonId={lesson} back={back} onStepChange={scrollTop} /> :
         notifications ? <NotificationsPage token={token} userId={user?.id} language={language} prefs={prefs.data} onOpen={openFromReminder}
           onSettings={() => { setNotifications(false); setSettings(true); }} /> :
         leaderboard ? <Leaderboard token={token} language={language} goLearn={() => { setLeaderboard(false); setTab("Learn"); }} /> :
+        flashcards ? <Flashcards key={language} token={token} language={language} goLearn={() => { setFlashcards(false); setTab("Learn"); }} /> :
         settings ? !account ? <Loading label={t("Loading your settings")} /> : <Settings token={token} prefs={account} onSignOut={onSignOut}
           onAppearancePreview={setAppearanceDraft} /> :
         questWords ? <Dictionary token={token} language={language} questWords={questWords} goReview={() => {
@@ -377,7 +381,7 @@ function Learner({ userId, token, onSignOut, offline }: { userId: string; token:
         tab === "Learn" ? <Learn key={language} token={token} language={language} openLesson={openLesson} goReview={() => setTab("Review")}
           goDictionary={() => openDictionary()}
           leaderboard={showLeaderboard ? <LeaderboardEntry token={token} language={language} onOpen={() => setLeaderboard(true)} /> : undefined} /> :
-        tab === "Review" ? <Review key={language} token={token} language={language} goLearn={() => setTab("Learn")} goDictionary={() => openDictionary()}
+        tab === "Review" ? <Review key={language} token={token} language={language} goLearn={() => setTab("Learn")} goDictionary={() => openDictionary()} goFlashcards={() => setFlashcards(true)}
           onStepChange={scrollTop} startImmediately={startReviewFromDictionary} onAutoStartHandled={() => setStartReviewFromDictionary(false)} /> :
         tab === "Dictionary" ? <Dictionary key={language} token={token} language={language} initialTopic={topic}
           goReview={() => { setStartReviewFromDictionary(true); setTab("Review"); }} /> :

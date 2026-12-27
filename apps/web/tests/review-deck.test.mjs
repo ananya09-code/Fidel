@@ -10,10 +10,18 @@ const synced = deckReducer(initialDeckState, { type: "sync", ids: ["a", "b", "c"
 
 test("sync keeps the current order and appends new words", () => {
   assert.deepEqual(synced.order, ["a", "b", "c"]);
-  const shuffled = { ...synced, order: ["c", "a", "b"] };
+  const shuffled = { ...synced, order: ["c", "a", "b"], shuffleCount: 1 };
   const more = deckReducer(shuffled, { type: "sync", ids: ["a", "b", "c", "d"] });
   assert.deepEqual(more.order, ["c", "a", "b", "d"]);
   assert.equal(deckReducer(more, { type: "sync", ids: ["a", "b", "c", "d"] }), more);
+});
+
+test("new words go on top until the learner moves, then at the end", () => {
+  assert.deepEqual(deckReducer(synced, { type: "sync", ids: ["new", "a", "b", "c"] }).order, ["new", "a", "b", "c"]);
+  const moved = deckReducer(synced, { type: "next" });
+  const later = deckReducer(moved, { type: "sync", ids: ["new", "a", "b", "c"] });
+  assert.deepEqual(later.order, ["a", "b", "c", "new"]);
+  assert.equal(later.index, 1);
 });
 
 test("sync drops removed words and keeps the index in range", () => {

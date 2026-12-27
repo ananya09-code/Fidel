@@ -14,8 +14,8 @@ function sampleSession(mode: Mode, practiceWords: ReviewSession["words"]): Revie
     words: practiceWords, answers: [], choice_words: words };
 }
 
-export function ReviewPreview({ goLearn, goDictionary, scrollTop, practiceWordId }: {
-  goLearn: () => void; goDictionary: () => void; scrollTop: () => void; practiceWordId?: string;
+export function ReviewPreview({ goLearn, goDictionary, goFlashcards, scrollTop, practiceWordId }: {
+  goLearn: () => void; goDictionary: () => void; goFlashcards: () => void; scrollTop: () => void; practiceWordId?: string;
 }) {
   const [sessions, setSessions] = useState<Partial<Record<Mode, ReviewSession>>>(() => {
     const word = words.find(({ id }) => id === practiceWordId);
@@ -58,5 +58,5 @@ export function ReviewPreview({ goLearn, goDictionary, scrollTop, practiceWordId
     spaced={{ ...sampleQuiz, due_count: quiz?.status === "completed" ? 0 : sampleQuiz.due_count,
       next_review_at: quiz?.status === "completed" ? new Date(Date.now() + 86_400_000).toISOString() : null,
       active_session: quiz?.status === "in_progress" ? quiz : null }}
-    onStart={start} onRetryQuiz={() => {}} goLearn={goLearn} goDictionary={goDictionary} />;
+    onStart={start} onRetryQuiz={() => {}} goLearn={goLearn} goDictionary={goDictionary} goFlashcards={goFlashcards} />;
 }
