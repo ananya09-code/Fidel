@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, BookOpen, Check, Flame, Library } from "lucide-react";
+import { ArrowRight, CalendarCheck, Check, CircleCheck, GalleryVerticalEnd, Target } from "lucide-react";
 
 import { PageState } from "@/components/common-ui/PageState";
 import { useDashboard } from "@/hooks/use-dashboard";
@@ -14,12 +14,12 @@ import "@/components/common-ui/app-ui.css";
 import "./notifications.css";
 import { errorText, t } from "@/i18n/translate";
 
-const icons: Record<NoticeKind, typeof BookOpen> = { goal: BookOpen, streak: Flame, quiz: Library, done: Check };
+const icons: Record<NoticeKind, typeof Target> = { goal: Target, streak: CalendarCheck, quiz: GalleryVerticalEnd, done: CircleCheck };
 
 function NoticeRow({ notice }: { notice: Notice }) {
   const Icon = icons[notice.kind];
   const content = <>
-    <span className="notice-icon" data-kind={notice.kind}><Icon size={18} aria-hidden="true" /></span>
+    <Icon className="notice-icon" size={21} aria-hidden="true" />
     <span className="notice-text">
       <strong>{notice.unread && <span className="sr-only">{t("New.")} </span>}{notice.title}{notice.unread && <span className="notice-dot" aria-hidden="true" />}</strong>
     </span>
