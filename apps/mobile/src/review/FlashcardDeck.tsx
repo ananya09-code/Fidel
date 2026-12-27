@@ -3,16 +3,22 @@ import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, Easing, PanResponder, Pressable, StyleSheet, Text, useAnimatedValue, useWindowDimensions, View } from "react-native";
 import type { DeckWord } from "@/lib/api/reviews";
 import { deckReducer, initialDeckState } from "@/lib/deck-state";
-import { ethiopic, shadow } from "../lesson/LessonViews";
+import { topicLabel } from "../../../web/src/components/homepage-ui/labels";
+import { ethiopic } from "../lesson/LessonViews";
 import { useReducedLessonMotion } from "../shared/lesson-motion";
-import { cardColor, type CardColor } from "./card-colors";
-import { Button, Icon, Label, Loading, Press, Problem, row, usePalette } from "../ui";
+import { Button, grow, Icon, Label, Loading, Press, Problem, Progress, row, usePalette } from "../ui";
+import { topicText } from "../i18n/labels";
 import { t } from "../i18n/translate";
 
 const ease = Easing.bezier(0.22, 1, 0.36, 1);
 /** Taps closer together than this are one double tap. */
 const doubleTap = 320;
-const playful = (text: string) => ({ fontFamily: ethiopic(text) ? "EthiopicBold" : "Fredoka" });
+/** The website's flashcard colours: a white front and a warm cream back with a gold edge. */
+const cardColors = {
+  light: { back: "#f6f1e6", edge: "#e2cda1", shadow: "0 1px 2px rgba(25,59,49,0.06), 0 14px 34px -16px rgba(25,59,49,0.28)" },
+  dark: { back: "#2c3329", edge: "#786539", shadow: "0 1px 2px rgba(0,0,0,0.3), 0 16px 36px -16px rgba(0,0,0,0.6)" },
+};
+const wordFont = (text: string) => ethiopic(text) ? { fontFamily: "Ethiopic" } : { fontFamily: "ManropeMedium", letterSpacing: -1.2 };
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 
 type Props = {
@@ -99,16 +105,22 @@ export function FlashcardDeck({ words, total, loadingMore, loadError, retryLoad,
   // The card just left, the one on top, and the two showing underneath, drawn from the back.
   const shown = [2, 1, 0, -1].flatMap((position) => {
     const word = byId.get(state.order[state.index + position]);
-    return word ? [{ word, position, tones: cardColor(state.index + position, color.dark) }] : [];
+    return word ? [{ word, position }] : [];
   });
-  const tones = cardColor(state.index, color.dark);
-  const soft = { backgroundColor: tones.back };
   const missing = finished && (loadingMore || !!loadError);
 
   return <View style={styles.deck}>
-    <View accessibilityLiveRegion="polite" style={styles.count}>
-      {!finished && <Label strong muted size={14} style={[styles.centered, styles.numeric]}>{t("{value} of {total}", { value: state.index + 1, total: Math.max(total, count) })}</Label>}
-    </View>
+    {!finished && <View style={{ gap: 10 }}>
+      <View style={row}>
+        <View accessibilityLiveRegion="polite" style={grow}>
+          <Label muted size={14} style={styles.numeric}>{t("{value} of {total}", { value: state.index + 1, total: Math.max(total, count) })}</Label>
+        </View>
+        <Press label={t("Shuffle")} disabled={count < 2 || shuffling} onPress={shuffle} style={[row, styles.shuffle, { borderColor: color.line }]}>
+          <Icon name="shuffle" size={16} /><Label size={14}>{t("Shuffle")}</Label>
+        </Press>
+      </View>
+      <Progress value={state.index + 1} total={Math.max(total, count)} label={t("Flashcards")} />
+    </View>}
 
     <View style={[styles.stack, { minHeight: 300 * Math.min(Math.max(fontScale, 1), 1.6) }]}>
       {finished && <View style={[StyleSheet.absoluteFill, styles.message]}>
@@ -118,30 +130,18 @@ export function FlashcardDeck({ words, total, loadingMore, loadError, retryLoad,
           <Button title={t("Start over")} kind="quiet" onPress={() => dispatch({ type: "restart" })} />
         </>}
       </View>}
-      {shown.map(({ word, position, tones: cardTones }) => <DeckCard key={`${state.shuffleCount}-${word.id}`} word={word} position={position} tones={cardTones}
+      {shown.map(({ word, position }) => <DeckCard key={`${state.shuffleCount}-${word.id}`} word={word} position={position} playing={position === 0 && playing} listen={listen}
         revealed={position === 0 && state.revealed} reduced={reduced} riffle={riffle}
         flip={() => { if (!shuffling) dispatch({ type: "flip" }); }} next={() => move("next")} previous={state.index > 0 ? () => move("previous") : undefined} />)}
     </View>
 
     {!finished && <>
       {audioError && <View accessibilityRole="alert"><Label muted size={13} style={styles.centered}>{t("Audio couldn’t play. Try again.")}</Label></View>}
-      <View style={styles.controls}>
-        <Press label={t("Shuffle")} disabled={count < 2 || shuffling} onPress={shuffle} style={styles.shuffle}>
-          <Icon name="shuffle" size={22} tint={tones.backInk} />
+      <View style={[row, { gap: 12 }]}>
+        <Press label={t("Previous")} disabled={state.index === 0} onPress={() => move("previous")} style={[styles.previous, { borderColor: color.line }]}>
+          <Icon name="back" size={19} />
         </Press>
-        <View style={[row, { gap: 14 }]}>
-          <Press label={t("Previous")} disabled={state.index === 0} onPress={() => move("previous")} style={[styles.round, soft]}>
-            <Icon name="back" size={20} tint={tones.backInk} />
-          </Press>
-          <Press label={playing ? t("Pause {text}", { text: current?.text ?? "" }) : current?.audio_url ? t("Listen to {text}", { text: current.text }) : t("No recording yet")}
-            disabled={!current?.audio_url} onPress={listen} style={[styles.round, styles.listen, { backgroundColor: tones.front }]}>
-            <Icon name={playing ? "pause" : "volume"} size={26} tint={tones.ink} />
-          </Press>
-          <Press label={t("Next word")} onPress={() => move("next")} style={[styles.round, soft]}>
-            <Icon name="arrow" size={20} tint={tones.backInk} />
-          </Press>
-        </View>
-        <View style={{ width: 44 }} />
+        <Button title={t("Next word")} kind="gold" icon="arrow" onPress={() => move("next")} style={styles.next} />
       </View>
     </>}
   </View>;
@@ -151,10 +151,12 @@ export function FlashcardDeck({ words, total, loadingMore, loadError, retryLoad,
  * One card. Its place in the stack is a single animated number: -1 has been thrown to the left, 0 is on top,
  * 1 and 2 wait underneath. Moving through the deck only changes that number, so quick taps and swipes never wait.
  */
-function DeckCard({ word, position, tones, revealed, reduced, riffle, flip, next, previous }: {
-  word: DeckWord; position: number; tones: CardColor; revealed: boolean; reduced: boolean; riffle: Animated.Value;
+function DeckCard({ word, position, playing, listen, revealed, reduced, riffle, flip, next, previous }: {
+  word: DeckWord; position: number; playing: boolean; listen: () => void; revealed: boolean; reduced: boolean; riffle: Animated.Value;
   flip: () => void; next: () => void; previous?: () => void;
 }) {
+  const color = usePalette();
+  const tones = color.dark ? cardColors.dark : cardColors.light;
   const { width } = useWindowDimensions();
   const away = Math.min(width, 560) * 1.2;
   const spread = Math.min(width, 560) * (position === 0 ? -0.3 : position === 1 ? 0.3 : 0);
@@ -204,21 +206,28 @@ function DeckCard({ word, position, tones, revealed, reduced, riffle, flip, next
     });
   }, [drag]);
 
-  const surface = [shadow, styles.face];
+  const surface = [styles.face, { boxShadow: tones.shadow }];
   const face = (from: number) => ({
     opacity: turn.interpolate({ inputRange: [0, 0.499, 0.5, 1], outputRange: from ? [0, 0, 1, 1] : [1, 1, 0, 0] }),
     transform: [{ perspective: 1200 }, { rotateY: turn.interpolate({ inputRange: [0, 1], outputRange: from ? ["-180deg", "0deg"] : ["0deg", "180deg"] }) },
       { scale: turn.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.07, 1], extrapolate: "clamp" }) }],
   });
-  const size = word.text.length > 22 ? 34 : word.text.length > (ethiopic(word.text) ? 7 : 10) ? 44 : 58;
+  const size = word.text.length > 22 ? 30 : word.text.length > (ethiopic(word.text) ? 7 : 11) ? 38 : 52;
   const translation = word.amharic && word.amharic !== word.text ? word.amharic : undefined;
   // Cards underneath stay blank until they rise, so the next word never shows early.
   const rising = { opacity: place.interpolate({ inputRange: [0, 1], outputRange: [1, 0], extrapolate: "clamp" }) };
-  const title = <Animated.View style={rising}><Text style={[styles.centered, playful(word.text), { color: tones.ink, fontSize: size, lineHeight: Math.round(size * 1.3) }]}>{word.text}</Text></Animated.View>;
-  const meanings = <Animated.View style={[rising, { gap: 6 }]}>
-    <Text style={[styles.centered, playful(word.meaning), { color: tones.backInk, fontSize: 38, lineHeight: 48 }]}>{word.meaning}</Text>
-    {translation && <Text style={[styles.centered, playful(translation), { color: tones.backInk, fontSize: 28, lineHeight: 42 }]}>{translation}</Text>}
-  </Animated.View>;
+  // Only the side facing the learner can be touched or read by a screen reader.
+  const side = (facing: boolean) => ({
+    pointerEvents: facing ? "box-none" as const : "none" as const, "aria-hidden": !facing,
+    accessibilityElementsHidden: !facing, importantForAccessibility: facing ? "auto" as const : "no-hide-descendants" as const,
+  });
+  const corners = <View style={styles.corners}>
+    <View style={[styles.topic, { backgroundColor: color.tint }]}><Label muted size={12}>{topicText(topicLabel(word.category))}</Label></View>
+    <Press disabled={!word.audio_url} label={!word.audio_url ? t("No recording yet") : playing ? t("Pause {text}", { text: word.text }) : t("Listen to {text}", { text: word.text })} onPress={listen}
+      style={[styles.listen, { borderColor: playing ? color.gold : color.line, backgroundColor: playing ? color.gold : color.panel }]}>
+      <Icon name={playing ? "pause" : "volume"} size={19} tint={playing ? color.goldInk : color.ink} />
+    </Press>
+  </View>;
 
   // One tap and a double tap both turn the card once: the second tap of a pair is ignored.
   function press() {
@@ -246,23 +255,38 @@ function DeckCard({ word, position, tones, revealed, reduced, riffle, flip, next
     }]}>
     <Pressable accessibilityRole="button" onPress={press} style={{ flex: 1 }}
       accessibilityLabel={revealed ? [word.text, word.meaning, translation].filter(Boolean).join(", ") : t("{text}. Reveal meaning", { text: word.text })}>
-      <Animated.View style={[surface, { backgroundColor: tones.front }, face(0)]}>{title}</Animated.View>
-      <Animated.View style={[surface, { backgroundColor: tones.back }, face(1)]}>{meanings}</Animated.View>
+      <Animated.View {...side(!revealed)} style={[surface, { backgroundColor: color.panel, borderColor: color.line }, face(0)]}>
+        <Animated.View style={[styles.content, rising]}>
+          {corners}
+          <Text style={[styles.centered, wordFont(word.text), { color: color.ink, fontSize: size, lineHeight: Math.round(size * 1.25) }]}>{word.text}</Text>
+          <Label muted size={13} style={styles.centered}>{t("Tap the card to see the meaning")}</Label>
+        </Animated.View>
+      </Animated.View>
+      <Animated.View {...side(revealed)} style={[surface, { backgroundColor: tones.back, borderColor: tones.edge }, face(1)]}>
+        <Animated.View style={[styles.content, rising]}>
+          {corners}
+          <Label muted size={17} style={[styles.centered, ethiopic(word.text) && { fontFamily: "Ethiopic" }]}>{word.text}</Label>
+          <Text style={[styles.centered, wordFont(word.meaning), { color: color.ink, fontSize: 38, lineHeight: 47 }]}>{word.meaning}</Text>
+          {translation && <Text style={[styles.centered, wordFont(translation), { color: color.ink, fontSize: 22, lineHeight: 33 }]}>{translation}</Text>}
+        </Animated.View>
+      </Animated.View>
     </Pressable>
   </Animated.View>;
 }
 
 const styles = StyleSheet.create({
   deck: { flexGrow: 1, width: "100%", maxWidth: 480, alignSelf: "center", gap: 14 },
-  count: { minHeight: 24, justifyContent: "center" },
   numeric: { fontVariant: ["tabular-nums"] },
-  stack: { flexGrow: 1, maxHeight: 620 },
-  card: { position: "absolute", top: 0, left: 0, right: 0, bottom: 40, transformOrigin: "50% 100%" },
-  face: { ...StyleSheet.absoluteFill, borderRadius: 32, paddingHorizontal: 24, paddingVertical: 28, alignItems: "center", justifyContent: "center", gap: 22 },
-  controls: { ...row, justifyContent: "space-between" },
-  shuffle: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  round: { width: 54, height: 54, borderRadius: 27, alignItems: "center", justifyContent: "center" },
-  listen: { width: 68, height: 68, borderRadius: 34 },
+  shuffle: { minHeight: 44, gap: 8, paddingHorizontal: 15, borderWidth: 1, borderRadius: 22 },
+  stack: { flexGrow: 1, maxHeight: 580 },
+  card: { position: "absolute", top: 0, left: 0, right: 0, bottom: 34, transformOrigin: "50% 100%" },
+  face: { ...StyleSheet.absoluteFill, borderRadius: 22, borderWidth: 1 },
+  content: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, paddingHorizontal: 22, paddingTop: 60, paddingBottom: 28 },
+  corners: { ...row, position: "absolute", top: 14, left: 16, right: 14, minHeight: 44, justifyContent: "space-between" },
+  topic: { paddingHorizontal: 11, paddingVertical: 4, borderRadius: 999 },
+  listen: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  previous: { width: 56, height: 54, borderRadius: 14, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  next: { flex: 1, minHeight: 54, borderRadius: 14 },
   message: { flexGrow: 1, alignItems: "center", justifyContent: "center", gap: 12, padding: 20 },
   title: { fontFamily: "Merriweather", fontSize: 24, lineHeight: 33, letterSpacing: -0.5, textAlign: "center" },
   centered: { textAlign: "center" },
