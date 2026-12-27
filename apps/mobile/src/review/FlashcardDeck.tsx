@@ -3,14 +3,16 @@ import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, Easing, PanResponder, Pressable, StyleSheet, Text, useAnimatedValue, useWindowDimensions, View } from "react-native";
 import type { DeckWord } from "@/lib/api/reviews";
 import { deckReducer, initialDeckState } from "@/lib/deck-state";
-import { cardTones, ethiopic, shadow } from "../lesson/LessonViews";
+import { ethiopic, shadow } from "../lesson/LessonViews";
 import { useReducedLessonMotion } from "../shared/lesson-motion";
-import { Button, Icon, IconButton, Label, Loading, Press, Problem, row, usePalette, WordText } from "../ui";
+import { cardColor, type CardColor } from "./card-colors";
+import { Button, Icon, Label, Loading, Press, Problem, row, usePalette } from "../ui";
 import { t } from "../i18n/translate";
 
 const ease = Easing.bezier(0.22, 1, 0.36, 1);
 /** Taps closer together than this are one double tap. */
 const doubleTap = 320;
+const playful = (text: string) => ({ fontFamily: ethiopic(text) ? "EthiopicBold" : "Fredoka" });
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 
 type Props = {
@@ -97,8 +99,10 @@ export function FlashcardDeck({ words, total, loadingMore, loadError, retryLoad,
   // The card just left, the one on top, and the two showing underneath, drawn from the back.
   const shown = [2, 1, 0, -1].flatMap((position) => {
     const word = byId.get(state.order[state.index + position]);
-    return word ? [{ word, position }] : [];
+    return word ? [{ word, position, tones: cardColor(state.index + position, color.dark) }] : [];
   });
+  const tones = cardColor(state.index, color.dark);
+  const soft = { backgroundColor: tones.back };
   const missing = finished && (loadingMore || !!loadError);
 
   return <View style={styles.deck}>
@@ -114,7 +118,7 @@ export function FlashcardDeck({ words, total, loadingMore, loadError, retryLoad,
           <Button title={t("Start over")} kind="quiet" onPress={() => dispatch({ type: "restart" })} />
         </>}
       </View>}
-      {shown.map(({ word, position }) => <DeckCard key={`${state.shuffleCount}-${word.id}`} word={word} position={position}
+      {shown.map(({ word, position, tones: cardTones }) => <DeckCard key={`${state.shuffleCount}-${word.id}`} word={word} position={position} tones={cardTones}
         revealed={position === 0 && state.revealed} reduced={reduced} riffle={riffle}
         flip={() => { if (!shuffling) dispatch({ type: "flip" }); }} next={() => move("next")} previous={state.index > 0 ? () => move("previous") : undefined} />)}
     </View>
@@ -122,17 +126,19 @@ export function FlashcardDeck({ words, total, loadingMore, loadError, retryLoad,
     {!finished && <>
       {audioError && <View accessibilityRole="alert"><Label muted size={13} style={styles.centered}>{t("Audio couldn’t play. Try again.")}</Label></View>}
       <View style={styles.controls}>
-        <IconButton name="shuffle" label={t("Shuffle")} tint={color.muted} disabled={count < 2 || shuffling} onPress={shuffle} />
+        <Press label={t("Shuffle")} disabled={count < 2 || shuffling} onPress={shuffle} style={styles.shuffle}>
+          <Icon name="shuffle" size={22} tint={tones.backInk} />
+        </Press>
         <View style={[row, { gap: 14 }]}>
-          <Press label={t("Previous")} disabled={state.index === 0} onPress={() => move("previous")} style={[styles.round, { borderColor: color.line, backgroundColor: color.panel }]}>
-            <Icon name="back" size={20} />
+          <Press label={t("Previous")} disabled={state.index === 0} onPress={() => move("previous")} style={[styles.round, soft]}>
+            <Icon name="back" size={20} tint={tones.backInk} />
           </Press>
           <Press label={playing ? t("Pause {text}", { text: current?.text ?? "" }) : current?.audio_url ? t("Listen to {text}", { text: current.text }) : t("No recording yet")}
-            disabled={!current?.audio_url} onPress={listen} style={[styles.round, styles.listen, { backgroundColor: color.gold }]}>
-            <Icon name={playing ? "pause" : "volume"} size={24} tint={color.goldInk} />
+            disabled={!current?.audio_url} onPress={listen} style={[styles.round, styles.listen, { backgroundColor: tones.front }]}>
+            <Icon name={playing ? "pause" : "volume"} size={26} tint={tones.ink} />
           </Press>
-          <Press label={t("Next word")} onPress={() => move("next")} style={[styles.round, { borderColor: color.line, backgroundColor: color.panel }]}>
-            <Icon name="arrow" size={20} />
+          <Press label={t("Next word")} onPress={() => move("next")} style={[styles.round, soft]}>
+            <Icon name="arrow" size={20} tint={tones.backInk} />
           </Press>
         </View>
         <View style={{ width: 44 }} />
@@ -145,12 +151,10 @@ export function FlashcardDeck({ words, total, loadingMore, loadError, retryLoad,
  * One card. Its place in the stack is a single animated number: -1 has been thrown to the left, 0 is on top,
  * 1 and 2 wait underneath. Moving through the deck only changes that number, so quick taps and swipes never wait.
  */
-function DeckCard({ word, position, revealed, reduced, riffle, flip, next, previous }: {
-  word: DeckWord; position: number; revealed: boolean; reduced: boolean; riffle: Animated.Value;
+function DeckCard({ word, position, tones, revealed, reduced, riffle, flip, next, previous }: {
+  word: DeckWord; position: number; tones: CardColor; revealed: boolean; reduced: boolean; riffle: Animated.Value;
   flip: () => void; next: () => void; previous?: () => void;
 }) {
-  const color = usePalette();
-  const tones = color.dark ? cardTones.dark : cardTones.light;
   const { width } = useWindowDimensions();
   const away = Math.min(width, 560) * 1.2;
   const spread = Math.min(width, 560) * (position === 0 ? -0.3 : position === 1 ? 0.3 : 0);
@@ -171,7 +175,7 @@ function DeckCard({ word, position, revealed, reduced, riffle, flip, next, previ
   useEffect(() => {
     if (reduced) { turn.setValue(revealed ? 1 : 0); return; }
     // A card that was moved on while showing its meaning turns back once it is out of sight.
-    const motion = top ? Animated.timing(turn, { toValue: revealed ? 1 : 0, duration: 380, easing: Easing.inOut(Easing.cubic), useNativeDriver: true })
+    const motion = top ? Animated.spring(turn, { toValue: revealed ? 1 : 0, damping: 13, stiffness: 110, mass: 0.9, useNativeDriver: true })
       : Animated.timing(turn, { toValue: 0, duration: 0, delay: 420, useNativeDriver: true });
     motion.start();
     return () => motion.stop();
@@ -200,20 +204,20 @@ function DeckCard({ word, position, revealed, reduced, riffle, flip, next, previ
     });
   }, [drag]);
 
-  const surface = [shadow, styles.face, { backgroundColor: tones.paper, borderColor: tones.line }];
+  const surface = [shadow, styles.face];
   const face = (from: number) => ({
     opacity: turn.interpolate({ inputRange: [0, 0.499, 0.5, 1], outputRange: from ? [0, 0, 1, 1] : [1, 1, 0, 0] }),
-    transform: [{ perspective: 1200 }, { rotateY: turn.interpolate({ inputRange: [0, 1], outputRange: from ? ["-180deg", "0deg"] : ["0deg", "180deg"] }) }],
+    transform: [{ perspective: 1200 }, { rotateY: turn.interpolate({ inputRange: [0, 1], outputRange: from ? ["-180deg", "0deg"] : ["0deg", "180deg"] }) },
+      { scale: turn.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.07, 1], extrapolate: "clamp" }) }],
   });
-  const size = word.text.length > 22 ? 30 : word.text.length > 10 ? 38 : 50;
-  const wordFont = { fontFamily: ethiopic(word.text) ? "Ethiopic" : "Merriweather" };
+  const size = word.text.length > 22 ? 34 : word.text.length > (ethiopic(word.text) ? 7 : 10) ? 44 : 58;
   const translation = word.amharic && word.amharic !== word.text ? word.amharic : undefined;
   // Cards underneath stay blank until they rise, so the next word never shows early.
   const rising = { opacity: place.interpolate({ inputRange: [0, 1], outputRange: [1, 0], extrapolate: "clamp" }) };
-  const title = <Animated.View style={rising}><WordText size={size} selectable={false} style={[styles.centered, wordFont, { color: tones.ink, letterSpacing: -0.8, lineHeight: Math.round(size * 1.35) }]}>{word.text}</WordText></Animated.View>;
+  const title = <Animated.View style={rising}><Text style={[styles.centered, playful(word.text), { color: tones.ink, fontSize: size, lineHeight: Math.round(size * 1.3) }]}>{word.text}</Text></Animated.View>;
   const meanings = <Animated.View style={[rising, { gap: 6 }]}>
-    <Label size={30} style={[styles.centered, { color: tones.ink }]}>{word.meaning}</Label>
-    {translation && <WordText size={24} regular selectable={false} style={[styles.centered, { color: tones.muted }]}>{translation}</WordText>}
+    <Text style={[styles.centered, playful(word.meaning), { color: tones.backInk, fontSize: 38, lineHeight: 48 }]}>{word.meaning}</Text>
+    {translation && <Text style={[styles.centered, playful(translation), { color: tones.backInk, fontSize: 28, lineHeight: 42 }]}>{translation}</Text>}
   </Animated.View>;
 
   // One tap and a double tap both turn the card once: the second tap of a pair is ignored.
@@ -242,8 +246,8 @@ function DeckCard({ word, position, revealed, reduced, riffle, flip, next, previ
     }]}>
     <Pressable accessibilityRole="button" onPress={press} style={{ flex: 1 }}
       accessibilityLabel={revealed ? [word.text, word.meaning, translation].filter(Boolean).join(", ") : t("{text}. Reveal meaning", { text: word.text })}>
-      <Animated.View style={[surface, face(0)]}>{title}</Animated.View>
-      <Animated.View style={[surface, face(1)]}>{meanings}</Animated.View>
+      <Animated.View style={[surface, { backgroundColor: tones.front }, face(0)]}>{title}</Animated.View>
+      <Animated.View style={[surface, { backgroundColor: tones.back }, face(1)]}>{meanings}</Animated.View>
     </Pressable>
   </Animated.View>;
 }
@@ -254,10 +258,11 @@ const styles = StyleSheet.create({
   numeric: { fontVariant: ["tabular-nums"] },
   stack: { flexGrow: 1, maxHeight: 620 },
   card: { position: "absolute", top: 0, left: 0, right: 0, bottom: 40, transformOrigin: "50% 100%" },
-  face: { ...StyleSheet.absoluteFill, borderRadius: 28, borderWidth: 1, paddingHorizontal: 24, paddingVertical: 28, alignItems: "center", justifyContent: "center", gap: 22 },
+  face: { ...StyleSheet.absoluteFill, borderRadius: 32, paddingHorizontal: 24, paddingVertical: 28, alignItems: "center", justifyContent: "center", gap: 22 },
   controls: { ...row, justifyContent: "space-between" },
-  round: { width: 52, height: 52, borderRadius: 26, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-  listen: { width: 68, height: 68, borderRadius: 34, borderWidth: 0 },
+  shuffle: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  round: { width: 54, height: 54, borderRadius: 27, alignItems: "center", justifyContent: "center" },
+  listen: { width: 68, height: 68, borderRadius: 34 },
   message: { flexGrow: 1, alignItems: "center", justifyContent: "center", gap: 12, padding: 20 },
   title: { fontFamily: "Merriweather", fontSize: 24, lineHeight: 33, letterSpacing: -0.5, textAlign: "center" },
   centered: { textAlign: "center" },

@@ -6,4 +6,7 @@ export const fonts = {
   ManropeBold: require("../assets/fonts/Manrope-Bold.ttf"),
   Ethiopic: require("../assets/fonts/noto-serif-ethiopic.ttf"),
   Merriweather: require("../assets/fonts/Merriweather-Bold.ttf"),
+  // The big words on flashcards. Fredoka has no Ge’ez letters, so Noto Sans Ethiopic is used for those.
+  Fredoka: require("../assets/fonts/Fredoka-SemiBold.ttf"),
+  EthiopicBold: require("../assets/fonts/NotoSansEthiopic-ExtraBold.ttf"),
 };

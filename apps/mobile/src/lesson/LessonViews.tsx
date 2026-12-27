@@ -16,7 +16,7 @@ export type LessonCardWord = {
 
 const cardEase = Easing.bezier(0.22, 1, 0.36, 1);
 const forest = "#193f34";
-export const cardTones = {
+const cardTones = {
   light: { paper: "#ffffff", base: "#ffffff", ink: "#22302a", muted: "#6b7570", line: "#e3e7e4", stack: "#ffffff", deep: "#ffffff" },
   dark: { paper: "#2c2a26", base: "#252422", ink: "#fff5e5", muted: "#cdc3b4", line: "#47423a", stack: "#302d29", deep: "#2a2825" },
 };
