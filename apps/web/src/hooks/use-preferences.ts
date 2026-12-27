@@ -4,8 +4,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getPreferences,
   updatePreferences,
+  userPreferencesSchema,
   type UserPreferencesUpdate,
 } from "@/lib/api/preferences";
+import { readSavedPreferences, savePreferences } from "@/lib/saved-preferences";
 
 export const preferencesQueryKeys = {
   byUser: (userId: string | null | undefined) =>
@@ -18,12 +20,22 @@ export function usePreferences() {
   return useQuery({
     queryKey: preferencesQueryKeys.byUser(userId),
     queryFn: async ({ signal }) => {
-      return getPreferences(getToken, signal);
+      const preferences = await getPreferences(getToken, signal);
+      savePreferences(userId, preferences);
+      return preferences;
     },
+    // Open with this browser's last copy, marked as out of date so it is always refetched.
+    initialData: () => readSavedPreferences(userId, (value) => userPreferencesSchema.safeParse(value)),
+    initialDataUpdatedAt: 0,
     enabled: isLoaded && Boolean(isSignedIn && userId),
     staleTime: 5 * 60 * 1000,
     retry: false,
   });
+}
+
+/** False while the settings on screen are this browser's saved copy, not yet the account's. */
+export function isCurrent(preferences: { dataUpdatedAt: number }) {
+  return preferences.dataUpdatedAt > 0;
 }
 
 export function useUpdatePreferences() {
@@ -35,6 +47,7 @@ export function useUpdatePreferences() {
       return updatePreferences(getToken, update);
     },
     onSuccess: (preferences) => {
+      savePreferences(userId, preferences);
       queryClient.setQueryData(
         preferencesQueryKeys.byUser(userId),
         preferences,

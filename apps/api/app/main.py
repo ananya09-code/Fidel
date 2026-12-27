@@ -22,6 +22,9 @@ def create_app() -> FastAPI:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+        # Every signed-in request is checked with an extra OPTIONS trip first. Browsers cap
+        # this at two hours, and the default is only ten minutes.
+        max_age=7200,
     )
 
     # Public vocabulary routes live under /api/v1; admin routes stay under /api.

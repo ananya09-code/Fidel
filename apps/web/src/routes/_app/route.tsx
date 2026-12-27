@@ -10,6 +10,7 @@ import { GuideExperience } from "@/components/guide/GuideExperience";
 import { PageState } from "@/components/common-ui/PageState";
 import { usePreferences } from "@/hooks/use-preferences";
 import { useProfile } from "@/hooks/use-profile";
+import { accountLinks } from "@/lib/clerk-assets";
 import { appEntryState } from "@/lib/first-run";
 
 import {
@@ -20,6 +21,7 @@ import {
 import { errorText, t } from "@/i18n/translate";
 
 export const Route = createFileRoute("/_app")({
+  head: () => ({ links: accountLinks() }),
   component: AppLayout,
 });
 

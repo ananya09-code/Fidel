@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@clerk/tanstack-react-start";
 import { usePreferences } from "@/hooks/use-preferences";
+import { forgetSavedPreferences } from "@/lib/saved-preferences";
 import { readDeviceAppearance, watchTheme, THEME_STORAGE_KEY, type Appearance } from "@/lib/theme";
 
 const ThemeContext = createContext<{
@@ -47,6 +48,7 @@ export function PreferenceThemeSync() {
       setSaved?.(null);
     }
     previousUser.current = userId ?? null;
+    if (!userId) forgetSavedPreferences();
   }, [userId, isLoaded, setSaved, preview]);
 
   useEffect(() => {

@@ -3,6 +3,7 @@ import { SignIn, SignUp, useAuth } from "@clerk/tanstack-react-start";
 
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { getPostAuthTarget } from "@/lib/auth-redirect";
+import { clerkFormRequested } from "@/lib/clerk-assets";
 import { t } from "@/i18n/translate";
 
 const appearance = {
@@ -61,6 +62,11 @@ export function ClerkAuthPage({ mode, redirect }: ClerkAuthPageProps) {
     }
   }, [isLoaded, isSignedIn, target]);
 
+  // Reached from a page that skipped Clerk's form, such as after signing out: load it fresh.
+  useEffect(() => {
+    if (!clerkFormRequested) window.location.reload();
+  }, []);
+
   const alternatePath = isSignIn ? "/sign-up" : "/sign-in";
   const alternateUrl =
     target === fallback
@@ -84,8 +90,8 @@ export function ClerkAuthPage({ mode, redirect }: ClerkAuthPageProps) {
   return (
     <AuthLayout variant={mode}>
       <div className="auth-clerk-host">
-        {!isLoaded && loading}
-        {isSignIn ? (
+        {(!isLoaded || !clerkFormRequested) && loading}
+        {!clerkFormRequested ? null : isSignIn ? (
           <SignIn
             routing="path"
             path="/sign-in"

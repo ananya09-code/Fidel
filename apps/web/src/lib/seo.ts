@@ -81,4 +81,6 @@ export function landingHead() {
 // means this browser had a signed-in session the last time Clerk checked. The landing
 // page is rendered on the server for everyone (so search engines see it); this script
 // hides it before first paint for returning learners while Clerk confirms the session.
-export const sessionHintScript = `(()=>{try{if(/(?:^|;\\s*)__client_uat(?:_[^=]*)?=[1-9]/.test(document.cookie))document.documentElement.dataset.fidelSession="1"}catch(e){}})()`;
+const sessionHint = /(?:^|;\s*)__client_uat(?:_[^=]*)?=[1-9]/;
+export const hasSessionHint = (cookie: string) => sessionHint.test(cookie);
+export const sessionHintScript = `(()=>{try{if(${sessionHint}.test(document.cookie))document.documentElement.dataset.fidelSession="1"}catch(e){}})()`;

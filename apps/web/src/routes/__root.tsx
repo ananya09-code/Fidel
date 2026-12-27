@@ -19,11 +19,13 @@ import { AuthLoading } from "@/components/auth/AuthLoading";
 import { InstallFidelProvider } from "@/components/install/InstallFidel";
 import { PreferenceThemeSync, ThemeProvider } from "@/components/theme/ThemeProvider";
 import { themeInitScript } from "@/lib/theme";
+import { clerkFormRequested } from "@/lib/clerk-assets";
 import { defaultSeoMeta, sessionHintScript } from "@/lib/seo";
 
 import { clerkAmharic } from "@/i18n/clerk-am";
 import "@/i18n/app-language";
 import "../styles.css";
+import manropeLatin from "@/assets/fonts/manrope-latin.woff2?url";
 import { currentLanguage, t } from "@/i18n/translate";
 import { AccountLanguageSync } from "@/components/language/AccountLanguageSync";
 
@@ -39,6 +41,7 @@ export const Route = createRootRoute({
       ...defaultSeoMeta,
     ],
     links: [
+      { rel: "preload", href: manropeLatin, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "icon", href: "/favicon.ico", sizes: "48x48" },
       { rel: "icon", href: "/fidel-icon.svg", type: "image/svg+xml" },
@@ -82,7 +85,7 @@ function RootComponent() {
 
       <body>
         {clerkKey ? (
-          <ClerkProvider publishableKey={clerkKey} localization={{
+          <ClerkProvider publishableKey={clerkKey} prefetchUI={clerkFormRequested ? undefined : false} localization={{
             ...clerkText,
             signIn: { ...clerkText.signIn, start: { ...clerkText.signIn?.start, title: t("Welcome back."), subtitle: t("Sign in to continue learning.") } },
             signUp: { ...clerkText.signUp, start: { ...clerkText.signUp?.start, title: t("Begin with a hello."), subtitle: t("Create your Fidel account.") } },
