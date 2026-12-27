@@ -12,7 +12,7 @@ import { FlashcardDeck } from "@/components/learn-ui/review/FlashcardDeck";
 import { FlashcardDeckEntry } from "@/components/learn-ui/review/FlashcardDeckEntry";
 import { SentenceReviewEntry } from "@/components/learn-ui/sentences/SentenceReviewEntry";
 import { reviewDeckKey, useReviewDeck } from "@/hooks/use-review-deck";
-import { usePreferences } from "@/hooks/use-preferences";
+import { isCurrent, usePreferences } from "@/hooks/use-preferences";
 import type { LearningLanguage } from "@/lib/languages";
 import {
   completeReview,
@@ -68,6 +68,7 @@ function QuizReviewPage() {
   const { start, mode } = Route.useSearch();
   const preferences = usePreferences();
   const languageCode = preferences.data?.learning_language;
+  const settingsCurrent = preferences.isSuccess && isCurrent(preferences);
   const navigate = useNavigate();
   const [session, setSession] = useState<{ course: LearningLanguage; value: ReviewSession } | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -99,7 +100,7 @@ function QuizReviewPage() {
     if (!start) autoStartAttempted.current = null;
     if (
       start &&
-      preferences.isSuccess &&
+      settingsCurrent &&
       autoStartAttempted.current !== languageCode &&
       !overview.isPending &&
       overview.data
@@ -107,7 +108,7 @@ function QuizReviewPage() {
       autoStartAttempted.current = languageCode ?? null;
       void begin(mode ?? "manual");
     }
-  }, [begin, overview.data, overview.isPending, start, preferences.isSuccess, mode, languageCode]);
+  }, [begin, overview.data, overview.isPending, start, settingsCurrent, mode, languageCode]);
 
   if (preferences.isError) {
     return <div className="fidel-review"><ReviewHeader /><PageState kind="error" title={t("Couldn't load your learning language")} description={errorText(preferences.error, "Please try again.")} actionLabel={t("Try again")} onAction={() => void preferences.refetch()} /></div>;

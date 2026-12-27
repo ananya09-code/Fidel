@@ -43,11 +43,13 @@ import { useThemePreview } from "@/components/theme/ThemeProvider";
 import { onboardingAppearance, readDeviceAppearance, type Appearance } from "@/lib/theme";
 import type { ReactNode } from "react";
 import { PushDeviceControls } from "@/components/settings-ui/PushDeviceControls";
+import { accountLinks } from "@/lib/clerk-assets";
 import { TOUR_VERSION } from "@/lib/first-run";
 import { currentLanguage, errorText, msg, t } from "@/i18n/translate";
 import { LanguageSwitch } from "@/components/language/LanguageSwitch";
 
 export const Route = createFileRoute("/onboarding")({
+  head: () => ({ links: accountLinks() }),
   component: OnboardingPage,
 });
 

@@ -11,7 +11,7 @@ import {
 import { AppearancePicker } from "@/components/theme/AppearancePicker";
 import { useThemePreview } from "@/components/theme/ThemeProvider";
 import { deleteProfile } from "@/lib/api/profile";
-import { usePreferences, useUpdatePreferences } from "@/hooks/use-preferences";
+import { isCurrent, usePreferences, useUpdatePreferences } from "@/hooks/use-preferences";
 import type { UserPreferences } from "@/lib/api/preferences";
 import { playFeedbackSound, prepareFeedbackSound } from "@/lib/feedback-sounds";
 import { LeaderboardSettings } from "@/components/leaderboard-ui/LeaderboardSettings";
@@ -487,7 +487,8 @@ export default function SettingsOverview() {
       setDeleting(false);
     }
   }
-  if (preferences.isPending)
+  // The form saves every field, so it must start from the account's settings, not a saved copy.
+  if (!preferences.isError && !isCurrent(preferences))
     return (
       <div className="fidel-settings">
         <header className="app-page-title">

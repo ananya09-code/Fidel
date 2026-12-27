@@ -12,7 +12,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { Component, useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { BackHandler, Linking, Platform, ScrollView, StatusBar, StyleSheet, useColorScheme, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
-import { getPreferences, updatePreferences } from "@/lib/api/preferences";
+import { getPreferences, updatePreferences, userPreferencesSchema } from "@/lib/api/preferences";
 import { TOUR_VERSION } from "@/lib/first-run";
 import type { ApiToken } from "./api";
 import { Dictionary } from "./dictionary/Dictionary";
@@ -36,8 +36,10 @@ import { LearnerTour } from "./startup/LearnerTour";
 import { sampleSettings } from "./previews/account-preview-data";
 import { StartupPreview, StartupScreen } from "./startup/StartupScreen";
 import { isOffline, startupIssue, startupRequest } from "./startup/startup-state";
-import { Button, grow, IconButton, Label, palettes, row, Teacher, Theme, usePalette } from "./ui";
+import { Button, grow, IconButton, Label, Loading, palettes, row, Teacher, Theme, usePalette } from "./ui";
 import { fonts, publicKey } from "./appConfig";
+import { forgetPreferences, readSavedPreferences, rememberPreferences } from "./startup/saved-preferences";
+import { warmConnection, warmTabs } from "./startup/warm-up";
 import { cancelAlarms } from "./alarms/alarms";
 import { initializeAnalytics, syncAnalyticsIdentity, trackPage } from "@/lib/analytics";
 import { reportError } from "./monitoring";
@@ -135,6 +137,7 @@ function Frame({ children, hasBottomNavigation }: { children: ReactNode; hasBott
 
 function SignedInApp({ publishableKey }: { publishableKey: string }) {
   const recovery = useSignInRecovery();
+  useEffect(warmConnection, []);
   if (!recovery.done) return <Frame><StartupScreen phase="account" handleDeadline onRetry={restartFidel} /></Frame>;
   return <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}><Session problem={recovery.problem} /></ClerkProvider>;
 }
@@ -169,7 +172,7 @@ function Session({ problem }: { problem?: string }) {
     void initializeAnalytics().then(() => syncAnalyticsIdentity(userId)).catch(() => undefined);
   }, [auth.isLoaded, auth.isSignedIn, auth.userId]);
   // Signed out (by the learner or an expired session): sign-in screens follow the phone again.
-  useEffect(() => { if (auth.isLoaded && !auth.isSignedIn) forgetAppearance(); }, [auth.isLoaded, auth.isSignedIn]);
+  useEffect(() => { if (auth.isLoaded && !auth.isSignedIn) { forgetAppearance(); forgetPreferences(); } }, [auth.isLoaded, auth.isSignedIn]);
 
   if (!auth.isLoaded || (!auth.isSignedIn && (offline || status === "error"))) {
     return <Frame><StartupScreen phase="account" state={offline ? "offline" : status === "error" ? "error" : "loading"}
@@ -178,9 +181,9 @@ function Session({ problem }: { problem?: string }) {
   if (!auth.isSignedIn) return <Frame><AccountAccess getHostedCallback={signInCallback}
     problem={lostSession ? t("You were signed out unexpectedly. Please sign in again. (session)") : problem} /></Frame>;
   // Alarms belong to this account, so signing out removes them from the phone.
-  return <Account key={auth.userId} token={auth.getToken} offline={offline}
+  return <Account key={auth.userId} userId={auth.userId} token={auth.getToken} offline={offline}
     onSignOut={async () => { leaving.current = true; await cancelAlarms().catch(() => undefined); await cancelReminders().catch(() => undefined);
-      if (auth.userId) await forgetReminderHistory(auth.userId).catch(() => undefined); await auth.signOut(); forgetAppearance(); }} />;
+      if (auth.userId) await forgetReminderHistory(auth.userId).catch(() => undefined); await auth.signOut(); forgetAppearance(); forgetPreferences(); }} />;
 }
 
 function AppPreview() {
@@ -229,18 +232,24 @@ function AppPreview() {
   </Frame></Theme.Provider>;
 }
 
-function Account({ token, onSignOut, offline }: { token: ApiToken; onSignOut: () => Promise<void>; offline: boolean }) {
+function Account({ userId, token, onSignOut, offline }: { userId: string; token: ApiToken; onSignOut: () => Promise<void>; offline: boolean }) {
   const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 15_000 } } }));
-  return <QueryClientProvider client={client}><Learner token={token} onSignOut={onSignOut} offline={offline} /></QueryClientProvider>;
+  return <QueryClientProvider client={client}><Learner userId={userId} token={token} onSignOut={onSignOut} offline={offline} /></QueryClientProvider>;
 }
 
-function Learner({ token, onSignOut, offline }: { token: ApiToken; onSignOut: () => Promise<void>; offline: boolean }) {
+function Learner({ userId, token, onSignOut, offline }: { userId: string; token: ApiToken; onSignOut: () => Promise<void>; offline: boolean }) {
   const client = useQueryClient();
   const system = useColorScheme();
   const prefs = useQuery({
     queryKey: ["preferences"], enabled: !offline,
     queryFn: ({ signal }) => startupRequest(signal, (requestSignal) => getPreferences(token, requestSignal)),
+    // Open with this phone's last copy, marked as out of date so it is always refetched.
+    initialData: () => readSavedPreferences(userId, (value) => userPreferencesSchema.safeParse(value)), initialDataUpdatedAt: 0,
   });
+  // False while the settings on screen are the phone's saved copy, not yet the account's.
+  const current = prefs.dataUpdatedAt > 0;
+  const account = current ? prefs.data : undefined;
+  useEffect(() => { if (account) rememberPreferences(userId, account); }, [userId, account]);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const [tab, setTab] = useState<BottomTab>("Home");
   const [navigationHeight, setNavigationHeight] = useState(0);
@@ -266,7 +275,8 @@ function Learner({ token, onSignOut, offline }: { token: ApiToken; onSignOut: ()
   useEffect(() => { if (savedLanguage) adoptAccountLanguage(savedLanguage); }, [savedLanguage]);
   const color = dark ? palettes.dark : palettes.light;
   const ready = prefs.data?.onboarding_completed;
-  const tourPreferences = prefs.data?.onboarding_completed && !prefs.error && prefs.data.tour_completed_version < TOUR_VERSION ? prefs.data : undefined;
+  const tourPreferences = account?.onboarding_completed && !prefs.error && account.tour_completed_version < TOUR_VERSION ? account : undefined;
+  const pastTour = !!account?.onboarding_completed && !tourPreferences;
   const hasBottomNavigation = !!ready && !lesson && !settings && !quest && !leaderboard && !notifications;
   const openLesson = (id: string) => { setLesson(id); setTab("Learn"); };
   const openDictionary = (category?: string) => { setTopic(category); setTab("Dictionary"); };
@@ -285,21 +295,36 @@ function Learner({ token, onSignOut, offline }: { token: ApiToken; onSignOut: ()
     });
     return () => sub.remove();
   }, [lesson, quest, questWords, settings, leaderboard, notifications, tab]);
-  useAlarmSync(token, user?.id, prefs.data?.onboarding_completed ? prefs.data.learning_language : undefined, prefs.data?.reminder_time);
+  useAlarmSync(token, user?.id, account?.onboarding_completed ? account.learning_language : undefined, account?.reminder_time);
   const openFromReminder = (to: "learn" | "review") => {
     setLesson(undefined); setQuest(false); setQuestWords(undefined); setSettings(false); setLeaderboard(false); setNotifications(false); setAppearanceDraft(undefined);
     setTab(to === "review" ? "Review" : "Learn");
   };
   useAlarmLink(openFromReminder);
-  useReminderSync(token, user?.id, prefs.data, !!ready && !tourPreferences);
+  useReminderSync(token, user?.id, account, pastTour);
   useReminderLink(openFromReminder);
   const feed = useNotificationFeed(token, ready ? user?.id : undefined);
   // Ask about a new downloadable build once the learner is in the app, not during setup or the tour.
   // The login page asks too.
-  useNewVersionNotice(!!ready && !tourPreferences);
+  useNewVersionNotice(pastTour);
+
+  // Once Home has its own data, get the other tabs ready.
+  const homeLanguage = pastTour && !offline ? account.learning_language : undefined;
+  const warmed = useRef<string>(undefined);
+  useEffect(() => {
+    if (!homeLanguage || warmed.current === homeLanguage) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const start = () => {
+      if (timer || !["dashboard", "path", "progress"].every((name) => client.getQueryData([name, homeLanguage]))) return;
+      timer = setTimeout(() => { warmed.current = homeLanguage; stop(); void warmTabs(client, token, homeLanguage); }, 600);
+    };
+    const stop = client.getQueryCache().subscribe(start);
+    start();
+    return () => { stop(); clearTimeout(timer); };
+  }, [client, token, homeLanguage]);
 
   const setupIssue = startupIssue(prefs.error, offline);
-  if (!prefs.data || (prefs.isError && setupIssue === "session-expired")) {
+  if (!prefs.data || (!current && (offline || prefs.isError)) || (prefs.isError && setupIssue === "session-expired")) {
     return <Theme.Provider value={color}><Frame>
       <StartupScreen phase="setup" state={offline ? "offline" : prefs.isFetching || prefs.isPending ? "loading" : setupIssue}
         actionLabel={setupIssue === "session-expired" ? t("Sign in again") : t("Try again")}
@@ -336,7 +361,7 @@ function Learner({ token, onSignOut, offline }: { token: ApiToken; onSignOut: ()
         notifications ? <NotificationsPage token={token} userId={user?.id} language={language} prefs={prefs.data} onOpen={openFromReminder}
           onSettings={() => { setNotifications(false); setSettings(true); }} /> :
         leaderboard ? <Leaderboard token={token} language={language} goLearn={() => { setLeaderboard(false); setTab("Learn"); }} /> :
-        settings ? <Settings token={token} prefs={prefs.data} onSignOut={onSignOut}
+        settings ? !account ? <Loading label={t("Loading your settings")} /> : <Settings token={token} prefs={account} onSignOut={onSignOut}
           onAppearancePreview={setAppearanceDraft} /> :
         questWords ? <Dictionary token={token} language={language} questWords={questWords} goReview={() => {
           setQuestWords(undefined);
@@ -346,7 +371,7 @@ function Learner({ token, onSignOut, offline }: { token: ApiToken; onSignOut: ()
         }} /> :
         quest ? <Quest token={token} language={language} goDictionary={setQuestWords} /> :
         tab === "Home" ? <Home key={language} token={token} language={language} name={user?.firstName || user?.fullName || user?.username || undefined}
-          celebrationUserId={tourPreferences || tourAgain ? undefined : user?.id}
+          celebrationUserId={pastTour && !tourAgain ? user?.id : undefined}
           offline={offline} openLesson={openLesson} goLearn={() => setTab("Learn")}
           goReview={() => setTab("Review")} goProfile={() => setTab("Profile")} goQuest={() => setQuest(true)} /> :
         tab === "Learn" ? <Learn key={language} token={token} language={language} openLesson={openLesson} goReview={() => setTab("Review")}

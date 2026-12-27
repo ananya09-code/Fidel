@@ -4,7 +4,7 @@ import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useAuth } from "@clerk/tanstack-react-start";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
 
-import { usePreferences, useUpdatePreferences } from "@/hooks/use-preferences";
+import { isCurrent, usePreferences, useUpdatePreferences } from "@/hooks/use-preferences";
 import { characterFor } from "@/lib/character-cast";
 import { TOUR_VERSION, UPDATE_VERSION } from "@/lib/first-run";
 import "./guide.css";
@@ -53,6 +53,7 @@ function placePanel(rect: DOMRect, panel: HTMLElement | null) {
 
 export function GuideExperience() {
   const preferences = usePreferences();
+  const settingsCurrent = isCurrent(preferences);
   const { userId } = useAuth();
   const update = useUpdatePreferences();
   const navigate = useNavigate();
@@ -71,7 +72,7 @@ export function GuideExperience() {
   const autoOpened = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!userId || autoOpened.current === userId || pathname !== "/home" || !preferences.data?.onboarding_completed) return;
+    if (!userId || autoOpened.current === userId || pathname !== "/home" || !preferences.data?.onboarding_completed || !settingsCurrent) return;
     const next = preferences.data.tour_completed_version < TOUR_VERSION ? "tour"
       : preferences.data.last_seen_update !== UPDATE_VERSION ? "updates" : null;
     if (!next) return;
@@ -88,7 +89,7 @@ export function GuideExperience() {
     observer.observe(document.querySelector("main") ?? document.body, { childList: true, subtree: true });
     openWhenReady();
     return () => { observer.disconnect(); window.clearTimeout(timer); };
-  }, [pathname, preferences.data, userId]);
+  }, [settingsCurrent, pathname, preferences.data, userId]);
 
   useEffect(() => {
     const open = (event: Event) => {
