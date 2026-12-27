@@ -1,15 +1,16 @@
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
-import * as SecureStore from "expo-secure-store";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { Animated, Easing, PanResponder, Pressable, StyleSheet, Text, useAnimatedValue, useWindowDimensions, View } from "react-native";
+import { AccessibilityInfo, Animated, Easing, PanResponder, Pressable, StyleSheet, Text, useAnimatedValue, useWindowDimensions, View } from "react-native";
 import type { DeckWord } from "@/lib/api/reviews";
-import { deckReducer, initialDeckState, readHideMeaning, writeHideMeaning } from "@/lib/deck-state";
+import { deckReducer, initialDeckState } from "@/lib/deck-state";
 import { cardTones, ethiopic, shadow } from "../lesson/LessonViews";
 import { useReducedLessonMotion } from "../shared/lesson-motion";
 import { Button, Icon, IconButton, Label, Loading, Press, Problem, row, usePalette, WordText } from "../ui";
 import { t } from "../i18n/translate";
 
 const ease = Easing.bezier(0.22, 1, 0.36, 1);
+/** Taps closer together than this are one double tap. */
+const doubleTap = 320;
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 
 type Props = {
@@ -22,13 +23,12 @@ type Props = {
   goLearn: () => void;
 };
 
-/** The learner's words as a stack of cards: swipe to move, tap to turn one over when meanings are hidden. */
+/** The learner's words as a stack of cards: swipe to move, tap or double tap to turn one over and see its meaning. */
 export function FlashcardDeck({ words, total, loadingMore, loadError, retryLoad, goLearn }: Props) {
   const color = usePalette();
   const reduced = useReducedLessonMotion();
   const { fontScale } = useWindowDimensions();
   const [state, dispatch] = useReducer(deckReducer, words, (first) => deckReducer(initialDeckState, { type: "sync", ids: first.map(({ id }) => id) }));
-  const [hideMeaning, setHideMeaning] = useState(() => readHideMeaning(SecureStore));
   const [shuffling, setShuffling] = useState(false);
   const [playingId, setPlayingId] = useState<string>();
   const [audioFailed, setAudioFailed] = useState(false);
@@ -88,13 +88,6 @@ export function FlashcardDeck({ words, total, loadingMore, loadError, retryLoad,
     });
   }
 
-  function toggleMeaning() {
-    const next = !hideMeaning;
-    setHideMeaning(next);
-    writeHideMeaning(SecureStore, next);
-    if (state.revealed) dispatch({ type: "flip" });
-  }
-
   if (!count) return <View style={styles.message}>
     <Text accessibilityRole="header" style={[styles.title, { color: color.ink }]}>{t("No flashcards yet")}</Text>
     <Label muted style={styles.centered}>{t("Every word you get right becomes a card here.")}</Label>
@@ -109,16 +102,8 @@ export function FlashcardDeck({ words, total, loadingMore, loadError, retryLoad,
   const missing = finished && (loadingMore || !!loadError);
 
   return <View style={styles.deck}>
-    <View style={[row, styles.toolbar]}>
-      <View accessibilityLiveRegion="polite" style={{ flex: 1 }}>
-        <Label strong muted size={14} style={styles.numeric}>{finished ? "" : t("{value} of {total}", { value: state.index + 1, total: Math.max(total, count) })}</Label>
-      </View>
-      {!finished && <Press checked={hideMeaning} label={t("Hide meaning")} onPress={toggleMeaning} style={[row, styles.switch]}>
-        <Label size={14} strong muted={!hideMeaning}>{t("Hide meaning")}</Label>
-        <View style={[styles.track, { backgroundColor: hideMeaning ? (color.dark ? "#3f8f62" : "#275f43") : color.line }]}>
-          <View style={[styles.thumb, hideMeaning && { transform: [{ translateX: 16 }] }]} />
-        </View>
-      </Press>}
+    <View accessibilityLiveRegion="polite" style={styles.count}>
+      {!finished && <Label strong muted size={14} style={[styles.centered, styles.numeric]}>{t("{value} of {total}", { value: state.index + 1, total: Math.max(total, count) })}</Label>}
     </View>
 
     <View style={[styles.stack, { minHeight: 300 * Math.min(Math.max(fontScale, 1), 1.6) }]}>
@@ -130,7 +115,7 @@ export function FlashcardDeck({ words, total, loadingMore, loadError, retryLoad,
         </>}
       </View>}
       {shown.map(({ word, position }) => <DeckCard key={`${state.shuffleCount}-${word.id}`} word={word} position={position}
-        hidden={hideMeaning} revealed={position === 0 && state.revealed} reduced={reduced} riffle={riffle}
+        revealed={position === 0 && state.revealed} reduced={reduced} riffle={riffle}
         flip={() => { if (!shuffling) dispatch({ type: "flip" }); }} next={() => move("next")} previous={state.index > 0 ? () => move("previous") : undefined} />)}
     </View>
 
@@ -160,8 +145,8 @@ export function FlashcardDeck({ words, total, loadingMore, loadError, retryLoad,
  * One card. Its place in the stack is a single animated number: -1 has been thrown to the left, 0 is on top,
  * 1 and 2 wait underneath. Moving through the deck only changes that number, so quick taps and swipes never wait.
  */
-function DeckCard({ word, position, hidden, revealed, reduced, riffle, flip, next, previous }: {
-  word: DeckWord; position: number; hidden: boolean; revealed: boolean; reduced: boolean; riffle: Animated.Value;
+function DeckCard({ word, position, revealed, reduced, riffle, flip, next, previous }: {
+  word: DeckWord; position: number; revealed: boolean; reduced: boolean; riffle: Animated.Value;
   flip: () => void; next: () => void; previous?: () => void;
 }) {
   const color = usePalette();
@@ -197,6 +182,7 @@ function DeckCard({ word, position, hidden, revealed, reduced, riffle, flip, nex
   live.current = { top, reduced, next, previous };
   // Letting go after a swipe must not also count as a tap.
   const swiped = useRef(false);
+  const turnedAt = useRef(0);
   const pan = useMemo(() => {
     const back = () => { Animated.spring(drag, { toValue: 0, damping: 20, stiffness: 220, mass: 0.8, useNativeDriver: true }).start(); };
     return PanResponder.create({
@@ -226,9 +212,18 @@ function DeckCard({ word, position, hidden, revealed, reduced, riffle, flip, nex
   const rising = { opacity: place.interpolate({ inputRange: [0, 1], outputRange: [1, 0], extrapolate: "clamp" }) };
   const title = <Animated.View style={rising}><WordText size={size} selectable={false} style={[styles.centered, wordFont, { color: tones.ink, letterSpacing: -0.8, lineHeight: Math.round(size * 1.35) }]}>{word.text}</WordText></Animated.View>;
   const meanings = <Animated.View style={[rising, { gap: 6 }]}>
-    <Label size={hidden ? 30 : 24} style={[styles.centered, { color: tones.ink }]}>{word.meaning}</Label>
-    {translation && <WordText size={hidden ? 24 : 20} regular selectable={false} style={[styles.centered, { color: tones.muted }]}>{translation}</WordText>}
+    <Label size={30} style={[styles.centered, { color: tones.ink }]}>{word.meaning}</Label>
+    {translation && <WordText size={24} regular selectable={false} style={[styles.centered, { color: tones.muted }]}>{translation}</WordText>}
   </Animated.View>;
+
+  // One tap and a double tap both turn the card once: the second tap of a pair is ignored.
+  function press() {
+    const now = Date.now();
+    if (!top || swiped.current || now - turnedAt.current < doubleTap) return;
+    turnedAt.current = now;
+    flip();
+    if (!revealed) AccessibilityInfo.announceForAccessibility([word.meaning, translation].filter(Boolean).join(", "));
+  }
 
   return <Animated.View {...pan.panHandlers} pointerEvents={top ? "auto" : "none"}
     accessibilityElementsHidden={!top} importantForAccessibility={top ? "auto" : "no-hide-descendants"} aria-hidden={!top}
@@ -245,21 +240,18 @@ function DeckCard({ word, position, hidden, revealed, reduced, riffle, flip, nex
           .interpolate({ inputRange: [-90, 90], outputRange: ["-90deg", "90deg"] }) },
       ],
     }]}>
-    {hidden ? <Pressable accessibilityRole="button" onPress={() => { if (top && !swiped.current) flip(); }} style={{ flex: 1 }}
+    <Pressable accessibilityRole="button" onPress={press} style={{ flex: 1 }}
       accessibilityLabel={revealed ? [word.text, word.meaning, translation].filter(Boolean).join(", ") : t("{text}. Reveal meaning", { text: word.text })}>
       <Animated.View style={[surface, face(0)]}>{title}</Animated.View>
       <Animated.View style={[surface, face(1)]}>{meanings}</Animated.View>
-    </Pressable> : <View style={surface}>{title}{meanings}</View>}
+    </Pressable>
   </Animated.View>;
 }
 
 const styles = StyleSheet.create({
   deck: { flexGrow: 1, width: "100%", maxWidth: 480, alignSelf: "center", gap: 14 },
-  toolbar: { minHeight: 44 },
+  count: { minHeight: 24, justifyContent: "center" },
   numeric: { fontVariant: ["tabular-nums"] },
-  switch: { minHeight: 44, gap: 9 },
-  track: { width: 40, height: 24, borderRadius: 12, padding: 3 },
-  thumb: { width: 18, height: 18, borderRadius: 9, backgroundColor: "#ffffff" },
   stack: { flexGrow: 1, maxHeight: 620 },
   card: { position: "absolute", top: 0, left: 0, right: 0, bottom: 40, transformOrigin: "50% 100%" },
   face: { ...StyleSheet.absoluteFill, borderRadius: 28, borderWidth: 1, paddingHorizontal: 24, paddingVertical: 28, alignItems: "center", justifyContent: "center", gap: 22 },
