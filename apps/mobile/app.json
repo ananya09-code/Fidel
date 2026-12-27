@@ -45,6 +45,29 @@
       "./plugins/with-return-link",
       "react-native-notify-kit",
       [
+        "react-native-android-widget",
+        {
+          "fonts": [
+            "./assets/fonts/noto-serif-ethiopic.ttf",
+            "./assets/fonts/Manrope-Regular.ttf",
+            "./assets/fonts/Manrope-Bold.ttf"
+          ],
+          "widgets": [
+            {
+              "name": "WordOfTheDay",
+              "label": "Fidel word of the day",
+              "description": "Today's word and your streak",
+              "minWidth": "250dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 3600000
+            }
+          ]
+        }
+      ],
+      [
         "expo-audio",
         {
           "microphonePermission": false,
