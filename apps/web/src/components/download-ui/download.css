@@ -25,24 +25,8 @@
 /* Inside TikTok, Instagram and similar apps */
 .dl-inapp { display:flex;flex-direction:column;gap:12px;max-width:440px;margin-top:18px;padding:18px;border-radius:18px;background:var(--e-panel);font-size:15px;line-height:1.65; }
 .dl-inapp .dl-primary { justify-content:center; }
-.dl-inapp-link { display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 6px 6px 14px;border-radius:12px;background:var(--e-field); }
-.dl-inapp-link code { min-width:0;overflow-wrap:anywhere;font-size:13px;user-select:all; }
-.dl-inapp-link button { display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 14px;border-radius:9px;background:var(--e-accent);color:var(--e-on-accent);font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer; }
-
-/* What to do once the file is downloading */
-.dl-guide { width:min(480px,100%);max-width:100%;max-height:92dvh;margin:auto;padding:0;border:0;border-radius:24px;background:var(--e-panel);color:var(--e-ink);overflow-y:auto; }
-.dl-guide::backdrop { background:rgba(16,31,25,.6); }
-.dl-guide-body { position:relative;padding:26px 24px max(24px,env(safe-area-inset-bottom)); }
-.dl-guide-close { position:absolute;top:14px;right:14px;display:grid;place-content:center;width:44px;height:44px;border-radius:50%;cursor:pointer; }
-.dl-guide h2 { padding-right:44px;font-size:25px;line-height:1.3; }
-.dl-guide p { margin-top:8px;font-size:15px;line-height:1.65; }
-.dl-guide ol { display:flex;flex-direction:column;gap:14px;margin:18px 0 0;padding:0;list-style:none;counter-reset:guide; }
-.dl-guide li { position:relative;min-height:32px;padding:3px 0 0 46px;font-size:15px;line-height:1.65;counter-increment:guide; }
-.dl-guide li::before { content:counter(guide);position:absolute;left:0;top:0;display:grid;place-content:center;width:32px;height:32px;border-radius:50%;background:var(--e-orange);color:var(--e-on-orange);font-weight:900; }
-.dl-guide .dl-guide-retry { margin-top:18px; }
-.dl-guide-retry a { text-decoration:underline;text-underline-offset:3px; }
-.dl-page .dl-guide-done { width:100%;justify-content:center;margin-top:18px;background:var(--e-orange);cursor:pointer; }
-@media (max-width:720px) { .dl-guide { margin:auto 0 0;border-radius:24px 24px 0 0; } }
+.dl-page .dl-inapp button { border:1.5px solid var(--e-ink);font-weight:700;cursor:pointer; }
+.dl-inapp input { width:100%;min-height:44px;padding:8px 14px;border:0;border-radius:12px;background:var(--e-field);color:var(--e-ink);font:inherit;font-size:14px;text-align:center; }
 
 .dl-qr { display:flex;align-items:center;gap:18px;max-width:400px;margin-top:34px;padding:14px 20px 14px 14px;border-radius:18px;background:var(--e-panel); }
 .dl-qr img { width:96px;height:96px;padding:8px;border-radius:12px;background:#f7faf6;flex-shrink:0; }

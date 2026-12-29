@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isInAppBrowser, openInChromeUrl, platformFromAgent } from "../src/lib/platform.ts";
+import { blocksOpeningChrome, isInAppBrowser, openInChromeUrl, platformFromAgent } from "../src/lib/platform.ts";
 
 test("visitors are sorted by device so the landing page offers the right first step", () => {
   assert.equal(platformFromAgent("Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36"), "android");
@@ -26,4 +26,9 @@ test("visitors inside another Android app are told to open Chrome, and real brow
 
 test("the Chrome link carries the full page address", () => {
   assert.equal(openInChromeUrl("https://www.fidelapp.et/download"), "intent://www.fidelapp.et/download#Intent;scheme=https;package=com.android.chrome;end");
+});
+
+test("apps that block opening Chrome get the copy button instead of one that does nothing", () => {
+  for (const app of ["[LinkedInApp]/4.1.1040", "Snapchat/13.0", "musical_ly_2023 BytedanceWebview/d8a21c6"]) assert.equal(blocksOpeningChrome(`Mozilla/5.0 (Linux; Android 14; wv) ${app}`), true);
+  for (const app of ["Instagram 300.0.0.0 Android", "[FB_IAB/FB4A;FBAV/440.0.0.0;]", "Chrome/131.0.0.0 Mobile Safari/537.36"]) assert.equal(blocksOpeningChrome(`Mozilla/5.0 (Linux; Android 14) ${app}`), false);
 });
