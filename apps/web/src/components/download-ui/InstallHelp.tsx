@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Copy, X } from "lucide-react";
+import { ArrowUpRight, Check, Copy, X } from "lucide-react";
 import { androidRelease } from "@/lib/android-release";
+import { trackEvent } from "@/lib/analytics";
 import { openInChromeUrl, useInAppBrowser } from "@/lib/platform";
 import { SITE_URL } from "@/lib/seo";
 import { msg, t } from "@/i18n/translate";
@@ -8,18 +9,18 @@ import { Rich } from "@/i18n/parts";
 
 const downloadPageUrl = `${SITE_URL}/download`;
 
-/** Shown inside apps such as TikTok, whose built-in browsers often ignore the download. */
-export function InAppBrowserHelp({ onDownloadHere }: { onDownloadHere: () => void }) {
+/** Shown under the download button inside apps such as LinkedIn, whose built-in browsers may ignore the download. */
+export function InAppBrowserHelp() {
   const [copied, setCopied] = useState(false);
   async function copy() {
     try { await navigator.clipboard.writeText(downloadPageUrl); setCopied(true); }
     catch { /* The address is written out below the button. */ }
   }
   return <div className="dl-inapp">
-    <p><strong>{t("You’re inside another app.")}</strong> {t("Apps like TikTok, Instagram and LinkedIn can block the download. Open this page in Chrome first.")}</p>
-    <p><Rich text={msg("If the button does nothing, tap {menu} at the top and choose {open}, or copy this link and paste it into Chrome:")} values={{ menu: <strong>⋮</strong>, open: <strong>{t("Open in browser")}</strong> }} /></p>
+    <p><strong>{t("If the download doesn’t start, open this page in Chrome.")}</strong> {t("Some apps, like LinkedIn, block downloads.")}</p>
+    <a className="editorial-secondary dl-primary" href={openInChromeUrl(downloadPageUrl)} onClick={() => trackEvent("apk_open_in_chrome_clicked", { placement: "hero" })}><ArrowUpRight size={22} aria-hidden="true" /><span>{t("Open in Chrome")}</span></a>
+    <p><Rich text={msg("If Chrome doesn’t open, tap {menu} at the top and choose {open}, or copy this link and paste it into Chrome:")} values={{ menu: <strong>⋮</strong>, open: <strong>{t("Open in browser")}</strong> }} /></p>
     <div className="dl-inapp-link"><code>{downloadPageUrl.replace("https://", "")}</code><button type="button" onClick={() => void copy()}>{copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}<span aria-live="polite">{copied ? t("Copied") : t("Copy link")}</span></button></div>
-    <a href={androidRelease.apkUrl} download onClick={onDownloadHere}>{t("Try downloading here anyway")}</a>
   </div>;
 }
 

@@ -7,8 +7,7 @@ import { WovenGrid } from "@/components/landing-ui/WovenGrid";
 import { useAppearanceChoice } from "@/components/theme/ThemeProvider";
 import { androidRelease } from "@/lib/android-release";
 import { trackEvent } from "@/lib/analytics";
-import { openInChromeUrl, useInAppBrowser, usePlatform } from "@/lib/platform";
-import { SITE_URL } from "@/lib/seo";
+import { useInAppBrowser, usePlatform } from "@/lib/platform";
 import { InAppBrowserHelp, InstallGuide } from "./InstallHelp";
 import "@/components/landing-ui/landing.css";
 import "./download.css";
@@ -33,11 +32,9 @@ const noelLines = [
 type Placement = "hero" | "bar" | "closing";
 
 function DownloadButton({ compact = false, placement, onDownload }: { compact?: boolean; placement: Placement; onDownload: (placement: Placement) => void }) {
-  const inApp = useInAppBrowser();
   const { version, apkUrl, apkSize } = androidRelease;
   const detail = [`v${version}`, apkSize].filter(Boolean).join(" · ");
   if (!apkUrl) return <span className={`editorial-primary dl-primary is-soon ${compact ? "is-compact" : ""}`} aria-disabled="true"><span>{compact ? t("Soon") : t("Download opens soon")}</span>{!compact && <small>{detail}</small>}</span>;
-  if (inApp) return <a className={`editorial-primary dl-primary ${compact ? "is-compact" : ""}`} href={openInChromeUrl(`${SITE_URL}/download`)} onClick={() => trackEvent("apk_open_in_chrome_clicked", { placement })}><ArrowUpRight size={compact ? 18 : 22} aria-hidden="true" /><span>{t("Open in Chrome")}</span></a>;
   return <a className={`editorial-primary dl-primary ${compact ? "is-compact" : ""}`} href={apkUrl} download onClick={() => onDownload(placement)}><Download size={compact ? 18 : 22} aria-hidden="true" /><span>{compact ? t("Download") : t("Download for Android")}</span>{!compact && <small>{detail}</small>}</a>;
 }
 
@@ -146,7 +143,7 @@ export function DownloadPage() {
           <h1 id="dl-title"><span className="dl-in" style={{ "--d": 1 } as CSSProperties}>{t("Your roots,")}</span><span className="dl-in" style={{ "--d": 2 } as CSSProperties}>{t("in your pocket.")}</span></h1>
           <p className="dl-lede dl-in" style={{ "--d": 3 } as CSSProperties}>{t("Amharic, Afaan Oromoo and Tigrinya, a few words a day. Same account, same progress as the web.")}</p>
           <div className="dl-cta dl-in" style={{ "--d": 4 } as CSSProperties} ref={heroCta}><DownloadButton placement="hero" onDownload={downloadStarted} /></div>
-          {inApp && <InAppBrowserHelp onDownloadHere={() => downloadStarted("hero")} />}
+          {inApp && <InAppBrowserHelp />}
           <p className="dl-facts dl-in" style={{ "--d": 5 } as CSSProperties}><span>{t("Free")}</span><span>{t("No ads")}</span><span>{minAndroid}+</span></p>
           {platform === "ios" && <p className="dl-platform-note"><Rich text={msg("On an iPhone? This download is for Android. {link} and add it to your Home Screen.")} values={{ link: <Link to="/">{t("Use Fidel on the web")}</Link> }} /></p>}
           {platform !== "android" && <QrCard />}
