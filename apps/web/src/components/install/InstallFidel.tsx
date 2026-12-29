@@ -1,6 +1,9 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
 import { Download } from "lucide-react";
+import { trackEvent } from "@/lib/analytics";
+import { usePlatform } from "@/lib/platform";
 import "./install.css";
 import { t } from "@/i18n/translate";
 
@@ -64,15 +67,20 @@ export function InstallFidelProvider({ children }: { children: ReactNode }) {
 function manualInstructions() {
   if (typeof navigator === "undefined") return t("Use your browser’s menu to add Fidel to your device.");
   if (/iPad|iPhone|iPod/.test(navigator.userAgent)) return t("In Safari, tap Share, then Add to Home Screen.");
-  if (/Android/.test(navigator.userAgent)) return t("Open your browser menu, then choose Install app or Add to Home screen.");
   return t("Use the install icon in your browser’s address bar, or choose Install Fidel from its menu.");
 }
 
 export function InstallFidel({ className = "", buttonClassName = "app-secondary" }: { className?: string; buttonClassName?: string }) {
   const { prompt, installed, requestInstall } = useContext(InstallContext);
   const [showHelp, setShowHelp] = useState(false);
+  const platform = usePlatform();
 
   if (installed) return null;
+
+  // Android has a real app, so "Install" goes to it rather than to a browser shortcut.
+  if (platform === "android") return <div className={`install-fidel ${className}`}>
+    <Link to="/download" className={buttonClassName} onClick={() => trackEvent("app_link_clicked", { placement: "install_button", platform })}><Download size={17} aria-hidden="true" />{t("Get the Android app")}</Link>
+  </div>;
 
   return <div className={`install-fidel ${className}`}>
     <button type="button" className={buttonClassName} onClick={() => {
