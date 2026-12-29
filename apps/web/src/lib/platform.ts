@@ -25,6 +25,19 @@ export function isInAppBrowser(agent: string): boolean {
   return /android/i.test(agent) && /; wv\)|\bFB(?:AN|AV|_IAB)\b|Instagram|musical_ly|BytedanceWebview|TikTok|\btrill_|LinkedInApp|Telegram|Snapchat|Twitter|Pinterest|WhatsApp|MicroMessenger|\bLine\//i.test(agent);
 }
 
+/**
+ * Apps known to block links that open another browser (LinkedIn and Snapchat) or to do it unreliably (TikTok).
+ * A button that opens Chrome would do nothing there.
+ */
+export function blocksOpeningChrome(agent: string): boolean {
+  return /LinkedInApp|Snapchat|musical_ly|BytedanceWebview|TikTok|\btrill_/i.test(agent);
+}
+
+const detectBlocked = () => blocksOpeningChrome(navigator.userAgent);
+export function useBlocksOpeningChrome(): boolean {
+  return useSyncExternalStore(noSubscription, detectBlocked, () => false);
+}
+
 const detectInApp = () => isInAppBrowser(navigator.userAgent);
 
 /** True inside another app's built-in browser; false on the server so hydration matches. */
