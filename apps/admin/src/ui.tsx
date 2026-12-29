@@ -1,100 +1,238 @@
-import { createContext, useContext, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import {
-  ActivityIndicator, Pressable, StyleSheet, Text, View,
+  ActivityIndicator, Image, Pressable, Text, View,
   type StyleProp, type TextStyle, type ViewStyle,
 } from "react-native";
+import { fonts, isEthiopic, radius, space, type, usePalette } from "./theme";
 
-// Same palette as the Fidel learner app, so both feel like one product.
-export const palettes = {
-  light: { paper: "#f8faf7", panel: "#ffffff", ink: "#193b31", muted: "#53645c", line: "#dce3dc", tint: "#eff3ed", gold: "#e9a033", goldInk: "#25372c", action: "#203e33", actionInk: "#ffffff", success: "#275f43", successBg: "#e5f1e8", error: "#923b30", errorBg: "#fbefec" },
-  dark: { paper: "#171c19", panel: "#252e27", ink: "#e7ede6", muted: "#b0bcb2", line: "#414b43", tint: "#222924", gold: "#e9a033", goldInk: "#25372c", action: "#e7ede6", actionInk: "#17241b", success: "#b4d8c0", successBg: "#24362b", error: "#f1beb4", errorBg: "#392a27" },
+const icons = {
+  review: require("../assets/icons/review.png"),
+  voices: require("../assets/icons/volume.png"),
+  sentences: require("../assets/icons/learn.png"),
+  inbox: require("../assets/icons/feedback.png"),
+  settings: require("../assets/icons/settings.png"),
+  play: require("../assets/icons/play.png"),
+  pause: require("../assets/icons/pause.png"),
+  check: require("../assets/icons/check.png"),
+  close: require("../assets/icons/close.png"),
+  chevron: require("../assets/icons/chevron.png"),
+  back: require("../assets/icons/back.png"),
+  lock: require("../assets/icons/lock.png"),
+  alert: require("../assets/icons/alert.png"),
 };
-export type Palette = typeof palettes.light;
+export type IconName = keyof typeof icons;
 
-export const Theme = createContext<Palette>(palettes.light);
-export const usePalette = () => useContext(Theme);
-
-export const fonts = { body: "Manrope", bold: "ManropeBold", ethiopic: "Ethiopic" };
-
-export function Label({ children, style, muted, bold, size = 15 }: { children: ReactNode; style?: StyleProp<TextStyle>; muted?: boolean; bold?: boolean; size?: number }) {
+export function Icon({ name, size = 22, color, style }: { name: IconName; size?: number; color?: string; style?: StyleProp<ViewStyle> }) {
   const c = usePalette();
-  return <Text style={[{ color: muted ? c.muted : c.ink, fontFamily: bold ? fonts.bold : fonts.body, fontSize: size }, style]}>{children}</Text>;
+  return (
+    <View style={[{ width: size, height: size }, style]} accessible={false}>
+      <Image source={icons[name]} style={{ width: size, height: size, tintColor: color ?? c.ink }} />
+    </View>
+  );
 }
 
-type ButtonKind = "primary" | "secondary" | "danger";
-
-export function Button({ label, onPress, kind = "secondary", busy, disabled, style, accessibilityHint }: {
-  label: string; onPress: () => void; kind?: ButtonKind; busy?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle>; accessibilityHint?: string;
+type TextKind = keyof typeof type;
+export function T({ kind = "body", color, style, children, numberOfLines, selectable }: {
+  kind?: TextKind; color?: string; style?: StyleProp<TextStyle>; children: ReactNode; numberOfLines?: number; selectable?: boolean;
 }) {
   const c = usePalette();
-  const off = disabled || busy;
-  const bg = kind === "primary" ? c.action : kind === "danger" ? c.errorBg : c.panel;
-  const fg = kind === "primary" ? c.actionInk : kind === "danger" ? c.error : c.ink;
+  return <Text selectable={selectable} numberOfLines={numberOfLines} style={[type[kind], { color: color ?? c.ink }, style]}>{children}</Text>;
+}
+
+/** A word in the language being reviewed, in the right script font. */
+export function Word({ text, size = 17, color, numberOfLines, bold = true }: { text: string; size?: number; color?: string; numberOfLines?: number; bold?: boolean }) {
+  const c = usePalette();
+  const ethiopic = isEthiopic(text);
+  return (
+    <Text
+      selectable
+      numberOfLines={numberOfLines}
+      style={{
+        color: color ?? c.ink,
+        fontSize: size,
+        lineHeight: Math.round(size * (ethiopic ? 1.45 : 1.2)),
+        fontFamily: ethiopic ? (bold ? fonts.ethiopicBold : fonts.ethiopic) : (bold ? fonts.semibold : fonts.regular),
+        letterSpacing: ethiopic ? 0 : size >= 28 ? -0.6 : -0.2,
+      }}
+    >
+      {text}
+    </Text>
+  );
+}
+
+type ButtonKind = "filled" | "tonal" | "outline" | "text" | "danger";
+export function Button({ label, onPress, kind = "filled", icon, busy, disabled, style, accessibilityHint, compact }: {
+  label: string; onPress: () => void; kind?: ButtonKind; icon?: IconName; busy?: boolean; disabled?: boolean;
+  style?: StyleProp<ViewStyle>; accessibilityHint?: string; compact?: boolean;
+}) {
+  const c = usePalette();
+  const off = Boolean(disabled || busy);
+  const bg = kind === "filled" ? c.primary : kind === "tonal" ? c.primarySoft : kind === "danger" ? c.dangerSoft : "transparent";
+  const fg = kind === "filled" ? c.onPrimary : kind === "tonal" ? c.onPrimarySoft : kind === "danger" ? c.danger : c.ink;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled: off, busy }}
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: off, busy: Boolean(busy) }}
       accessibilityHint={accessibilityHint}
       disabled={off}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, { backgroundColor: bg, borderColor: kind === "secondary" ? c.line : bg, opacity: off ? 0.5 : pressed ? 0.8 : 1 }, style]}
+      style={({ pressed }) => [{
+        minHeight: compact ? 40 : 52,
+        paddingHorizontal: compact ? 14 : 20,
+        borderRadius: radius.pill,
+        backgroundColor: bg,
+        borderWidth: kind === "outline" ? 1 : 0,
+        borderColor: c.line,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 8,
+        opacity: off && !busy ? 0.4 : pressed ? 0.85 : 1,
+        transform: [{ scale: pressed ? 0.98 : 1 }],
+      }, style]}
     >
-      {busy ? <ActivityIndicator color={fg} size="small" /> : <Text style={{ color: fg, fontFamily: fonts.bold, fontSize: 15 }}>{label}</Text>}
+      {busy ? <ActivityIndicator size="small" color={fg} /> : (
+        <>
+          {icon ? <Icon name={icon} size={compact ? 18 : 20} color={fg} /> : null}
+          <Text numberOfLines={1} style={{ color: fg, fontFamily: fonts.semibold, fontSize: compact ? 14 : 15 }}>{label}</Text>
+        </>
+      )}
     </Pressable>
   );
 }
 
-export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+export function IconButton({ icon, label, onPress, size = 44, tone = "plain", disabled, busy }: {
+  icon: IconName; label: string; onPress: () => void; size?: number; tone?: "plain" | "soft" | "filled"; disabled?: boolean; busy?: boolean;
+}) {
   const c = usePalette();
+  const bg = tone === "filled" ? c.primary : tone === "soft" ? c.surfaceAlt : "transparent";
+  const fg = tone === "filled" ? c.onPrimary : c.ink;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ selected }}
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: Boolean(disabled), busy: Boolean(busy) }}
+      disabled={disabled || busy}
       onPress={onPress}
-      style={[styles.chip, { backgroundColor: selected ? c.action : c.panel, borderColor: selected ? c.action : c.line }]}
+      hitSlop={6}
+      style={({ pressed }) => ({
+        width: size, height: size, borderRadius: size / 2, backgroundColor: bg,
+        alignItems: "center", justifyContent: "center", opacity: disabled ? 0.4 : pressed ? 0.75 : 1,
+      })}
     >
-      <Text style={{ color: selected ? c.actionInk : c.ink, fontFamily: selected ? fonts.bold : fonts.body, fontSize: 14 }}>{label}</Text>
+      {busy ? <ActivityIndicator size="small" color={fg} /> : <Icon name={icon} size={Math.round(size * 0.45)} color={fg} />}
     </Pressable>
   );
 }
 
-export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+/** Segmented control. Counts sit beside labels in a quieter weight. */
+export function Segmented<V extends string>({ value, options, onChange, size = "md" }: {
+  value: V; options: { value: V; label: string; count?: number }[]; onChange: (value: V) => void; size?: "sm" | "md";
+}) {
   const c = usePalette();
-  return <View style={[styles.card, { backgroundColor: c.panel, borderColor: c.line }, style]}>{children}</View>;
+  return (
+    <View accessibilityRole="tablist" style={{ flexDirection: "row", backgroundColor: c.surfaceAlt, borderRadius: radius.pill, padding: 4, gap: 2 }}>
+      {options.map((option) => {
+        const selected = option.value === value;
+        return (
+          <Pressable
+            key={option.value}
+            accessibilityRole="tab"
+            accessibilityState={{ selected }}
+            accessibilityLabel={option.count !== undefined ? `${option.label}, ${option.count}` : option.label}
+            onPress={() => onChange(option.value)}
+            style={{
+              flex: 1, minHeight: size === "sm" ? 34 : 40, borderRadius: radius.pill, paddingHorizontal: 6,
+              alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 5,
+              backgroundColor: selected ? c.raised : "transparent",
+              boxShadow: selected ? "0 1px 3px rgba(0,0,0,0.10)" : undefined,
+            }}
+          >
+            <Text numberOfLines={1} style={{ fontFamily: selected ? fonts.semibold : fonts.medium, fontSize: size === "sm" ? 13 : 14, color: selected ? c.ink : c.muted }}>
+              {option.label}
+            </Text>
+            {option.count !== undefined ? (
+              <Text style={{ fontFamily: fonts.medium, fontSize: 12, color: c.muted, fontVariant: ["tabular-nums"] }}>{option.count}</Text>
+            ) : null}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
 }
 
-export function Notice({ kind, text, onClose }: { kind: "ok" | "error"; text: string; onClose?: () => void }) {
+export function SectionLabel({ children, action }: { children: string; action?: ReactNode }) {
   const c = usePalette();
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: space.xs, minHeight: 28 }}>
+      <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: c.muted }}>{children}</Text>
+      {action}
+    </View>
+  );
+}
+
+/** A grouped surface for list rows and settings, like a native inset group. */
+export function Group({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const c = usePalette();
+  return <View style={[{ backgroundColor: c.surface, borderRadius: radius.lg, borderCurve: "continuous", overflow: "hidden" }, style]}>{children}</View>;
+}
+
+export function Divider({ inset = 0 }: { inset?: number }) {
+  const c = usePalette();
+  return <View style={{ height: 1, backgroundColor: c.line, marginLeft: inset }} />;
+}
+
+export function Banner({ kind, text, onClose }: { kind: "ok" | "error"; text: string; onClose?: () => void }) {
+  const c = usePalette();
+  const fg = kind === "ok" ? c.success : c.danger;
   return (
     <Pressable
       onPress={onClose}
       accessibilityRole={onClose ? "button" : undefined}
       accessibilityHint={onClose ? "Dismisses this message" : undefined}
       accessibilityLiveRegion="polite"
-      style={[styles.notice, { backgroundColor: kind === "ok" ? c.successBg : c.errorBg }]}
+      style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 14, borderRadius: radius.md, backgroundColor: kind === "ok" ? c.successSoft : c.dangerSoft }}
     >
-      <Text style={{ color: kind === "ok" ? c.success : c.error, fontFamily: fonts.body, fontSize: 14, flex: 1 }}>{text}</Text>
-      {onClose ? <Text style={{ color: kind === "ok" ? c.success : c.error, fontFamily: fonts.bold, fontSize: 14 }}>×</Text> : null}
+      <Icon name={kind === "ok" ? "check" : "alert"} size={18} color={fg} />
+      <Text selectable style={{ flex: 1, color: fg, fontFamily: fonts.medium, fontSize: 14, lineHeight: 20 }}>{text}</Text>
+      {onClose ? <Icon name="close" size={16} color={fg} /> : null}
     </Pressable>
   );
 }
 
-export function Stat({ label, value }: { label: string; value: number | string }) {
+export function Progress({ value, tone = "accent", height = 6 }: { value: number; tone?: "accent" | "primary"; height?: number }) {
   const c = usePalette();
+  const pct = Math.max(0, Math.min(100, value * 100));
   return (
-    <View style={[styles.stat, { backgroundColor: c.tint }]}>
-      <Text style={{ color: c.ink, fontFamily: fonts.bold, fontSize: 20 }}>{value}</Text>
-      <Text style={{ color: c.muted, fontFamily: fonts.body, fontSize: 12 }}>{label}</Text>
+    <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(pct) }} style={{ height, borderRadius: height, backgroundColor: c.sunken, overflow: "hidden" }}>
+      <View style={{ width: `${pct}%`, height: "100%", borderRadius: height, backgroundColor: tone === "accent" ? c.accent : c.primary }} />
     </View>
   );
 }
 
-export const styles = StyleSheet.create({
-  button: { minHeight: 46, paddingHorizontal: 16, borderRadius: 12, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-  chip: { minHeight: 38, paddingHorizontal: 14, borderRadius: 19, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-  card: { borderRadius: 16, borderWidth: 1, padding: 16, gap: 10 },
-  notice: { flexDirection: "row", gap: 10, alignItems: "center", borderRadius: 12, padding: 12 },
-  stat: { flex: 1, borderRadius: 12, padding: 10, gap: 2 },
-  row: { flexDirection: "row", alignItems: "center", gap: 8 },
-  wrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-});
+export function EmptyState({ title, body, action }: { title: string; body?: string; action?: ReactNode }) {
+  const c = usePalette();
+  return (
+    <View style={{ alignItems: "center", paddingVertical: 56, paddingHorizontal: space.xl, gap: 8 }}>
+      <T kind="headline" style={{ textAlign: "center" }}>{title}</T>
+      {body ? <T kind="body" style={{ textAlign: "center" }} color={c.muted}>{body}</T> : null}
+      {action ? <View style={{ marginTop: 12 }}>{action}</View> : null}
+    </View>
+  );
+}
+
+export function Loading() {
+  const c = usePalette();
+  return <ActivityIndicator color={c.muted} style={{ paddingVertical: 48 }} />;
+}
+
+export function StatusDot({ status }: { status: string }) {
+  const c = usePalette();
+  const color = status === "approved" ? c.success : status === "pending" ? c.accent : c.danger;
+  return <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />;
+}
+
+export function formatSeconds(value: number) {
+  return `${value.toFixed(2)}s`;
+}

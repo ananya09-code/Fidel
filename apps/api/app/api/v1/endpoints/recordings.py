@@ -46,7 +46,7 @@ from app.services.audio_batches import (
     list_batches,
     regenerate_recording,
     reject_recording,
-    trim_approved_recording,
+    trim_active_recording,
     retry_failed_recordings,
     run_batch,
     validate_batch_size,
@@ -497,9 +497,13 @@ def trim_recording(
     db: Session = Depends(get_db),
     reviewer: str = Depends(require_admin),
 ) -> RecordingActionResponse:
-    """Publish a trimmed copy, retaining the source in review history."""
+    """Save a trimmed copy, retaining the source in review history.
+
+    Approved recordings publish the trim right away; pending recordings stay
+    pending so they can be trimmed before approval.
+    """
     try:
-        replacement = trim_approved_recording(
+        replacement = trim_active_recording(
             db, recording_id, start_ms=payload.start_ms,
             end_ms=payload.end_ms, reviewed_by=reviewer,
         )
@@ -510,7 +514,11 @@ def trim_recording(
     _attach_translations(db, [row])
     return RecordingActionResponse(
         recording=_serialize_recording(row),
-        message="Trimmed recording published. The original remains in history.",
+        message=(
+            "Trimmed recording published. The original remains in history."
+            if row["status"] == "approved"
+            else "Trimmed recording saved for review. The original remains in history."
+        ),
     )
 
 
