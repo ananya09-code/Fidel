@@ -7,7 +7,7 @@ import { WovenGrid } from "@/components/landing-ui/WovenGrid";
 import { useAppearanceChoice } from "@/components/theme/ThemeProvider";
 import { androidRelease } from "@/lib/android-release";
 import { trackEvent } from "@/lib/analytics";
-import { useBlocksOpeningChrome, useInAppBrowser, usePlatform } from "@/lib/platform";
+import { useInAppBrowser, usePlatform } from "@/lib/platform";
 import { InAppBrowserHelp, OpenInBrowserHint } from "./InAppBrowserHelp";
 import "@/components/landing-ui/landing.css";
 import "./download.css";
@@ -48,8 +48,7 @@ export function DownloadPage() {
   const chooseTheme = useAppearanceChoice();
   const platform = usePlatform();
   const inApp = useInAppBrowser();
-  // Nothing on the page can start the download in these apps, so the buttons give way to the hint.
-  const blocked = useBlocksOpeningChrome();
+  const [hintOpen, setHintOpen] = useState(false);
   const heroCta = useRef<HTMLDivElement>(null);
   const closing = useRef<HTMLElement>(null);
   const [showBar, setShowBar] = useState(false);
@@ -114,7 +113,7 @@ export function DownloadPage() {
 
   return <div className="fidel-editorial dl-page" ref={page}>
     <WovenGrid />
-    {blocked && <OpenInBrowserHint />}
+    {hintOpen && <OpenInBrowserHint onClose={() => setHintOpen(false)} />}
     <a className="editorial-skip" href="#download-main">{t("Skip to content")}</a>
     <header className="editorial-header">
       <Link to="/" aria-label={t("Fidel home")} className="editorial-wordmark"><FidelWordmark /></Link>
@@ -136,8 +135,8 @@ export function DownloadPage() {
           </div>
           <h1 id="dl-title"><span className="dl-in" style={{ "--d": 1 } as CSSProperties}>{t("Your roots,")}</span><span className="dl-in" style={{ "--d": 2 } as CSSProperties}>{t("in your pocket.")}</span></h1>
           <p className="dl-lede dl-in" style={{ "--d": 3 } as CSSProperties}>{t("Amharic, Afaan Oromoo and Tigrinya, a few words a day. Same account, same progress as the web.")}</p>
-          <div className="dl-cta dl-in" style={{ "--d": 4 } as CSSProperties} ref={heroCta}>{!blocked && <DownloadButton placement="hero" />}</div>
-          {inApp && !blocked && <InAppBrowserHelp />}
+          <div className="dl-cta dl-in" style={{ "--d": 4 } as CSSProperties} ref={heroCta}><DownloadButton placement="hero" /></div>
+          {inApp && <InAppBrowserHelp onStuck={() => setHintOpen(true)} />}
           <p className="dl-facts dl-in" style={{ "--d": 5 } as CSSProperties}><span>{t("Free")}</span><span>{t("No ads")}</span><span>{minAndroid}+</span></p>
           {platform === "ios" && <p className="dl-platform-note"><Rich text={msg("On an iPhone? This download is for Android. {link} and add it to your Home Screen.")} values={{ link: <Link to="/">{t("Use Fidel on the web")}</Link> }} /></p>}
           {platform !== "android" && <QrCard />}
@@ -234,13 +233,13 @@ export function DownloadPage() {
         <div className="editorial-close-copy">
           <h2 id="close-heading">{t("A little closer")}<br />{t("to your roots.")}</h2>
           <p>{t("Start with a greeting. Keep it with you every day.")}</p>
-          {!blocked && <DownloadButton placement="closing" />}
+          <DownloadButton placement="closing" />
         </div>
         <span className="dl-close-noel" aria-hidden="true" data-reveal><NoelGuide step={5} /></span>
       </section>
     </main>
 
-    <div className={`dl-bar ${showBar && !blocked ? "is-shown" : ""}`}>
+    <div className={`dl-bar ${showBar ? "is-shown" : ""}`}>
       <img src="/fidel-icon-192.png" alt="" width="40" height="40" />
       <p><strong>Fidel</strong><span>{t("Free · No ads")}</span></p>
       <DownloadButton compact placement="bar" />

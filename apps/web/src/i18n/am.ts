@@ -212,7 +212,6 @@ export const am: Record<string, string> = {
   "Copy link for Chrome": "ሊንኩን ለChrome ይቅዱ",
   "Copied. Paste it in Chrome": "ተቀድቷል። Chrome ውስጥ ይለጥፉት",
   "Press and hold the link to copy it, then paste it in Chrome.": "ሊንኩን ለመቅዳት ተጭነው ይያዙት፣ ከዚያ Chrome ውስጥ ይለጥፉት።",
-  "Or tap {menu} at the top and open this page in your browser.": "ወይም ከላይ ያለውን {menu} ይንኩና ይህን ገጽ በአሳሽዎ ይክፈቱ።",
   "Open in Chrome": "በChrome ይክፈቱ",
   // components/guide/GuideExperience.tsx
   "Back": "ይመለሱ",

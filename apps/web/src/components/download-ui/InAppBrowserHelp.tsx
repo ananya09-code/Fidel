@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Check, Copy, EllipsisVertical, Globe } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
-import { openInChromeUrl } from "@/lib/platform";
+import { openInChromeUrl, useBlocksOpeningChrome } from "@/lib/platform";
 import { SITE_URL } from "@/lib/seo";
 import { msg, t } from "@/i18n/translate";
 import { Rich } from "@/i18n/parts";
@@ -33,39 +33,42 @@ function CopyLink({ className }: { className: string }) {
 }
 
 /**
- * Fills the top of the page inside LinkedIn, TikTok and Snapchat, where neither the download nor a link to Chrome works.
+ * Appears at the top of the screen after "Open in Chrome" is tapped in an app that doesn't let the page open Chrome itself.
  * The app's own menu is the way out, so the arrow points at it. Its label stays in English because the apps show it that way.
  */
-export function OpenInBrowserHint() {
-  return <section className="dl-escape" aria-labelledby="dl-escape-title">
+export function OpenInBrowserHint({ onClose }: { onClose: () => void }) {
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => panel.current?.focus({ preventScroll: true }), []);
+  return <section className="dl-escape" aria-labelledby="dl-escape-title" ref={panel} tabIndex={-1}>
     <svg className="dl-escape-arrow" viewBox="0 0 80 96" aria-hidden="true"><path d="M12 90C14 52 32 30 64 12M40 8l26 3-6 26" fill="none" stroke="currentColor" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" /></svg>
     <h2 id="dl-escape-title">{t("Open in Chrome to download")}</h2>
     <ol>
       <li><Rich text={msg("Tap {menu} up here")} values={{ menu: <span className="dl-escape-dots"><EllipsisVertical size={24} aria-hidden="true" /><span className="sr-only">{t("the three dots menu")}</span></span> }} /></li>
       <li><Rich text={msg("Tap {open}")} values={{ open: <span className="dl-escape-row" lang="en"><Globe size={20} aria-hidden="true" />Open in browser</span> }} /></li>
     </ol>
-    <CopyLink className="dl-escape-copy" />
+    <div className="dl-escape-more"><CopyLink className="dl-escape-link" /><button type="button" className="dl-escape-link" onClick={onClose}>{t("Close")}</button></div>
   </section>;
 }
 
-/** Shown under the download button inside other apps, such as Instagram, whose built-in browsers may ignore the download. */
-export function InAppBrowserHelp() {
-  const [chromeFailed, setChromeFailed] = useState(false);
+/** Shown under the download button inside other apps, such as LinkedIn, whose built-in browsers may ignore the download. */
+export function InAppBrowserHelp({ onStuck }: { onStuck: () => void }) {
+  const blocked = useBlocksOpeningChrome();
   const timer = useRef<number>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   function openChrome() {
     trackEvent("apk_open_in_chrome_clicked", { placement: "hero" });
-    // Still looking at this page a moment later means the app ignored the link, so offer the copy button.
+    if (blocked) return onStuck();
+    // Still looking at this page a moment later means the app ignored the link.
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => { if (document.visibilityState === "visible") setChromeFailed(true); }, 1500);
+    timer.current = window.setTimeout(() => { if (document.visibilityState === "visible") onStuck(); }, 1500);
   }
 
+  const label = <><ArrowUpRight size={22} aria-hidden="true" /><span>{t("Open in Chrome")}</span></>;
   return <div className="dl-inapp">
     <p><strong>{t("If the download doesn’t start:")}</strong></p>
-    {chromeFailed ? <>
-      <CopyLink className="editorial-secondary dl-primary" />
-      <p><Rich text={msg("Or tap {menu} at the top and open this page in your browser.")} values={{ menu: <strong>⋮</strong> }} /></p>
-    </> : <a className="editorial-secondary dl-primary" href={openInChromeUrl(downloadPageUrl)} onClick={openChrome}><ArrowUpRight size={22} aria-hidden="true" /><span>{t("Open in Chrome")}</span></a>}
+    {blocked
+      ? <button type="button" className="editorial-secondary dl-primary" onClick={openChrome}>{label}</button>
+      : <a className="editorial-secondary dl-primary" href={openInChromeUrl(downloadPageUrl)} onClick={openChrome}>{label}</a>}
   </div>;
 }

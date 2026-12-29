@@ -27,7 +27,7 @@ export function isInAppBrowser(agent: string): boolean {
 
 /**
  * Apps known to block links that open another browser (LinkedIn and Snapchat) or to do it unreliably (TikTok).
- * A button that opens Chrome would do nothing there.
+ * There, the page points at the app's own menu instead of trying a link that does nothing.
  */
 export function blocksOpeningChrome(agent: string): boolean {
   return /android/i.test(agent) && /LinkedInApp|Snapchat|musical_ly|BytedanceWebview|TikTok|\btrill_/i.test(agent);
