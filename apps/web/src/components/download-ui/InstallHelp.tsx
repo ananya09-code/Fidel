@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Copy, X } from "lucide-react";
 import { androidRelease } from "@/lib/android-release";
+import { openInChromeUrl, useInAppBrowser } from "@/lib/platform";
 import { SITE_URL } from "@/lib/seo";
 import { msg, t } from "@/i18n/translate";
 import { Rich } from "@/i18n/parts";
@@ -25,6 +26,7 @@ export function InAppBrowserHelp({ onDownloadHere }: { onDownloadHere: () => voi
 /** Opens after the download starts: the file still has to be opened and installed by hand. */
 export function InstallGuide({ open, onClose }: { open: boolean; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const inApp = useInAppBrowser();
   useEffect(() => {
     if (open && !dialog.current?.open) dialog.current?.showModal();
     if (!open && dialog.current?.open) dialog.current.close();
@@ -41,7 +43,9 @@ export function InstallGuide({ open, onClose }: { open: boolean; onClose: () => 
         <li><Rich text={msg("If Android asks, tap {settings}, turn on {allow}, and go back.")} values={{ settings: <strong>{t("Settings")}</strong>, allow: <strong>{t("Allow from this source")}</strong> }} /></li>
         <li><Rich text={msg("Tap {install}. If Play Protect warns you, tap {details}, then {anyway}.")} values={{ install: <strong>{t("Install")}</strong>, details: <strong>{t("More details")}</strong>, anyway: <strong>{t("Install anyway")}</strong> }} /></li>
       </ol>
-      <p className="dl-guide-retry"><Rich text={msg("Nothing downloading? {again}")} values={{ again: <a href={androidRelease.apkUrl} download>{t("Start the download again")}</a> }} /></p>
+      <p className="dl-guide-retry"><Rich text={msg("Nothing downloading? {again}")} values={{ again: inApp
+        ? <a href={openInChromeUrl(downloadPageUrl)}>{t("Open in Chrome")}</a>
+        : <a href={androidRelease.apkUrl} download>{t("Start the download again")}</a> }} /></p>
       <button type="button" className="editorial-primary dl-guide-done" onClick={onClose}>{t("Got it")}</button>
     </div>
   </dialog>;
