@@ -18,11 +18,11 @@ export function usePlatform(): Platform | null {
 }
 
 /**
- * Whether the page is open inside another Android app, such as TikTok, Instagram or Facebook.
+ * Whether the page is open inside another Android app, such as TikTok, LinkedIn or Facebook.
  * Many of those built-in browsers ignore file downloads, so the app has to be fetched from a real browser.
  */
 export function isInAppBrowser(agent: string): boolean {
-  return /android/i.test(agent) && /; wv\)|\bFB(?:AN|AV|_IAB)\b|Instagram|musical_ly|BytedanceWebview|TikTok|\btrill_|Telegram|Snapchat|\bLine\//i.test(agent);
+  return /android/i.test(agent) && /; wv\)|\bFB(?:AN|AV|_IAB)\b|Instagram|musical_ly|BytedanceWebview|TikTok|\btrill_|LinkedInApp|Telegram|Snapchat|Twitter|Pinterest|WhatsApp|MicroMessenger|\bLine\//i.test(agent);
 }
 
 const detectInApp = () => isInAppBrowser(navigator.userAgent);

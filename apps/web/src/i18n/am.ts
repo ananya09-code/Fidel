@@ -205,7 +205,7 @@ export const am: Record<string, string> = {
   "Free · No ads": "ነፃ · ማስታወቂያ የለም",
   // components/download-ui/InstallHelp.tsx
   "You’re inside another app.": "በሌላ መተግበሪያ ውስጥ ነዎት።",
-  "Apps like TikTok and Instagram can block the download. Open this page in Chrome first.": "እንደ TikTok እና Instagram ያሉ መተግበሪያዎች ማውረዱን ሊከለክሉ ይችላሉ። መጀመሪያ ይህን ገጽ በChrome ይክፈቱ።",
+  "Apps like TikTok, Instagram and LinkedIn can block the download. Open this page in Chrome first.": "እንደ TikTok፣ Instagram እና LinkedIn ያሉ መተግበሪያዎች ማውረዱን ሊከለክሉ ይችላሉ። መጀመሪያ ይህን ገጽ በChrome ይክፈቱ።",
   "If the button does nothing, tap {menu} at the top and choose {open}, or copy this link and paste it into Chrome:": "ቁልፉ ካልሠራ ከላይ ያለውን {menu} ይንኩና {open} የሚለውን ይምረጡ፣ ወይም ይህን ሊንክ ቀድተው Chrome ውስጥ ይለጥፉ፦",
   "Open in browser": "በአሳሽ ይክፈቱ",
   "Open in Chrome": "በChrome ይክፈቱ",

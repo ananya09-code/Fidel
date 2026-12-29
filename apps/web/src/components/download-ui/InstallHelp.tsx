@@ -15,7 +15,7 @@ export function InAppBrowserHelp({ onDownloadHere }: { onDownloadHere: () => voi
     catch { /* The address is written out below the button. */ }
   }
   return <div className="dl-inapp">
-    <p><strong>{t("You’re inside another app.")}</strong> {t("Apps like TikTok and Instagram can block the download. Open this page in Chrome first.")}</p>
+    <p><strong>{t("You’re inside another app.")}</strong> {t("Apps like TikTok, Instagram and LinkedIn can block the download. Open this page in Chrome first.")}</p>
     <p><Rich text={msg("If the button does nothing, tap {menu} at the top and choose {open}, or copy this link and paste it into Chrome:")} values={{ menu: <strong>⋮</strong>, open: <strong>{t("Open in browser")}</strong> }} /></p>
     <div className="dl-inapp-link"><code>{downloadPageUrl.replace("https://", "")}</code><button type="button" onClick={() => void copy()}>{copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}<span aria-live="polite">{copied ? t("Copied") : t("Copy link")}</span></button></div>
     <a href={androidRelease.apkUrl} download onClick={onDownloadHere}>{t("Try downloading here anyway")}</a>

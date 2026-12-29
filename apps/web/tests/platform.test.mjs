@@ -17,6 +17,8 @@ test("visitors inside another Android app are told to open Chrome, and real brow
   assert.equal(isInAppBrowser(`${android.replace("; wv", "")} musical_ly_2023 BytedanceWebview/d8a21c6`), true);
   assert.equal(isInAppBrowser(`${android.replace("; wv", "")} [FB_IAB/FB4A;FBAV/440.0.0.0;]`), true);
   assert.equal(isInAppBrowser(`${android.replace("; wv", "")} Instagram 300.0.0.0 Android`), true);
+  assert.equal(isInAppBrowser(`${android} [LinkedInApp]/4.1.1040`), true);
+  assert.equal(isInAppBrowser(`${android.replace("; wv", "")} [LinkedInApp]/4.1.1040`), true);
   assert.equal(isInAppBrowser("Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"), false);
   assert.equal(isInAppBrowser("Mozilla/5.0 (Linux; Android 14; SM-A145F) AppleWebKit/537.36 SamsungBrowser/27.0 Chrome/125.0.0.0 Mobile Safari/537.36"), false);
   assert.equal(isInAppBrowser("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Instagram 300.0"), false);
