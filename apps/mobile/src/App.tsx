@@ -49,6 +49,7 @@ import { cancelReminders, forgetReminderHistory } from "./notifications/reminder
 import { NotificationsPage } from "./notifications/NotificationsPage";
 import { useNotificationFeed } from "./notifications/useNotificationFeed";
 import { useReminderLink, useReminderSync } from "./notifications/useReminderSync";
+import { clearWidgets, useWidgetLink, useWidgetSync } from "./widgets/useWidgetSync";
 import { useNewVersionNotice } from "./notifications/useNewVersionNotice";
 import { forgetAppearance, isDark, rememberAppearance, useSavedAppearance } from "./shared/saved-appearance";
 import { adoptAccountLanguage, useAppLanguage } from "./i18n/app-language";
@@ -173,7 +174,7 @@ function Session({ problem }: { problem?: string }) {
     void initializeAnalytics().then(() => syncAnalyticsIdentity(userId)).catch(() => undefined);
   }, [auth.isLoaded, auth.isSignedIn, auth.userId]);
   // Signed out (by the learner or an expired session): sign-in screens follow the phone again.
-  useEffect(() => { if (auth.isLoaded && !auth.isSignedIn) { forgetAppearance(); forgetPreferences(); } }, [auth.isLoaded, auth.isSignedIn]);
+  useEffect(() => { if (auth.isLoaded && !auth.isSignedIn) { forgetAppearance(); forgetPreferences(); clearWidgets(); } }, [auth.isLoaded, auth.isSignedIn]);
 
   if (!auth.isLoaded || (!auth.isSignedIn && (offline || status === "error"))) {
     return <Frame><StartupScreen phase="account" state={offline ? "offline" : status === "error" ? "error" : "loading"}
@@ -181,9 +182,9 @@ function Session({ problem }: { problem?: string }) {
   }
   if (!auth.isSignedIn) return <Frame><AccountAccess getHostedCallback={signInCallback}
     problem={lostSession ? t("You were signed out unexpectedly. Please sign in again. (session)") : problem} /></Frame>;
-  // Alarms belong to this account, so signing out removes them from the phone.
+  // Alarms and the home-screen widget belong to this account, so signing out removes them from the phone.
   return <Account key={auth.userId} userId={auth.userId} token={auth.getToken} offline={offline}
-    onSignOut={async () => { leaving.current = true; await cancelAlarms().catch(() => undefined); await cancelReminders().catch(() => undefined);
+    onSignOut={async () => { leaving.current = true; await cancelAlarms().catch(() => undefined); await cancelReminders().catch(() => undefined); clearWidgets();
       if (auth.userId) await forgetReminderHistory(auth.userId).catch(() => undefined); await auth.signOut(); forgetAppearance(); forgetPreferences(); }} />;
 }
 
@@ -306,6 +307,12 @@ function Learner({ userId, token, onSignOut, offline }: { userId: string; token:
   useAlarmLink(openFromReminder);
   useReminderSync(token, user?.id, account, pastTour);
   useReminderLink(openFromReminder);
+  useWidgetSync(token, user?.id, account?.onboarding_completed ? account.learning_language : undefined, account?.appearance);
+  // A widget tap opens Home, where the word of the day and the streak are.
+  useWidgetLink(() => {
+    setLesson(undefined); setQuest(false); setQuestWords(undefined); setSettings(false); setLeaderboard(false); setNotifications(false); setAppearanceDraft(undefined);
+    setTab("Home");
+  });
   const feed = useNotificationFeed(token, ready ? user?.id : undefined);
   // Ask about a new downloadable build once the learner is in the app, not during setup or the tour.
   // The login page asks too.
