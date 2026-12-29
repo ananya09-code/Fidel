@@ -13,14 +13,11 @@ import { Icon, Label, Press, row, grow, usePalette, type IconName } from "../ui"
 import { useNotificationFeed } from "./useNotificationFeed";
 import { msg, t } from "../i18n/translate";
 
-const softGold = { light: "#fbeacd", dark: "#3e321b", ink: { light: "#a2650f", dark: "#edb45d" } };
-const softGreen = { light: "#e3efe3", dark: "#203a2b", ink: { light: "#24583d", dark: "#c5dfb4" } };
-
-const look: Record<FeedKind, { tone: typeof softGold; icon: IconName | "diamond"; action: string }> = {
-  streak: { tone: softGold, icon: "diamond", action: msg("Start lesson") },
-  goal: { tone: softGold, icon: "learn", action: msg("Start lesson") },
-  quiz: { tone: softGreen, icon: "cards", action: msg("Review now") },
-  done: { tone: softGreen, icon: "check", action: "" },
+const look: Record<FeedKind, { icon: IconName; action: string }> = {
+  streak: { icon: "calendar-check", action: msg("Start lesson") },
+  goal: { icon: "target", action: msg("Start lesson") },
+  quiz: { icon: "deck", action: msg("Review now") },
+  done: { icon: "circle-check", action: "" },
 };
 
 /**
@@ -58,13 +55,13 @@ export function NotificationsPage({ token, userId, language, prefs, onOpen, onSe
     <View style={[row, styles.titleRow]}>
       <Text accessibilityRole="header" style={[styles.title, { color: color.ink }]}>{t("Notifications")}</Text>
       {unread > 0 && <Press label={t("Mark all read")} onPress={() => setReadAll(true)} style={styles.markAll}>
-        <Label strong size={13} style={{ color: color.dark ? softGreen.ink.dark : softGreen.ink.light }}>{t("Mark all read")}</Label>
+        <Label strong size={13} style={{ color: color.success }}>{t("Mark all read")}</Label>
       </Press>}
     </View>
 
     {remindersSupported && allowed === false && remindersOn && <Press label={t("Notifications are off on this phone. Turn on")}
       onPress={() => void requestNotifications().then(() => notificationsAllowed().then(setAllowed))}
-      style={[row, styles.banner, { backgroundColor: color.dark ? softGold.dark : softGold.light }]}>
+      style={[row, styles.banner, { backgroundColor: color.dark ? "#3e321b" : "#fbeacd" }]}>
       <Icon name="bell" size={18} />
       <Label size={13} style={grow}>{t("Notifications are off on this phone.")}</Label>
       <Label strong size={13}>{t("Turn on")}</Label>
@@ -83,7 +80,7 @@ export function NotificationsPage({ token, userId, language, prefs, onOpen, onSe
       style={[row, styles.footer, { borderColor: color.line }]}>
       <Icon name="bell" size={17} tint={color.muted} />
       <Label strong size={13} style={grow}>{remindersOn ? t("Daily reminder at {reminder_time}", { reminder_time: prefs.reminder_time }) : t("Reminders are off")}</Label>
-      <Label strong size={13} style={{ color: color.dark ? softGreen.ink.dark : softGreen.ink.light }}>{remindersOn ? t("Change") : t("Turn on")}</Label>
+      <Label strong size={13} style={{ color: color.success }}>{remindersOn ? t("Change") : t("Turn on")}</Label>
     </Press>
   </View>;
 }
@@ -101,40 +98,40 @@ function Section({ title, items, onOpen }: { title: string; items: FeedItem[]; o
 function FeedRow({ item, first, onOpen }: { item: FeedItem; first: boolean; onOpen: (to: ReminderDestination) => void }) {
   const color = usePalette();
   const style = look[item.kind];
-  const mode = color.dark ? "dark" : "light";
-  const ink = style.tone.ink[mode];
   const action = item.today && item.unread && style.action;
   return <Press label={`${item.unread ? `${t("New")}. ` : ""}${item.title}. ${item.body} ${item.when}`} onPress={() => onOpen(item.to)}
     style={[row, styles.item, { alignItems: "flex-start" }]}>
     {!first && <View style={[styles.rowLine, { backgroundColor: color.line }]} />}
-    <View style={[styles.badge, { backgroundColor: style.tone[mode] }]}>
-      {style.icon === "diamond" ? <View style={[styles.diamondIcon, { backgroundColor: ink }]} /> : <Icon name={style.icon} size={18} tint={ink} />}
-      {item.unread && <View style={[styles.unread, { backgroundColor: color.gold, borderColor: color.panel }]} />}
+    <View style={styles.icon}>
+      <Icon name={style.icon} size={21} tint={item.unread ? color.ink : color.muted} />
     </View>
     <View style={[grow, { gap: 2 }]}>
       <Label strong={item.unread} size={14.5}>{item.title}</Label>
       <Label muted size={13}>{item.body}</Label>
       {action && <View style={[row, { gap: 6, marginTop: 6 }]}>
-        <Label strong size={12.5} style={{ color: softGreen.ink[mode] }}>{t(action)}</Label>
-        <Icon name="arrow" size={13} tint={softGreen.ink[mode]} />
+        <Label strong size={12.5} style={{ color: color.success }}>{t(action)}</Label>
+        <Icon name="arrow" size={13} tint={color.success} />
       </View>}
     </View>
-    <Label muted size={12}>{item.when}</Label>
+    <View style={[row, styles.date]}>
+      {item.unread && <View style={[styles.unread, { backgroundColor: color.gold }]} />}
+      <Label muted size={12}>{item.when}</Label>
+    </View>
   </Press>;
 }
 
 const styles = StyleSheet.create({
-  titleRow: { justifyContent: "space-between", marginTop: 4 },
+  titleRow: { justifyContent: "space-between", flexWrap: "wrap", marginTop: 4 },
   title: { fontFamily: "Merriweather", fontSize: 30, lineHeight: 38, letterSpacing: -1.2 },
   markAll: { minHeight: 44, justifyContent: "center", paddingHorizontal: 4 },
   banner: { marginTop: 12, borderRadius: 16, paddingHorizontal: 14, minHeight: 48 },
   section: { fontFamily: "ManropeBold", fontSize: 12, letterSpacing: 1.4, marginTop: 24, marginBottom: 10, marginLeft: 6 },
-  list: { borderRadius: 22, paddingVertical: 4, overflow: "hidden" },
-  item: { paddingHorizontal: 16, paddingVertical: 13, gap: 13, minHeight: 64 },
-  rowLine: { position: "absolute", top: 0, left: 69, right: 16, height: 1 },
-  badge: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
-  diamondIcon: { width: 12, height: 12, borderRadius: 2, transform: [{ rotate: "45deg" }] },
-  unread: { position: "absolute", right: -1, top: -1, width: 11, height: 11, borderRadius: 6, borderWidth: 2 },
-  empty: { marginTop: 18, borderRadius: 22, padding: 22, alignItems: "center", gap: 6 },
-  footer: { marginTop: 16, minHeight: 50, borderRadius: 999, borderWidth: 1, paddingHorizontal: 16 },
+  list: { borderRadius: 15, paddingVertical: 4, overflow: "hidden" },
+  item: { paddingHorizontal: 16, paddingVertical: 16, gap: 13, minHeight: 64 },
+  rowLine: { position: "absolute", top: 0, left: 53, right: 16, height: 1 },
+  icon: { width: 24, alignItems: "center", paddingTop: 1 },
+  date: { gap: 6, minHeight: 21 },
+  unread: { width: 7, height: 7, borderRadius: 4 },
+  empty: { marginTop: 18, borderRadius: 15, padding: 22, alignItems: "center", gap: 6 },
+  footer: { marginTop: 16, minHeight: 50, borderRadius: 15, borderWidth: 1, paddingHorizontal: 16 },
 });

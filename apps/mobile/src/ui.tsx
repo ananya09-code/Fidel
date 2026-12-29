@@ -17,6 +17,11 @@ export const row = { flexDirection: "row", alignItems: "center", gap: 10 } as co
 export const grow = { flex: 1, minWidth: 0 } as const;
 
 const icons = {
+  "deck": require("../assets/ui/deck.png"),
+  "target": require("../assets/ui/target.png"),
+  "calendar-check": require("../assets/ui/calendar-check.png"),
+  "circle-check": require("../assets/ui/circle-check.png"),
+
   home: require("../assets/ui/home.png"), learn: require("../assets/ui/learn.png"),
   review: require("../assets/ui/review.png"), search: require("../assets/ui/search.png"),
   profile: require("../assets/ui/profile.png"), settings: require("../assets/ui/settings.png"),
