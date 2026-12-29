@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Fidel link test</title>
+<style>
+  body { margin:0 auto; max-width:520px; padding:20px; background:#edf4ee; color:#183b31; font:16px/1.5 system-ui,sans-serif; }
+  h1 { margin:0 0 6px; font-size:24px; }
+  ol { margin:18px 0; padding:0; list-style:none; }
+  li { margin-bottom:12px; padding:12px; border-radius:16px; background:#f7faf6; }
+  .go { display:block; box-sizing:border-box; width:100%; padding:15px; border:0; border-radius:999px; background:#eda334; color:#14261c; font:700 16px/1.3 system-ui,sans-serif; text-align:center; text-decoration:none; }
+  .result { margin:8px 0 0; font-weight:700; text-align:center; }
+  .yes { color:#1d6b3f; } .no { color:#9a3324; }
+  .ask button { margin:0 6px; padding:10px 18px; border:1.5px solid #183b31; border-radius:999px; background:none; color:inherit; font:inherit; }
+  #landed { padding:18px; border-radius:16px; background:#24583d; color:#fff; font-size:20px; font-weight:700; }
+  small { overflow-wrap:anywhere; }
+</style>
+</head>
+<body>
+<p id="landed" hidden></p>
+<div id="test">
+  <h1>Fidel link test</h1>
+  <p>Tap each button from 1 to 11. If you leave this page, come back to it. Then send a screenshot of the results.</p>
+  <ol id="list"></ol>
+  <p><small id="agent"></small></p>
+</div>
+<script>
+const params = new URLSearchParams(location.search);
+const here = location.host + "/link-test.html";
+const agent = navigator.userAgent;
+const inside = /; wv\)|LinkedInApp|musical_ly|BytedanceWebview|Instagram|FBAN|FBAV/i.test(agent);
+const target = n => here + "?from=" + n;
+const chrome = "package=com.android.chrome;";
+const tests = [
+  { name: "Open in any browser", href: "intent://" + target(1) + "#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end" },
+  { name: "Open in Chrome, new window", href: "intent://" + target(2) + "#Intent;scheme=https;" + chrome + "end", blank: true },
+  { name: "Open in Chrome, with a backup address", href: "intent://" + target(3) + "#Intent;scheme=https;action=android.intent.action.VIEW;" + chrome + "S.browser_fallback_url=" + encodeURIComponent("https://" + target(3)) + ";end" },
+  { name: "Open with Chrome's own link", href: "googlechrome://navigate?url=" + encodeURIComponent("https://" + target(4)) },
+  { name: "Open a new window", open: "https://" + target(5) },
+  { name: "Open through our server", href: "/link-test-open" },
+  { name: "Open the Play Store (web link)", href: "https://play.google.com/store/apps/details?id=com.android.chrome" },
+  { name: "Open the Play Store (app link)", href: "market://details?id=com.android.chrome" },
+  { name: "Open Telegram", href: "tg://resolve?domain=telegram" },
+  { name: "Download Fidel (the current way)", href: "https://github.com/ananya09-code/Fidel/releases/download/android-1.0.0-13/fidel-1.0.0-13.apk", file: true },
+  { name: "Download a tiny file from our website", href: "/link-test-file.txt", file: true },
+];
+
+// Kept on the phone only, so the results survive leaving the page.
+const store = { read() { try { return JSON.parse(localStorage.getItem("fidel-link-test")) || {}; } catch { return {}; } }, write(value) { try { localStorage.setItem("fidel-link-test", JSON.stringify(value)); } catch { /* still shown for this visit */ } } };
+const results = store.read();
+const words = { left: ["Left the app ✓", "yes"], stayed: ["Stayed inside the app ✗", "no"], nothing: ["Nothing happened ✗", "no"], file: ["Downloaded ✓", "yes"], nofile: ["No download ✗", "no"] };
+let current = 0;
+let leaving = false;
+let timer;
+
+function save(n, value) { results[n] = value; store.write(results); draw(); }
+
+function draw() {
+  const list = document.getElementById("list");
+  list.textContent = "";
+  tests.forEach((test, index) => {
+    const n = index + 1;
+    const item = document.createElement("li");
+    const link = document.createElement(test.open ? "button" : "a");
+    link.className = "go";
+    link.textContent = n + ". " + test.name;
+    if (test.href) link.href = test.href;
+    if (test.blank) link.target = "_blank";
+    link.addEventListener("click", () => {
+      current = n;
+      leaving = false;
+      results[n] = test.file ? "ask" : "tapped";
+      store.write(results);
+      clearTimeout(timer);
+      timer = setTimeout(() => { if (results[n] === "tapped") save(n, "nothing"); else draw(); }, 2500);
+      if (test.open) window.open(test.open, "_blank");
+    });
+    item.append(link);
+    const value = results[n];
+    if (value === "ask") {
+      const ask = document.createElement("p");
+      ask.className = "result ask";
+      ask.append("Did a download start? ");
+      [["Yes", "file"], ["No", "nofile"]].forEach(([label, answer]) => { const button = document.createElement("button"); button.type = "button"; button.textContent = label; button.onclick = () => save(n, answer); ask.append(button); });
+      item.append(ask);
+    } else if (words[value]) {
+      const text = document.createElement("p");
+      text.className = "result " + words[value][1];
+      text.textContent = words[value][0];
+      item.append(text);
+    }
+    list.append(item);
+  });
+}
+
+// Moving to another page fires pagehide first; opening another app only hides this one.
+addEventListener("pagehide", () => { leaving = true; });
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden" && !leaving && results[current] === "tapped") save(current, "left");
+});
+addEventListener("pageshow", () => {
+  leaving = false;
+  Object.keys(results).forEach(n => { if (results[n] === "tapped") results[n] = "stayed"; });
+  store.write(results);
+  draw();
+});
+
+document.getElementById("agent").textContent = agent;
+const from = params.get("from");
+if (from && /^\d+$/.test(from)) {
+  const landed = document.getElementById("landed");
+  landed.hidden = false;
+  if (inside) { results[from] = "stayed"; store.write(results); landed.textContent = "Number " + from + " stayed inside the app. Go on with the next one."; }
+  else { landed.textContent = "Number " + from + " works! It opened your browser. Go back to the app and try the rest."; document.getElementById("test").hidden = true; }
+}
+</script>
+</body>
+</html>
