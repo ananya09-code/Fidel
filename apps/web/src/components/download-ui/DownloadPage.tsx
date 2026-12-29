@@ -8,7 +8,7 @@ import { useAppearanceChoice } from "@/components/theme/ThemeProvider";
 import { androidRelease } from "@/lib/android-release";
 import { trackEvent } from "@/lib/analytics";
 import { useInAppBrowser, usePlatform } from "@/lib/platform";
-import { InAppBrowserHelp } from "./InAppBrowserHelp";
+import { InAppBrowserHelp, OpenInBrowserHint } from "./InAppBrowserHelp";
 import "@/components/landing-ui/landing.css";
 import "./download.css";
 import { msg, t } from "@/i18n/translate";
@@ -48,6 +48,7 @@ export function DownloadPage() {
   const chooseTheme = useAppearanceChoice();
   const platform = usePlatform();
   const inApp = useInAppBrowser();
+  const [hintOpen, setHintOpen] = useState(false);
   const heroCta = useRef<HTMLDivElement>(null);
   const closing = useRef<HTMLElement>(null);
   const [showBar, setShowBar] = useState(false);
@@ -112,6 +113,7 @@ export function DownloadPage() {
 
   return <div className="fidel-editorial dl-page" ref={page}>
     <WovenGrid />
+    {hintOpen && <OpenInBrowserHint onClose={() => setHintOpen(false)} />}
     <a className="editorial-skip" href="#download-main">{t("Skip to content")}</a>
     <header className="editorial-header">
       <Link to="/" aria-label={t("Fidel home")} className="editorial-wordmark"><FidelWordmark /></Link>
@@ -134,7 +136,7 @@ export function DownloadPage() {
           <h1 id="dl-title"><span className="dl-in" style={{ "--d": 1 } as CSSProperties}>{t("Your roots,")}</span><span className="dl-in" style={{ "--d": 2 } as CSSProperties}>{t("in your pocket.")}</span></h1>
           <p className="dl-lede dl-in" style={{ "--d": 3 } as CSSProperties}>{t("Amharic, Afaan Oromoo and Tigrinya, a few words a day. Same account, same progress as the web.")}</p>
           <div className="dl-cta dl-in" style={{ "--d": 4 } as CSSProperties} ref={heroCta}><DownloadButton placement="hero" /></div>
-          {inApp && <InAppBrowserHelp />}
+          {inApp && <InAppBrowserHelp onStuck={() => setHintOpen(true)} />}
           <p className="dl-facts dl-in" style={{ "--d": 5 } as CSSProperties}><span>{t("Free")}</span><span>{t("No ads")}</span><span>{minAndroid}+</span></p>
           {platform === "ios" && <p className="dl-platform-note"><Rich text={msg("On an iPhone? This download is for Android. {link} and add it to your Home Screen.")} values={{ link: <Link to="/">{t("Use Fidel on the web")}</Link> }} /></p>}
           {platform !== "android" && <QrCard />}

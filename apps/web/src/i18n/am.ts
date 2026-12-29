@@ -204,11 +204,14 @@ export const am: Record<string, string> = {
   "Start with a greeting. Keep it with you every day.": "በሰላምታ ይጀምሩ። በየቀኑ ከእርስዎ ጋር ያቆዩት።",
   "Free · No ads": "ነፃ · ማስታወቂያ የለም",
   // components/download-ui/InAppBrowserHelp.tsx
+  "Open in Chrome to download": "ለማውረድ በChrome ይክፈቱ",
+  "Tap {menu} up here": "ከላይ ያለውን {menu} ይንኩ",
+  "the three dots menu": "ባለ ሦስት ነጥብ ማውጫ",
+  "Tap {open}": "{open} ይንኩ",
   "If the download doesn’t start:": "ማውረዱ ካልጀመረ፦",
   "Copy link for Chrome": "ሊንኩን ለChrome ይቅዱ",
   "Copied. Paste it in Chrome": "ተቀድቷል። Chrome ውስጥ ይለጥፉት",
   "Press and hold the link to copy it, then paste it in Chrome.": "ሊንኩን ለመቅዳት ተጭነው ይያዙት፣ ከዚያ Chrome ውስጥ ይለጥፉት።",
-  "Or tap {menu} at the top and open this page in your browser.": "ወይም ከላይ ያለውን {menu} ይንኩና ይህን ገጽ በአሳሽዎ ይክፈቱ።",
   "Open in Chrome": "በChrome ይክፈቱ",
   // components/guide/GuideExperience.tsx
   "Back": "ይመለሱ",
