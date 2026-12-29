@@ -30,7 +30,7 @@ export function isInAppBrowser(agent: string): boolean {
  * A button that opens Chrome would do nothing there.
  */
 export function blocksOpeningChrome(agent: string): boolean {
-  return /LinkedInApp|Snapchat|musical_ly|BytedanceWebview|TikTok|\btrill_/i.test(agent);
+  return /android/i.test(agent) && /LinkedInApp|Snapchat|musical_ly|BytedanceWebview|TikTok|\btrill_/i.test(agent);
 }
 
 const detectBlocked = () => blocksOpeningChrome(navigator.userAgent);
